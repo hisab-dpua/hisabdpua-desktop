@@ -235,7 +235,6 @@ export class DetailedEphemerisDisplay extends HTMLElement {
           ${this.renderEquatorialSection()}
           ${this.renderHorizontalSection()}
           ${this.renderCorrectionsSection()}
-          ${this.renderRelativeSection()}
         </div>
         
         <div class="mt-8">
@@ -567,44 +566,17 @@ export class DetailedEphemerisDisplay extends HTMLElement {
     `;
   }
 
-  renderRelativeSection() {
-    const eph = this.ephemerisData;
-    const formatDeg = (d) => this.formatDMS(d);
-    
-    return `
-      <div class="card bg-base-100 border border-base-300">
-        <div class="card-body p-0">
-          <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
-            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            <span>${this.t('ephemeris.relativePositions', 'Relative Positions & Crescent')}</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="table table-zebra table-sm w-full">
-              <thead>
-                <tr>
-                  <th>${this.t('ephemeris.parameter', 'Parameter')}</th>
-                  <th class="text-right">${this.t('ephemeris.geocentric', 'Geocentric')}</th>
-                  <th class="text-right">${this.t('ephemeris.topocentric', 'Topocentric')}</th>
-                  <th class="text-right">${this.t('ephemeris.difference', 'Difference')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr><td>${this.t('ephemeris.elongation', 'Elongation')}</td><td class="text-right font-mono">${formatDeg(eph.elongation_geo)}</td><td class="text-right font-mono">${formatDeg(eph.elongation_topo)}</td><td class="text-right font-mono">${formatDeg(eph.elongation_topo - eph.elongation_geo)}</td></tr>
-                <tr><td>${this.t('ephemeris.illumination', 'Illumination')}</td><td class="text-right font-mono">${this.formatPercentage(eph.illumination_geo)}</td><td class="text-right font-mono">${this.formatPercentage(eph.illumination_topo)}</td><td class="text-right font-mono">-</td></tr>
-                <tr><td>${this.t('ephemeris.crescentWidth', 'Crescent Width')}</td><td class="text-right font-mono">${(eph.crescent_width_geo * 60).toFixed(4)}'</td><td class="text-right font-mono">${(eph.crescent_width_topo * 60).toFixed(4)}'</td><td class="text-right font-mono">-</td></tr>
-                
-                <tr><td>${this.t('ephemeris.relativeAltitude', 'Relative Altitude')}</td><td class="text-right font-mono">${formatDeg(eph.relative_altitude_geo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_altitude_topo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_altitude_topo - eph.relative_altitude_geo)}</td></tr>
-                <tr><td>${this.t('ephemeris.relativeAzimuth', 'Relative Azimuth')}</td><td class="text-right font-mono">${formatDeg(eph.relative_azimuth_geo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_azimuth_topo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_azimuth_topo - eph.relative_azimuth_geo)}</td></tr>
-                <tr><td>${this.t('ephemeris.phaseAngle', 'Phase Angle')}</td><td class="text-right font-mono">${formatDeg(eph.phase_angle_geo)}</td><td class="text-right font-mono">${formatDeg(eph.phase_angle_topo)}</td><td class="text-right font-mono">${formatDeg(eph.phase_angle_topo - eph.phase_angle_geo)}</td></tr>
-                
-                <tr><td>${this.t('ephemeris.crescentDirection', 'Crescent Direction')}</td><td class="text-right font-mono text-xs">${eph.arah_hilal_geo || formatDeg(eph.crescent_direction_geo)}</td><td class="text-right font-mono text-xs">${eph.arah_hilal_topo || formatDeg(eph.crescent_direction_topo)}</td><td class="text-right font-mono">-</td></tr>
-                <tr><td>${this.t('ephemeris.crescentPosition', 'Crescent Position')}</td><td class="text-right font-mono text-xs">${eph.kedudukan_hilal_geo || formatDeg(eph.crescent_position_geo)}</td><td class="text-right font-mono text-xs">${eph.kedudukan_hilal_topo || formatDeg(eph.crescent_position_topo)}</td><td class="text-right font-mono">-</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    `;
+
+  formatDMS(degrees) {
+    const isNegative = degrees < 0;
+    const absDegrees = Math.abs(degrees);
+    const deg = Math.floor(absDegrees);
+    const minDecimal = (absDegrees - deg) * 60;
+    const min = Math.floor(minDecimal);
+    const sec = Math.round((minDecimal - min) * 60);
+
+    const sign = isNegative ? '-' : '';
+    return `${sign}${deg}° ${min.toString().padStart(2, '0')}' ${sec.toString().padStart(2, '0')}"`;
   }
 
   renderHilalDataSection() {
@@ -635,7 +607,6 @@ export class DetailedEphemerisDisplay extends HTMLElement {
                 <tr><td>${this.t('results.elongation', 'Elongation')}</td><td class="text-right font-mono font-bold">${this.formatDMS(eph.elongation_geo || 0)}</td><td class="text-right font-mono font-bold">${this.formatDMS(eph.elongation_topo || 0)}</td><td class="text-right font-mono">${this.formatDMS((eph.elongation_topo || 0) - (eph.elongation_geo || 0))}</td></tr>
                 <tr><td>${this.t('results.illumination', 'Illumination')}</td><td class="text-right font-mono font-bold">${(eph.illumination_geo || 0).toFixed(2)}%</td><td class="text-right font-mono font-bold">${(eph.illumination_topo || 0).toFixed(2)}%</td><td class="text-right font-mono">${((eph.illumination_topo || 0) - (eph.illumination_geo || 0)).toFixed(2)}%</td></tr>
                 <tr><td>${this.t('results.crescentWidth', 'Crescent Width')}</td><td class="text-right font-mono font-bold">${this.formatDMS((eph.crescent_width_geo || 0) * 60)}${mAttr}</td><td class="text-right font-mono font-bold">${this.formatDMS((eph.crescent_width_topo || 0) * 60)}${mAttr}</td><td class="text-right font-mono">${this.formatDMS(((eph.crescent_width_topo || 0) - (eph.crescent_width_geo || 0)) * 60)}${mAttr}</td></tr>
-                <tr><td>${this.t('results.elongAst', 'Elongation Ast Term')}</td><td class="text-right font-mono font-bold">${this.formatDMS(eph.elongation_ast_geo || 0)}</td><td class="text-right font-mono font-bold">${this.formatDMS(eph.elongation_ast_topo || 0)}</td><td class="text-right font-mono">${this.formatDMS((eph.elongation_ast_topo || 0) - (eph.elongation_ast_geo || 0))}</td></tr>
                 <tr><td colspan="4" class="opacity-50 h-2 px-0"></td></tr>
                 <tr><td>${this.t('ephemeris.upperLimbAlt', 'Upper Limb Altitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.upper_limb_altitude_geo || 0)}</td><td class="text-right font-mono">${this.formatDMS(eph.upper_limb_altitude_topo || 0)}</td><td class="text-right font-mono">${this.formatDMS((eph.upper_limb_altitude_topo || 0) - (eph.upper_limb_altitude_geo || 0))}</td></tr>
                 <tr><td>${this.t('ephemeris.centerAlt', 'Center Altitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.center_altitude_geo || 0)}</td><td class="text-right font-mono">${this.formatDMS(eph.center_altitude_topo || 0)}</td><td class="text-right font-mono">${this.formatDMS((eph.center_altitude_topo || 0) - (eph.center_altitude_geo || 0))}</td></tr>
@@ -903,7 +874,6 @@ export class DetailedEphemerisDisplay extends HTMLElement {
         `${this.t('results.elongation', 'Elongasi')}\t\t\t\t\t${this.formatDMS(eph.elongation_geo || 0)}\t${this.formatDMS(eph.elongation_topo || 0)}\t${this.formatDMS((eph.elongation_topo || 0) - (eph.elongation_geo || 0))}`,
         `${this.t('results.illumination', 'Iluminasi')}\t\t\t\t\t${(eph.illumination_geo || 0).toFixed(2)}%\t${(eph.illumination_topo || 0).toFixed(2)}%\t${((eph.illumination_topo || 0) - (eph.illumination_geo || 0)).toFixed(2)}%`,
         `${this.t('results.crescentWidth', 'Lebar Sabit')}\t\t\t\t\t${this.formatDMS((eph.crescent_width_geo || 0) * 60)}'\t${this.formatDMS((eph.crescent_width_topo || 0) * 60)}'\t${this.formatDMS(((eph.crescent_width_topo || 0) - (eph.crescent_width_geo || 0)) * 60)}'`,
-        `${this.t('results.elongAst', 'Elongation Ast Term')}\t\t\t\t\t${this.formatDMS(eph.elongation_ast_geo || 0)}\t${this.formatDMS(eph.elongation_ast_topo || 0)}\t${this.formatDMS((eph.elongation_ast_topo || 0) - (eph.elongation_ast_geo || 0))}`,
         `${this.t('results.relativeAltitude', 'Tinggi Relatif')}\t\t\t\t\t${this.formatDMS(eph.relative_altitude_geo || 0)}\t${this.formatDMS(eph.relative_altitude_topo || 0)}\t${this.formatDMS((eph.relative_altitude_topo || 0) - (eph.relative_altitude_geo || 0))}`,
         `${this.t('results.relativeAzimuth', 'Azimuth Relatif')}\t\t\t\t\t${this.formatDMS(eph.relative_azimuth_geo || 0)}\t${this.formatDMS(eph.relative_azimuth_topo || 0)}\t${this.formatDMS((eph.relative_azimuth_topo || 0) - (eph.relative_azimuth_geo || 0))}`,
         `${this.t('results.phaseAngle', 'Sudut Fase')}\t\t\t\t\t${this.formatDMS(eph.phase_angle_geo || 0)}\t${this.formatDMS(eph.phase_angle_topo || 0)}\t${this.formatDMS((eph.phase_angle_topo || 0) - (eph.phase_angle_geo || 0))}`,
