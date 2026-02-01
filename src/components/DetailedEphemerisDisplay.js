@@ -663,16 +663,17 @@ export class DetailedEphemerisDisplay extends HTMLElement {
   formatHours(hours) {
     const isNegative = hours < 0;
     const absHours = Math.abs(hours);
-    // Convert hours to total minutes
-    const totalMinutes = absHours * 60;
-    const m = Math.floor(totalMinutes);
-    const s = Math.round((totalMinutes - m) * 60);
+    const h = Math.floor(absHours);
+    const minDecimal = (absHours - h) * 60;
+    const m = Math.floor(minDecimal);
+    const s = Math.round((minDecimal - m) * 60);
     
+    const hLabel = this.t('labels.hoursShort', 'h');
     const mLabel = this.t('labels.minutesShort', 'm');
     const sLabel = this.t('labels.secondsShort', 's');
     
     const sign = isNegative ? '-' : '';
-    return `${sign}${m}${mLabel} ${s.toString().padStart(2, '0')}${sLabel}`;
+    return `${sign}${h}${hLabel} ${m.toString().padStart(2, '0')}${mLabel} ${s.toString().padStart(2, '0')}${sLabel}`;
   }
 
   formatPercentage(value) {
