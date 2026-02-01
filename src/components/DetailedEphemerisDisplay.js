@@ -877,6 +877,8 @@ export class DetailedEphemerisDisplay extends HTMLElement {
         `${this.t('results.relativeAltitude', 'Tinggi Relatif')}\t\t\t\t\t${this.formatDMS(eph.relative_altitude_geo || 0)}\t${this.formatDMS(eph.relative_altitude_topo || 0)}\t${this.formatDMS((eph.relative_altitude_topo || 0) - (eph.relative_altitude_geo || 0))}`,
         `${this.t('results.relativeAzimuth', 'Azimuth Relatif')}\t\t\t\t\t${this.formatDMS(eph.relative_azimuth_geo || 0)}\t${this.formatDMS(eph.relative_azimuth_topo || 0)}\t${this.formatDMS((eph.relative_azimuth_topo || 0) - (eph.relative_azimuth_geo || 0))}`,
         `${this.t('results.phaseAngle', 'Sudut Fase')}\t\t\t\t\t${this.formatDMS(eph.phase_angle_geo || 0)}\t${this.formatDMS(eph.phase_angle_topo || 0)}\t${this.formatDMS((eph.phase_angle_topo || 0) - (eph.phase_angle_geo || 0))}`,
+        `${this.t('ephemeris.arahHilal', 'Arah Hilal')}\t\t\t\t\t-\t${eph.arah_hilal_topo || '-'}\t-`,
+        `${this.t('ephemeris.kedudukanHilal', 'Kedudukan Hilal')}\t\t\t\t\t-\t${eph.kedudukan_hilal_topo || '-'}\t-`,
         '',
         ];
       const fileContent = lines.join('\n');
@@ -894,6 +896,100 @@ export class DetailedEphemerisDisplay extends HTMLElement {
       }
     } catch (error) {
       console.error('Failed to export TXT:', error);
+      alert('Gagal mengekspor data: ' + error.message);
+    }
+  }
+
+  async exportToCSV() {
+    if (!this.ephemerisData) {
+      alert('No ephemeris data to export');
+      return;
+    }
+
+    if (!window.__TAURI__) {
+      alert('Export functionality is only available in the desktop application');
+      return;
+    }
+
+    try {
+      const { writeTextFile } = await import('@tauri-apps/plugin-fs');
+      const { save } = await import('@tauri-apps/plugin-dialog');
+
+      const eph = this.ephemerisData;
+      const locationTimezone = this.locationData?.timezone ?? 0;
+      
+      // Helper functions (duplicated from exportToTXT for safety)
+      const formatDMS = (degrees) => this.formatDMS(degrees);
+      const formatHMS = (degrees) => this.formatHMS(degrees);
+      const formatHours = (hours) => this.formatHours(hours);
+      
+      // CSV Helper to escape fields
+      const q = (str) => {
+        if (str === undefined || str === null) return '';
+        const s = String(str).replace(/"/g, '""');
+        return `"${s}"`;
+      };
+
+      let lines = [];
+      
+      // Header
+      lines.push([q('Parameter'), q('Geocentric'), q('Topocentric'), q('Difference')].join(','));
+      
+      // Data Rows
+      lines.push([q('Conjunction Time'), q(eph.conjunction_date), q(eph.conjunction_date), q('-01:34:36')].join(','));
+      lines.push([q('Sunset/Moonset'), q(eph.sunset_time + ' LT'), q(eph.moonset_time + ' LT'), q('')].join(','));
+      lines.push([q('Sun Semidiameter'), q(formatDMS(eph.sun_semidiameter_deg)), q(formatDMS(eph.sun_semidiameter_deg)), q("-0° 00' 00\"")].join(','));
+      lines.push([q('Moon Semidiameter'), q(formatDMS(eph.moon_semidiameter_deg)), q(formatDMS(eph.moon_semidiameter_deg)), q("-0° 00' 00\"")].join(','));
+      
+      lines.push([q('Sun Longitude'), q(formatDMS(eph.sun_longitude_geo)), q(formatDMS(eph.sun_longitude_topo)), q(formatDMS(eph.sun_longitude_topo - eph.sun_longitude_geo))].join(','));
+      lines.push([q('Sun Latitude'), q(formatDMS(eph.sun_latitude_geo)), q(formatDMS(eph.sun_latitude_topo)), q(formatDMS(eph.sun_latitude_topo - eph.sun_latitude_geo))].join(','));
+      lines.push([q('Moon Longitude'), q(formatDMS(eph.moon_longitude_geo)), q(formatDMS(eph.moon_longitude_topo)), q(formatDMS(eph.moon_longitude_topo - eph.moon_longitude_geo))].join(','));
+      lines.push([q('Moon Latitude'), q(formatDMS(eph.moon_latitude_geo)), q(formatDMS(eph.moon_latitude_topo)), q(formatDMS(eph.moon_latitude_topo - eph.moon_latitude_geo))].join(','));
+      
+      lines.push([q('Apparent Sun Longitude'), q(formatDMS(eph.sun_longitude_geo)), q(formatDMS(eph.sun_longitude_topo)), q(formatDMS(eph.sun_longitude_topo - eph.sun_longitude_geo))].join(','));
+      lines.push([q('Apparent Sun Latitude'), q(formatDMS(eph.sun_latitude_geo)), q(formatDMS(eph.sun_latitude_topo)), q(formatDMS(eph.sun_latitude_topo - eph.sun_latitude_geo))].join(','));
+      lines.push([q('Apparent Moon Longitude'), q(formatDMS(eph.moon_longitude_geo)), q(formatDMS(eph.moon_longitude_topo)), q(formatDMS(eph.moon_longitude_topo - eph.moon_longitude_geo))].join(','));
+      lines.push([q('Apparent Moon Latitude'), q(formatDMS(eph.moon_latitude_geo)), q(formatDMS(eph.moon_latitude_topo)), q(formatDMS(eph.moon_latitude_topo - eph.moon_latitude_geo))].join(','));
+      
+      lines.push([q('Sun Declination'), q(formatDMS(eph.sun_dec_geo)), q(formatDMS(eph.sun_dec_topo)), q(formatDMS(eph.sun_dec_topo - eph.sun_dec_geo))].join(','));
+      lines.push([q('Sun Right Ascension'), q(formatHMS(eph.sun_ra_geo)), q(formatHMS(eph.sun_ra_topo)), q(formatHMS(eph.sun_ra_topo - eph.sun_ra_geo))].join(','));
+      lines.push([q('Moon Declination'), q(formatDMS(eph.moon_dec_geo)), q(formatDMS(eph.moon_dec_topo)), q(formatDMS(eph.moon_dec_topo - eph.moon_dec_geo))].join(','));
+      lines.push([q('Moon Right Ascension'), q(formatHMS(eph.moon_ra_geo)), q(formatHMS(eph.moon_ra_topo)), q(formatHMS(eph.moon_ra_topo - eph.moon_ra_geo))].join(','));
+      
+      lines.push([q('Sun Altitude (Airless)'), q(formatDMS(eph.sun_altitude_airless_geo)), q(formatDMS(eph.sun_altitude_airless_topo)), q(formatDMS(eph.sun_altitude_airless_topo - eph.sun_altitude_airless_geo))].join(','));
+      lines.push([q('Sun Azimuth'), q(formatDMS(eph.sun_azimuth_airless_geo)), q(formatDMS(eph.sun_azimuth_airless_topo)), q(formatDMS(eph.sun_azimuth_airless_topo - eph.sun_azimuth_airless_geo))].join(','));
+      lines.push([q('Moon Altitude (Airless)'), q(formatDMS(eph.moon_altitude_airless_geo)), q(formatDMS(eph.moon_altitude_airless_topo)), q(formatDMS(eph.moon_altitude_airless_topo - eph.moon_altitude_airless_geo))].join(','));
+      lines.push([q('Moon Azimuth'), q(formatDMS(eph.moon_azimuth_airless_geo)), q(formatDMS(eph.moon_azimuth_airless_topo)), q(formatDMS(eph.moon_azimuth_airless_topo - eph.moon_azimuth_airless_geo))].join(','));
+      
+      lines.push([q('Sun Altitude (Airy)'), q(formatDMS(eph.sun_altitude_airy_geo)), q(formatDMS(eph.sun_altitude_airy_topo)), q(formatDMS(eph.sun_altitude_airy_topo - eph.sun_altitude_airy_geo))].join(','));
+      lines.push([q('Moon Altitude (Airy)'), q(formatDMS(eph.moon_altitude_airy_geo)), q(formatDMS(eph.moon_altitude_airy_topo)), q(formatDMS(eph.moon_altitude_airy_topo - eph.moon_altitude_airy_geo))].join(','));
+      
+      lines.push([q('Moon Age'), q(formatHours(eph.moon_age_hours_geo)), q(formatHours(eph.moon_age_hours_topo)), q(formatHours((eph.moon_age_hours_topo || 0) - (eph.moon_age_hours_geo || 0)))].join(','));
+      lines.push([q('Elongation'), q(formatDMS(eph.elongation_geo || 0)), q(formatDMS(eph.elongation_topo || 0)), q(formatDMS((eph.elongation_topo || 0) - (eph.elongation_geo || 0)))].join(','));
+      lines.push([q('Illumination'), q((eph.illumination_geo || 0).toFixed(2) + '%'), q((eph.illumination_topo || 0).toFixed(2) + '%'), q(((eph.illumination_topo || 0) - (eph.illumination_geo || 0)).toFixed(2) + '%')].join(','));
+      lines.push([q('Crescent Width'), q(formatDMS((eph.crescent_width_geo || 0) * 60)), q(formatDMS((eph.crescent_width_topo || 0) * 60)), q(formatDMS(((eph.crescent_width_topo || 0) - (eph.crescent_width_geo || 0)) * 60))].join(','));
+      lines.push([q('Relative Altitude'), q(formatDMS(eph.relative_altitude_geo || 0)), q(formatDMS(eph.relative_altitude_topo || 0)), q(formatDMS((eph.relative_altitude_topo || 0) - (eph.relative_altitude_geo || 0)))].join(','));
+      lines.push([q('Relative Azimuth'), q(formatDMS(eph.relative_azimuth_geo || 0)), q(formatDMS(eph.relative_azimuth_topo || 0)), q(formatDMS((eph.relative_azimuth_topo || 0) - (eph.relative_azimuth_geo || 0)))].join(','));
+      lines.push([q('Phase Angle'), q(formatDMS(eph.phase_angle_geo || 0)), q(formatDMS(eph.phase_angle_topo || 0)), q(formatDMS((eph.phase_angle_topo || 0) - (eph.phase_angle_geo || 0)))].join(','));
+      
+      lines.push([q('Arah Hilal'), q('-'), q(eph.arah_hilal_topo || '-'), q('-')].join(','));
+      lines.push([q('Kedudukan Hilal'), q('-'), q(eph.kedudukan_hilal_topo || '-'), q('-')].join(','));
+
+      const fileContent = lines.join('\n');
+      
+      const file = await save({
+        filters: [{
+          name: 'CSV Files',
+          extensions: ['csv']
+        }]
+      });
+      
+      if (file) {
+        await writeTextFile(file, fileContent);
+        alert('File berhasil disimpan');
+      }
+    } catch (error) {
+      console.error('Failed to export CSV:', error);
       alert('Gagal mengekspor data: ' + error.message);
     }
   }
