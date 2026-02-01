@@ -27,10 +27,12 @@ Berikut adalah beberapa tangkapan layar dari aplikasi:
 
 ## Download
 
-Unduh versi terbaru aplikasi:
+Unduh versi terbaru aplikasi langsung dari folder `releases/` di repository ini:
 
-- **macOS (ARM64)**: [Al Falak DPUA_2.0.0_aarch64.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/raw/main/src-tauri/target/release/bundle/dmg/Al%20Falak%20DPUA_2.0.0_aarch64.dmg)
-- **Windows (x64)**: [Al Falak DPUA_2.0.0_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/raw/main/src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/Al%20Falak%20DPUA_2.0.0_x64-setup.exe)
+- **macOS (Universal)**: [Al.Falak.DPUA_2.0.0_universal.dmg](./releases/Al.Falak.DPUA_2.0.0_universal.dmg)
+- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.0.0_aarch64.dmg](./releases/Al%20Falak%20DPUA_2.0.0_aarch64.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.0.0_x64-setup.exe](./releases/Al.Falak.DPUA_2.0.0_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.0.0_x64_en-US.msi](./releases/Al.Falak.DPUA_2.0.0_x64_en-US.msi)
 
 ## Teknologi
 
