@@ -698,16 +698,51 @@ export class HilalApp {
     } else {
       if (ageEl) ageEl.textContent = '--h';
     }
-    
-    // Visibility status comes from criteria check
-    if (visEl && stats) {
-      visEl.textContent = stats.is_visible ? i18n.t('criteriaResults.visible', 'Visible') : i18n.t('criteriaResults.notVisible', 'Not Visible');
-      visEl.className = `stat-value text-3xl ${stats.is_visible ? 'text-success' : 'text-error'}`;
+
+    // Display Ijtima' Topocentric time in local time
+    // Use conjunction_jd_topocentric from ephemeris data
+    let conjTopoJd = null;
+    if (eph?.conjunction_jd_topocentric) {
+      conjTopoJd = eph.conjunction_jd_topocentric;
+    } else if (eph?.conjunction_topo?.jd_utc) {
+      conjTopoJd = eph.conjunction_topo.jd_utc;
+    } else if (stats?.conjunction_topo?.jd_utc) {
+      conjTopoJd = stats.conjunction_topo.jd_utc;
     }
-    
-    if (visDescEl && stats) {
-      visDescEl.textContent = stats.is_visible ? i18n.t('results.visible', 'HILAL TERLIHAT') : i18n.t('results.notVisible', 'HILAL TIDAK TERLIHAT');
-      visDescEl.className = `stat-desc font-bold ${stats.is_visible ? 'text-success' : 'text-error'}`;
+
+    console.log('DEBUG: conjTopoJd:', conjTopoJd);
+    console.log('DEBUG: eph keys:', Object.keys(eph || {}));
+
+    if (visEl && conjTopoJd) {
+      console.log('DEBUG: Setting visEl with jd_utc:', conjTopoJd);
+      // Julian Date to JavaScript Date conversion
+      // JD 0 = January 1, 4713 BC 12:00:00
+      // Unix timestamp = (JD - 2440587.5) * 86400000
+      const unixMs = (conjTopoJd - 2440587.5) * 86400000;
+      const conjTime = new Date(unixMs);
+      const hours = conjTime.getHours().toString().padStart(2, '0');
+      const minutes = conjTime.getMinutes().toString().padStart(2, '0');
+      visEl.textContent = `${hours}:${minutes}`;
+      visEl.className = 'stat-value text-success text-3xl';
+    } else {
+      if (visEl) {
+        visEl.textContent = '--';
+        visEl.className = 'stat-value text-3xl';
+      }
+      console.log('DEBUG: conjTopoJd not found');
+    }
+
+    if (visDescEl && conjTopoJd) {
+      const unixMs = (conjTopoJd - 2440587.5) * 86400000;
+      const conjDate = new Date(unixMs);
+      const dateStr = conjDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      visDescEl.textContent = dateStr;
+      visDescEl.className = 'stat-desc font-medium';
+    } else {
+      if (visDescEl) {
+        visDescEl.textContent = '--';
+        visDescEl.className = 'stat-desc font-medium';
+      }
     }
   }
 }

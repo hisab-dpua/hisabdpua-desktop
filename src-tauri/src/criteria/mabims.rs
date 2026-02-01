@@ -39,14 +39,25 @@ pub fn evaluate_criteria(
     eprintln!("✨ MABIMS: moon_alt RETURNED = {:.6}°", moon_alt);
 
     // CATATAN: MABIMS menggunakan elongasi geosentris (bukan topocentric)
-    // Hitung elongasi geosentris
+    // Hitung elongasi geosentris - menggunakan selisih longitude yang sudah dinormalisasi
+    // Elongasi adalah sudut terpendek antara Matahari dan Bulan
     let moon_pos = crate::astronomy::moon_position(observation_jd);
     let sun_pos = crate::astronomy::sun_position(observation_jd);
 
-    let mut elongation = moon_pos.longitude - sun_pos.longitude;
-    if elongation < 0.0 {
-        elongation += 360.0;
+    let moon_lon = moon_pos.longitude;
+    let sun_lon = sun_pos.longitude;
+
+    // Hitung selisih longitude dengan normalisasi ke [-180, 180]
+    let mut delta_lon = moon_lon - sun_lon;
+    while delta_lon > 180.0 {
+        delta_lon -= 360.0;
     }
+    while delta_lon < -180.0 {
+        delta_lon += 360.0;
+    }
+
+    // Elongasi adalah nilai absolut dari selisih longitude
+    let elongation = delta_lon.abs();
 
     // Evaluasi kriteria MABIMS: altitude >= 2, elongation >= 3, age >= 8
     let is_visible = moon_alt >= 2.0 && elongation >= 3.0 && moon_age >= 8.0;
@@ -75,13 +86,24 @@ pub fn evaluate_new_mabims(
         crate::astronomy::topocentric::moon_altitude_topocentric(location, observation_jd);
 
     // Hitung elongasi geosentris (MABIMS pakai geosentris)
+    // Elongasi adalah sudut terpendek antara Matahari dan Bulan
     let moon_pos = crate::astronomy::moon_position(observation_jd);
     let sun_pos = crate::astronomy::sun_position(observation_jd);
 
-    let mut elongation = moon_pos.longitude - sun_pos.longitude;
-    if elongation < 0.0 {
-        elongation += 360.0;
+    let moon_lon = moon_pos.longitude;
+    let sun_lon = sun_pos.longitude;
+
+    // Hitung selisih longitude dengan normalisasi ke [-180, 180]
+    let mut delta_lon = moon_lon - sun_lon;
+    while delta_lon > 180.0 {
+        delta_lon -= 360.0;
     }
+    while delta_lon < -180.0 {
+        delta_lon += 360.0;
+    }
+
+    // Elongasi adalah nilai absolut dari selisih longitude
+    let elongation = delta_lon.abs();
 
     // Evaluasi kriteria MABIMS Baru: altitude >= 3, elongation >= 6.4
     let is_visible = moon_alt >= 3.0 && elongation >= 6.4;

@@ -32,13 +32,89 @@ pub enum VisibilityType {
     Uncertain,
 }
 
-/// Struktur hasil evaluasi visibilitas secara umum
+/// Struktur untuk parameter individual dalam evaluasi kriteria
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CriterionParameter {
+    /// Nama parameter (e.g., "Moon Altitude", "Elongation", "Moon Age")
+    pub name: String,
+    /// Nilai aktual yang dihitung
+    pub value: f64,
+    /// Satuan nilai (e.g., "°", "h", "'")
+    pub unit: String,
+    /// Nilai minimum yang disyaratkan
+    pub threshold: f64,
+    /// Apakah parameter ini lolos evaluasi
+    pub passed: bool,
+}
+
+impl CriterionParameter {
+    /// Membuat parameter baru dengan format value dan threshold yang sama
+    pub fn new(name: &str, value: f64, unit: &str, threshold: f64) -> Self {
+        Self {
+            name: name.to_string(),
+            value,
+            unit: unit.to_string(),
+            threshold,
+            passed: value >= threshold,
+        }
+    }
+
+    /// Membuat parameter boolean (untuk kondisi ya/tidak)
+    pub fn boolean(name: &str, value: bool) -> Self {
+        Self {
+            name: name.to_string(),
+            value: if value { 1.0 } else { 0.0 },
+            unit: "".to_string(),
+            threshold: 1.0,
+            passed: value,
+        }
+    }
+}
+
+/// Struktur hasil evaluasi visibilitas secara umum dengan detail parameter
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct VisibilityResult {
     pub criteria_name: String,
     pub is_visible: bool,
     pub visibility_type: String,
     pub additional_info: String,
+    /// Detail parameter yang dievaluasi (optional untuk backward compatibility)
+    pub parameters: Option<Vec<CriterionParameter>>,
+}
+
+impl VisibilityResult {
+    /// Membuat VisibilityResult baru dengan parameter
+    pub fn with_parameters(
+        criteria_name: &str,
+        is_visible: bool,
+        visibility_type: &str,
+        additional_info: &str,
+        parameters: Vec<CriterionParameter>,
+    ) -> Self {
+        Self {
+            criteria_name: criteria_name.to_string(),
+            is_visible,
+            visibility_type: visibility_type.to_string(),
+            additional_info: additional_info.to_string(),
+            parameters: Some(parameters),
+        }
+    }
+
+    /// Membuat VisibilityResult tanpa parameter (backward compatibility)
+    pub fn simple(
+        criteria_name: &str,
+        is_visible: bool,
+        visibility_type: &str,
+        additional_info: &str,
+    ) -> Self {
+        Self {
+            criteria_name: criteria_name.to_string(),
+            is_visible,
+            visibility_type: visibility_type.to_string(),
+            additional_info: additional_info.to_string(),
+            parameters: None,
+        }
+    }
 }
 
 /// Master function untuk mengevaluasi semua kriteria sekaligus
@@ -73,135 +149,157 @@ pub fn evaluate_all_criteria(
         (sunset_jd - conjunction_jd) * 24.0
     );
 
-    // Evaluasi MABIMS
-    let mabims_result = evaluate_mabims(location, conjunction_jd, sunset_jd);
+    // Evaluasi MABIMS Baru (3-6.4)
+    let mabims_result = evaluate_new_mabims(location, conjunction_jd, sunset_jd);
+    let mabims_params = vec![
+        CriterionParameter::new("Moon Altitude", mabims_result.moon_altitude, "°", 3.0),
+        CriterionParameter::new("Elongation", mabims_result.geocentric_elongation, "°", 6.4),
+    ];
     results.insert(
         "MABIMS".to_string(),
-        VisibilityResult {
-            criteria_name: "MABIMS".to_string(),
-            is_visible: mabims_result.is_visible,
-            visibility_type: if mabims_result.is_visible {
-                "Visible".to_string()
+        VisibilityResult::with_parameters(
+            "MABIMS Baru",
+            mabims_result.is_visible,
+            if mabims_result.is_visible {
+                "Visible"
             } else {
-                "Not Visible".to_string()
+                "Not Visible"
             },
-            additional_info: format!(
-                "Altitude: {:.2}°, Elongation: {:.2}°, Age: {:.1}h",
-                mabims_result.moon_altitude,
-                mabims_result.geocentric_elongation,
-                mabims_result.moon_age_hours
+            &format!(
+                "Altitude: {:.2}°, Elongation: {:.2}°",
+                mabims_result.moon_altitude, mabims_result.geocentric_elongation
             ),
-        },
+            mabims_params,
+        ),
     );
 
     // Evaluasi Wujudul Hilal
     let wujudul_result = evaluate_wujudul_hilal(location, date, conjunction_jd);
+    let wujudul_params = vec![
+        CriterionParameter::boolean(
+            "Ijtimak Before Maghrib",
+            wujudul_result.ijtimak_before_maghrib,
+        ),
+        CriterionParameter::boolean("Moon Above Horizon", wujudul_result.moon_above_horizon),
+        CriterionParameter::new("Moon Altitude", wujudul_result.moon_altitude, "°", 0.0),
+    ];
     results.insert(
         "WujudulHilal".to_string(),
-        VisibilityResult {
-            criteria_name: "Wujudul Hilal".to_string(),
-            is_visible: wujudul_result.is_visible,
-            visibility_type: if wujudul_result.is_visible {
-                "Visible".to_string()
+        VisibilityResult::with_parameters(
+            "Wujudul Hilal",
+            wujudul_result.is_visible,
+            if wujudul_result.is_visible {
+                "Visible"
             } else {
-                "Not Visible".to_string()
+                "Not Visible"
             },
-            additional_info: format!(
+            &format!(
                 "Ijtimak before maghrib: {}, Moon altitude: {:.2}°",
                 wujudul_result.ijtimak_before_maghrib, wujudul_result.moon_altitude
             ),
-        },
+            wujudul_params,
+        ),
     );
 
     // Evaluasi Turkey (menggunakan topocentric)
     let turkey_result = evaluate_turkey(location, date, true);
+    let turkey_params = vec![
+        CriterionParameter::new("Moon Altitude", turkey_result.moon_altitude, "°", 5.0),
+        CriterionParameter::new("Elongation", turkey_result.elongation, "°", 8.0),
+    ];
     results.insert(
         "Turkey".to_string(),
-        VisibilityResult {
-            criteria_name: "Turkey (Diyanet)".to_string(),
-            is_visible: turkey_result.is_visible,
-            visibility_type: if turkey_result.is_visible {
-                "Visible".to_string()
+        VisibilityResult::with_parameters(
+            "Turkey (Diyanet)",
+            turkey_result.is_visible,
+            if turkey_result.is_visible {
+                "Visible"
             } else {
-                "Not Visible".to_string()
+                "Not Visible"
             },
-            additional_info: format!(
+            &format!(
                 "Altitude: {:.2}°, Elongation: {:.2}°",
                 turkey_result.moon_altitude, turkey_result.elongation
             ),
-        },
+            turkey_params,
+        ),
     );
 
     // Evaluasi Odeh
     let odeh_result = evaluate_odeh(location, date);
+    // Map visibility type to a more readable format
+    let odeh_visibility_label = match odeh_result.visibility_type.as_str() {
+        "easily_visible" => "Easily Visible",
+        "visible_with_optical_aid" => "Visible (Optical Aid)",
+        "visible_exceptional_acuity" => "Visible (Exceptional Acuity)",
+        _ => "Not Visible",
+    };
+    let odeh_params = vec![
+        CriterionParameter::new("ARCV", odeh_result.arcv, "°", 0.0),
+        CriterionParameter::new("Crescent Width", odeh_result.crescent_width, "'", 0.0),
+        CriterionParameter::new("Q-Value", odeh_result.q_value, "", -0.014),
+    ];
     results.insert(
         "Odeh".to_string(),
-        VisibilityResult {
-            criteria_name: "Odeh".to_string(),
-            is_visible: odeh_result.is_visible,
-            visibility_type: odeh_result.visibility_type.clone(),
-            additional_info: format!(
+        VisibilityResult::with_parameters(
+            "Odeh",
+            odeh_result.is_visible,
+            odeh_visibility_label,
+            &format!(
                 "ARCV: {:.2}°, Width: {:.2}', q-value: {:.3}",
                 odeh_result.arcv, odeh_result.crescent_width, odeh_result.q_value
             ),
-        },
+            odeh_params,
+        ),
     );
 
     // Evaluasi Ijtima Qobla Ghurub
     let ijtima_result = evaluate_ijtima_qobla_ghurub(location, date, conjunction_jd);
+    let ijtima_params = vec![CriterionParameter::boolean(
+        "Ijtimak Before Maghrib",
+        ijtima_result.ijtimak_before_maghrib,
+    )];
     results.insert(
         "IjtimaQoblaGhurub".to_string(),
-        VisibilityResult {
-            criteria_name: "Ijtima Qobla Ghurub".to_string(),
-            is_visible: ijtima_result.is_visible,
-            visibility_type: if ijtima_result.is_visible {
-                "Visible".to_string()
+        VisibilityResult::with_parameters(
+            "Ijtima Qobla Ghurub",
+            ijtima_result.is_visible,
+            if ijtima_result.is_visible {
+                "Visible"
             } else {
-                "Not Visible".to_string()
+                "Not Visible"
             },
-            additional_info: format!(
+            &format!(
                 "Ijtimak sebelum maghrib: {}",
                 ijtima_result.ijtimak_before_maghrib
             ),
-        },
-    );
-
-    // Evaluasi LFNU
-    let lfnu_result = evaluate_lfnu(location, date);
-    results.insert(
-        "LFNU".to_string(),
-        VisibilityResult {
-            criteria_name: "LFNU (Lembaga Falakiyah NU)".to_string(),
-            is_visible: lfnu_result.is_visible,
-            visibility_type: if lfnu_result.is_visible {
-                "Visible".to_string()
-            } else {
-                "Not Visible".to_string()
-            },
-            additional_info: format!(
-                "Altitude: {:.2}°, Elongation: {:.2}°",
-                lfnu_result.moon_altitude, lfnu_result.elongation
-            ),
-        },
+            ijtima_params,
+        ),
     );
 
     // Evaluasi KHGT
     let khgt_result = evaluate_khgt(location, date, true);
+    let khgt_params = vec![
+        CriterionParameter::new("Moon Altitude", khgt_result.moon_altitude, "°", 5.0),
+        CriterionParameter::new("Elongation", khgt_result.elongation, "°", 8.0),
+        CriterionParameter::boolean("Ijtima Before Midnight UTC", khgt_result.ijtima_ok),
+    ];
     results.insert(
         "KHGT".to_string(),
-        VisibilityResult {
-            criteria_name: "KHGT (Kalender Hijriah Global Tunggal)".to_string(),
-            is_visible: khgt_result.is_visible,
-            visibility_type: if khgt_result.is_visible {
-                "Visible".to_string()
+        VisibilityResult::with_parameters(
+            "KHGT (Kalender Hijriah Global Tunggal)",
+            khgt_result.is_visible,
+            if khgt_result.is_visible {
+                "Visible"
             } else {
-                "Not Visible".to_string()
+                "Not Visible"
             },
-            additional_info: format!(
+            &format!(
                 "Altitude: {:.2}°, Elongation: {:.2}°, Ijtima OK: {}",
                 khgt_result.moon_altitude, khgt_result.elongation, khgt_result.ijtima_ok
             ),
-        },
+            khgt_params,
+        ),
     );
 
     results

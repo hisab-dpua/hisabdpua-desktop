@@ -24,6 +24,7 @@ pub struct HilalCriteriaResult {
     pub is_visible: bool,
     pub visibility_type: String,
     pub additional_info: String,
+    pub parameters: Option<Vec<crate::criteria::CriterionParameter>>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
@@ -295,6 +296,7 @@ fn calculate_hilal_visibility_internal(
                 is_visible: value.is_visible,
                 visibility_type: value.visibility_type,
                 additional_info: value.additional_info,
+                parameters: value.parameters,
             },
         );
     }

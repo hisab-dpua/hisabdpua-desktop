@@ -203,6 +203,9 @@ export class CriteriaResultsDisplay extends HTMLElement {
       '<svg class="w-6 h-6 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>' : 
       '<svg class="w-6 h-6 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
 
+    // Render detailed parameter table if available
+    const parametersTable = this.renderParametersTable(data.parameters, data.additional_info);
+
     return `
       <div class="card bg-base-100 border ${borderClass} shadow-md ${shadowClass} hover:shadow-lg transition-all duration-200">
         <div class="card-body p-4">
@@ -218,10 +221,7 @@ export class CriteriaResultsDisplay extends HTMLElement {
             </div>
           </div>
 
-          <div class="mt-4 text-sm bg-base-200/50 p-3 rounded-lg">
-             <div class="font-semibold opacity-70 mb-1">${this.t('criteriaResults.details', 'Details')}:</div>
-             <p class="font-mono text-xs">${data.additional_info || this.t('criteriaResults.noTechnicalData', 'No technical data available')}</p>
-          </div>
+          ${parametersTable}
 
           <div class="mt-3 pt-3 border-t border-base-300 flex justify-between items-center">
             <span class="text-xs opacity-60 italic">${this.getCriteriaDescription(key)}</span>
@@ -232,17 +232,78 @@ export class CriteriaResultsDisplay extends HTMLElement {
     `;
   }
 
+  renderParametersTable(parameters, additionalInfo) {
+    // If no parameters available, show fallback to additional_info
+    if (!parameters || parameters.length === 0) {
+      return `
+        <div class="mt-4 text-sm bg-base-200/50 p-3 rounded-lg">
+          <div class="font-semibold opacity-70 mb-1">${this.t('criteriaResults.details', 'Details')}:</div>
+          <p class="font-mono text-xs">${additionalInfo || this.t('criteriaResults.noTechnicalData', 'No technical data available')}</p>
+        </div>
+      `;
+    }
+
+    // Build parameter table with detailed breakdown
+    const rows = parameters.map(param => {
+      const passed = param.passed;
+      const statusIcon = passed 
+        ? '<span class="text-success font-bold">✓</span>' 
+        : '<span class="text-error font-bold">✗</span>';
+      
+      // Format value display based on parameter type
+      let valueDisplay, thresholdDisplay;
+      
+      if (param.unit === '' && (param.value === 0 || param.value === 1)) {
+        // Boolean parameter
+        valueDisplay = param.value >= 1 ? 'Yes' : 'No';
+        thresholdDisplay = 'Yes';
+      } else {
+        // Numeric parameter
+        valueDisplay = `${param.value.toFixed(2)}${param.unit}`;
+        thresholdDisplay = `≥ ${param.threshold.toFixed(2)}${param.unit}`;
+      }
+
+      return `
+        <tr class="border-b border-base-200 last:border-b-0">
+          <td class="py-2 px-2 text-sm font-medium">${param.name}</td>
+          <td class="py-2 px-2 text-sm font-mono text-right">${valueDisplay}</td>
+          <td class="py-2 px-2 text-sm text-center opacity-70">${thresholdDisplay}</td>
+          <td class="py-2 px-2 text-center">${statusIcon}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="mt-4 overflow-hidden rounded-lg border border-base-200">
+        <table class="w-full text-sm">
+          <thead class="bg-base-200/70">
+            <tr>
+              <th class="py-2 px-2 text-left font-semibold text-xs uppercase opacity-70">${this.t('criteriaResults.parameter', 'Parameter')}</th>
+              <th class="py-2 px-2 text-right font-semibold text-xs uppercase opacity-70">${this.t('criteriaResults.value', 'Value')}</th>
+              <th class="py-2 px-2 text-center font-semibold text-xs uppercase opacity-70">${this.t('criteriaResults.requirement', 'Requirement')}</th>
+              <th class="py-2 px-2 text-center font-semibold text-xs uppercase opacity-70">${this.t('criteriaResults.status', 'Status')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
   getCriteriaDescription(key) {
     const descriptions = {
-      'MABIMS_Lama': this.t('criteriaDescriptions.mabimsLama', 'MABIMS criteria (Traditional)'),
-      'MABIMS_Baru': this.t('criteriaDescriptions.mabimsBaru', 'MABIMS criteria (Updated)'),
-      'WujudulHilal': this.t('criteriaDescriptions.wujudulHilal', 'Wujudul Hilal (Above horizon at sunset)'),
-      'Turkey': this.t('criteriaDescriptions.turkey', 'Turkey/Diyanet criteria'),
-      'Odeh': this.t('criteriaDescriptions.odeh', 'Odeh Astronomical criteria'),
-      'IjtimaQoblaGhurub': this.t('criteriaDescriptions.ijtimaQoblaGhurub', 'Conjunction before sunset'),
-      'LFNU': this.t('criteriaDescriptions.lfnu', 'LFNU criteria'),
-      'KHGT': this.t('criteriaDescriptions.khgt', 'Global Single Hijri Calendar (KHGT) criteria'),
-      'Additional': this.t('criteriaDescriptions.additional', 'Additional criteria')
+      'MABIMS_Lama': this.t('criteriaDescriptions.mabimsLama', 'MABIMS Lama (Alt ≥ 2°, Elong ≥ 3° atau Umur ≥ 8h) - Elong: Geocentric (selisih longitude)'),
+      'MABIMS_Baru': this.t('criteriaDescriptions.mabimsBaru', 'Imkanrukyat MABIMS/NU (Alt ≥ 3°, Elong ≥ 6.4°) - Elong: Geocentric (selisih longitude)'),
+      'MABIMS': this.t('criteriaDescriptions.mabims', 'Imkanrukyat MABIMS/NU (Alt ≥ 3°, Elong ≥ 6.4°) - Elong: Geocentric (selisih longitude)'),
+      'WujudulHilal': this.t('criteriaDescriptions.wujudulHilal', 'Wujudul Hilal (Bulan di atas ufuk saat matahari terbenam)'),
+      'Turkey': this.t('criteriaDescriptions.turkey', 'Kriteria Turki/Diyanet (Alt ≥ 5°, Elong ≥ 8°) - Alt: Topocentric, Elong: Geocentric (angular separation RA/Dec)'),
+      'Odeh': this.t('criteriaDescriptions.odeh', 'Kriteria Odeh (Astronomical) - Elong: Topocentric (angular separation RA/Dec)'),
+      'IjtimaQoblaGhurub': this.t('criteriaDescriptions.ijtimaQoblaGhurub', 'Ijtima Qobla Ghurub (Konjungsi sebelum matahari terbenam)'),
+
+      'KHGT': this.t('criteriaDescriptions.khgt', 'Kalender Hijriah Global Tunggal (Alt ≥ 5°, Elong ≥ 8°) - Elong: Geocentric (angular separation RA/Dec)'),
+      'Additional': this.t('criteriaDescriptions.additional', 'Kriteria Tambahan')
     };
     return descriptions[key] || key;
   }

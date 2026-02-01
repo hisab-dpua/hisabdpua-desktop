@@ -263,7 +263,7 @@ class CriteriaPanel extends HTMLElement {
               </div>
             </div>
             <div class="criteria-footer">
-              <strong>MABIMS</strong> - Ministry of Religious Affairs Indonesia
+              <strong>Imkanrukyat MABIMS/NU</strong> - Ministry of Religious Affairs Indonesia
             </div>
           </div>
         </div>
@@ -318,11 +318,11 @@ class CriteriaPanel extends HTMLElement {
   getCriteriaDescription(criteria) {
     const descriptions = {
       'MABIMS': {
-        title: 'MABIMS Criteria',
+        title: 'Imkanrukyat MABIMS/NU Criteria',
         description: 'The criteria used by Ministry of Religious Affairs Indonesia for determining the beginning of Islamic months.',
         parameters: [
           'Moon altitude at sunset ≥ 3°',
-          'Age of moon at sunset ≥ 8 hours'
+          'Geocentric elongation ≥ 6.4°'
         ]
       },
       'ODEH': {
@@ -339,14 +339,6 @@ class CriteriaPanel extends HTMLElement {
         parameters: [
           'Moon altitude at sunset ≥ 5°',
           'Age of moon at sunset ≥ 8 hours'
-        ]
-      },
-      'LFNU': {
-        title: 'LFNU Criteria',
-        description: 'Criteria proposed by Lembaga Fiqih Nahdlatul Ulama for lunar crescent visibility.',
-        parameters: [
-          'Moon altitude at sunset ≥ 6.4°',
-          'Elongation ≥ 7.6°'
         ]
       },
       'IJTIMA_QOBLA_GHURUB': {

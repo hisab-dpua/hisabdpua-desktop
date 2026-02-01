@@ -44,6 +44,8 @@
     "timeSinceNewMoon": "Time since new moon",
     "visibility": "Visibility",
     "quickPrediction": "Quick prediction",
+    "ijtimaTopocentric": "Ijtima' Topocentric",
+    "localTime": "Local Time",
     "visible": "Visible",
     "notVisible": "Not Visible",
     "marginal": "Marginal"

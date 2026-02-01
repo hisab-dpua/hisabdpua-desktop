@@ -2,8 +2,8 @@
 // Port dari: Turkish Religious Affairs (Diyanet) 2016 criteria
 //
 // Kriteria Turkey:
-// - Tinggi bulan ≥ 5°
-// - Elongasi ≥ 8° (topocentric preferred)
+// - Tinggi bulan ≥ 5° (topocentric)
+// - Elongasi ≥ 8° (geocentric)
 //
 // Ini adalah kriteria yang lebih ketat daripada MABIMS
 
@@ -20,16 +20,19 @@ pub struct TurkeyResult {
 }
 
 /// Evaluasi kriteria Turkey/Diyanet
+/// Altitude: Topocentric (dari posisi observer di permukaan Bumi)
+/// Elongation: Geocentric (dari pusat Bumi - menggunakan angular separation RA/Dec)
 pub fn evaluate_turkey(
     location: &GeoLocation,
     date: &GregorianDate,
-    use_topocentric: bool,
+    _use_topocentric: bool, // parameter diabaikan, kita pakai aturan fixed
 ) -> TurkeyResult {
-    // Hitung altitude bulan pada saat maghrib
-    let moon_altitude = crate::astronomy::altitude_at_sunset(location, date, use_topocentric);
+    // Hitung altitude bulan pada saat maghrib (TOPOCENTRIC - dari posisi observer)
+    let moon_altitude = crate::astronomy::altitude_at_sunset(location, date, true);
 
-    // Hitung elongasi pada saat maghrib
-    let elongation = crate::astronomy::elongation_at_sunset(location, date, use_topocentric);
+    // Hitung elongasi pada saat maghrib (GEOCENTRIC - dari pusat Bumi)
+    // Turkey menggunakan geocentric elongation (angular separation RA/Dec)
+    let elongation = crate::astronomy::elongation_at_sunset(location, date, false);
 
     // Evaluasi kriteria Turkey
     let altitude_ok = moon_altitude >= 5.0;

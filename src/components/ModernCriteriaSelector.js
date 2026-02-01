@@ -29,9 +29,8 @@ export class ModernCriteriaSelector extends HTMLElement {
 
   render() {
     const criteria = [
-      { id: 'MABIMS', name: 'MABIMS', icon: '🌙', desc: this.t('criteria.mabims_desc', 'Alt ≥ 3°, Elong ≥ 6.4°') },
+      { id: 'MABIMS', name: 'Imkanrukyat MABIMS/NU', icon: '🌙', desc: this.t('criteria.mabims_desc', 'Alt ≥ 3°, Elong ≥ 6.4°') },
       { id: 'Odeh', name: 'Odeh', icon: '🔭', desc: this.t('criteria.odeh_desc', 'Astronomical criteria') },
-      { id: 'LFNU', name: 'LFNU', icon: '🕌', desc: this.t('criteria.lfnu_desc', 'Imkanur Rukyat NU') },
       { id: 'KHGT', name: 'KHGT', icon: '🌍', desc: this.t('criteria.khgt_desc', 'Alt ≥ 5°, Elong ≥ 8°') },
       { id: 'Turkey', name: 'Turkey', icon: '🌟', desc: this.t('criteria.turkey_desc', 'Alt ≥ 5°, Elong ≥ 8°') },
       { id: 'WujudulHilal', name: 'Wujudul Hilal', icon: '☪️', desc: this.t('criteria.wujudul_hilal_desc', 'Above horizon') }
