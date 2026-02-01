@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono';
 
 import { HilalApp } from './app.js';
 import { i18n } from './services/i18n.js';
+import { FormatUtils } from './utils/astro-utils.js';
 import './components/NavBar.js';
 import './components/TauriStatusBanner.js';
 import './components/MapVisualization.js';
@@ -685,17 +686,25 @@ document.addEventListener('DOMContentLoaded', async () => {
           
           // Trigger rolling numbers animation
           const stats = [
-            { id: 'stat-altitude', suffix: '°' },
-            { id: 'stat-elongation', suffix: '°' },
-            { id: 'stat-age', suffix: 'h' }
+            { id: 'stat-altitude', suffix: '°', useDMS: true },
+            { id: 'stat-elongation', suffix: '°', useDMS: true },
+            { id: 'stat-age', suffix: 'h', useDMS: false }
           ];
+
+          // Get the actual values from the ephemeris data before animation overwrites them
+          const eph = window.app?.currentCalculation?.ephemeris;
+          const statValues = {
+            'stat-altitude': eph?.moon_altitude_airy_topo,
+            'stat-elongation': eph?.elongation_topo,
+            'stat-age': eph?.moon_age_hours_topo
+          };
 
           stats.forEach(stat => {
             const el = document.getElementById(stat.id);
             if (el) {
-              const finalValue = parseFloat(el.innerText);
-              if (!isNaN(finalValue)) {
-                animateValue(el, 0, finalValue, 1500, stat.suffix);
+              const finalValue = statValues[stat.id];
+              if (typeof finalValue === 'number' && !isNaN(finalValue)) {
+                animateValue(el, 0, finalValue, 1500, stat.suffix, stat.useDMS);
               }
             }
           });
@@ -709,7 +718,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Rolling Number Animation Utility
-  function animateValue(obj, start, end, duration, suffix = '') {
+  function animateValue(obj, start, end, duration, suffix = '', useDMS = false) {
     let startTimestamp = null;
     const step = (timestamp) => {
       if (!startTimestamp) startTimestamp = timestamp;
@@ -718,12 +727,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       const easeOut = 1 - Math.pow(1 - progress, 3);
       
       const current = progress * (end - start) + start;
-      obj.innerHTML = current.toFixed(2) + suffix;
+      
+      if (useDMS) {
+        // For DMS format, show decimal during animation, then final DMS
+        obj.innerHTML = current.toFixed(2) + suffix;
+      } else {
+        obj.innerHTML = current.toFixed(2) + suffix;
+      }
       
       if (progress < 1) {
         window.requestAnimationFrame(step);
       } else {
-        obj.innerHTML = end.toFixed(2) + suffix;
+        // Final value: use DMS format for altitude and elongation
+        if (useDMS) {
+          obj.innerHTML = FormatUtils.formatDMS(end);
+        } else {
+          obj.innerHTML = end.toFixed(2) + suffix;
+        }
       }
     };
     window.requestAnimationFrame(step);

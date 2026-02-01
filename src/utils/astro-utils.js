@@ -232,6 +232,25 @@ export class FormatUtils {
 
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
+
+  /**
+   * Format decimal degrees to DMS (Degrees, Minutes, Seconds)
+   * @param {number} degrees - Decimal degrees
+   * @returns {string} Formatted DMS string (e.g., "12° 34' 56\"")
+   */
+  static formatDMS(degrees) {
+    if (typeof degrees !== 'number' || isNaN(degrees)) return 'N/A';
+
+    const isNegative = degrees < 0;
+    const absDegrees = Math.abs(degrees);
+    const deg = Math.floor(absDegrees);
+    const minDecimal = (absDegrees - deg) * 60;
+    const min = Math.floor(minDecimal);
+    const sec = Math.round((minDecimal - min) * 60);
+
+    const sign = isNegative ? '-' : '';
+    return `${sign}${deg}° ${min.toString().padStart(2, '0')}' ${sec.toString().padStart(2, '0')}"`;
+  }
 }
 
 export class ValidationUtils {

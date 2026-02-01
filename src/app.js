@@ -5,6 +5,7 @@ import { HilalAPI, isTauri } from './services/api.js';
 import { DataStore } from './services/DataStore.js';
 import { VISIBILITY_CRITERIA } from './utils/constants.js';
 import { i18n } from './services/i18n.js';
+import { AstroUtils, FormatUtils } from './utils/astro-utils.js';
 
 export class HilalApp {
   constructor() {
@@ -682,13 +683,13 @@ export class HilalApp {
     const visDescEl = document.getElementById('stat-visibility-desc');
 
     if (altEl && eph.moon_altitude_airy_topo !== null && eph.moon_altitude_airy_topo !== undefined) {
-      altEl.textContent = `${eph.moon_altitude_airy_topo.toFixed(2)}°`;
+      altEl.textContent = FormatUtils.formatDMS(eph.moon_altitude_airy_topo);
     } else {
       if (altEl) altEl.textContent = '--°';
     }
 
     if (elongEl && eph.elongation_topo !== null && eph.elongation_topo !== undefined) {
-      elongEl.textContent = `${eph.elongation_topo.toFixed(2)}°`;
+      elongEl.textContent = FormatUtils.formatDMS(eph.elongation_topo);
     } else {
       if (elongEl) elongEl.textContent = '--°';
     }
