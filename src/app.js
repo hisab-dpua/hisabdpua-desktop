@@ -289,12 +289,6 @@ export class HilalApp {
   }
 
   async updateVisibilityZones() {
-    // Skip if not in Tauri context
-    if (!isTauri()) {
-      console.warn('Skipping visibility zones update - Tauri context not available');
-      return;
-    }
-
     try {
       console.log('Updating visibility zones...');
 
@@ -365,12 +359,6 @@ export class HilalApp {
   }
 
   async updateCalculations() {
-    // Skip if not in Tauri context
-    if (!isTauri()) {
-      console.warn('Skipping calculations update - Tauri context not available');
-      return;
-    }
-
     // showLoading handled by caller to coordinate with map updates
 
     try {

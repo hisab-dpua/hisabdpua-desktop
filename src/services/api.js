@@ -36,7 +36,9 @@ async function getInvoke() {
   // Try dynamic import as fallback
   try {
     const tauriApi = await import('@tauri-apps/api/core');
-    if (tauriApi?.invoke) {
+    // Only use Tauri invoke if we're actually in a Tauri context
+    // (window.__TAURI__ exists AND we're not in a plain browser)
+    if (tauriApi?.invoke && typeof window !== 'undefined' && window.__TAURI__) {
       cachedInvoke = tauriApi.invoke;
       isTauriContext = true;
       console.log('Tauri invoke loaded via dynamic import');
@@ -79,19 +81,69 @@ async function getInvoke() {
         throw new Error(`Command '${command}' not supported in browser mode.`);
     }
 
+    // Convert array args to object with correct parameter names based on command
+    let requestBody = {};
+    
+    // Handle both object and array arguments
+    if (Array.isArray(args)) {
+      // Array arguments: convert to object with named parameters
+      if (command === 'calculate_hilal_visibility_command') {
+        requestBody = {
+          location: args[0],
+          year: args[1],
+          month: args[2],
+          day: args[3]
+        };
+      } else if (command === 'calculate_hilal_visibility_hijri_command') {
+        requestBody = {
+          location: args[0],
+          hijri_year: args[1],
+          hijri_month: args[2],
+          hijri_day: args[3]
+        };
+      } else if (command === 'validate_location_command') {
+        requestBody = {
+          location: args[0]
+        };
+      } else if (command === 'gregorian_to_hijri_command') {
+        requestBody = {
+          year: args[0],
+          month: args[1],
+          day: args[2]
+        };
+      } else if (command === 'hijri_to_gregorian_command') {
+        requestBody = {
+          year: args[0],
+          month: args[1],
+          day: args[2]
+        };
+      } else if (command === 'get_prayer_times') {
+        requestBody = {
+          location: args[0],
+          date: args[1]
+        };
+      } else {
+        // For unsupported commands, pass args as-is
+        requestBody = args;
+      }
+    } else {
+      // Object arguments: use as-is
+      requestBody = args;
+    }
+
     // Determine host: use window.location.hostname to support access via IP
     const host = window.location.hostname; 
     const port = 3000; // Sidecar server port
     const url = `http://${host}:${port}${endpoint}`;
 
-    console.log(`📡 HTTP Fallback: POST ${url}`, args);
+    console.log(`📡 HTTP Fallback: POST ${url}`, requestBody);
 
     const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(args || {}),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
