@@ -20,7 +20,7 @@ pub mod visibility;
 // Re-export untuk kemudahan akses
 pub use moon::{age_since_new_moon, phase};
 pub use moon_phases::calculate_new_moon_jde;
-pub use sun::{calculate_sunset, declination, equation_of_time};
+pub use sun::{calculate_sunrise, calculate_sunset, declination, equation_of_time};
 
 // Re-export posisi dengan nama spesifik untuk menghindari konflik
 pub use moon::geocentric_position as moon_position;
@@ -46,6 +46,6 @@ pub use conjunction::{
 
 // Re-export ephemeris_utils functions for debugging
 pub use ephemeris_utils::{
-    calculate_lag_time, calculate_moonset, get_moon_position_data, modulus,
+    calculate_lag_time, calculate_moonrise, calculate_moonset, get_moon_position_data, modulus,
     refraction_apparent_altitude, ymd_to_jd, MoonPosData,
 };

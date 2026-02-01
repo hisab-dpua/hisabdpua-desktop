@@ -4,6 +4,7 @@
 //! yang digunakan oleh berbagai organisasi Islam di seluruh dunia
 
 pub mod additional;
+pub mod danjon;
 pub mod ijtima_qobla_ghurub;
 pub mod khgt;
 pub mod lfnu;

@@ -197,3 +197,56 @@ fn vsop_sun_hour_angle(latitude: f64, altitude: f64, jd: JulianDay) -> f64 {
 
     ha_hours
 }
+
+/// Calculate sunrise time for a given location
+///
+/// Same formula as sunset but for sunrise (12 - ha instead of 12 + ha)
+pub fn calculate_sunrise(
+    location: &crate::GeoLocation,
+    date: &crate::GregorianDate,
+) -> crate::Hours {
+    // Convert date to Julian Day
+    let date_only = crate::GregorianDate {
+        year: date.year,
+        month: date.month,
+        day: date.day.floor(),
+    };
+    let jd = crate::calendar::gregorian_to_jd(&date_only);
+
+    // Altitude for sunrise = -0.8333° (same as sunset)
+    let altitude_sunrise = -0.8333_f64;
+
+    let kwd = location.timezone - (location.longitude / 15.0);
+
+    // Iterate to find accurate sunrise time
+    let mut sunrise_local = 6.0; // Initial guess
+
+    for _ in 0..5 {
+        // 5 iterations for convergence
+        // Convert local time to UT for JD calculation
+        let sunrise_ut = sunrise_local - location.timezone;
+        let jd_sunrise = jd + (sunrise_ut / 24.0);
+
+        // Calculate equation of time and hour angle
+        let eot = equation_of_time(jd_sunrise);
+        let ha = vsop_sun_hour_angle(location.latitude, altitude_sunrise, jd_sunrise);
+
+        if ha == 999.0 {
+            return 999.0; // No sunrise possible
+        }
+
+        // Calculate new sunrise time (12 - ha for sunrise, 12 + ha for sunset)
+        let new_sunrise = 12.0 - eot - ha + kwd;
+
+        // Check convergence
+        if (new_sunrise - sunrise_local).abs() < 0.001 {
+            // 3.6 seconds
+            break;
+        }
+
+        sunrise_local = new_sunrise;
+    }
+
+    // Normalize to 0-24
+    sunrise_local.rem_euclid(24.0)
+}

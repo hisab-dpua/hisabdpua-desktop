@@ -300,6 +300,7 @@ export class HilalApp {
   async updateVisibilityZones() {
     try {
       console.log('Updating visibility zones...');
+      return; // Map disabled temporarily by user request
 
       // Always use Gregorian date for visibility zones
       // If in Hijri mode, get the converted Gregorian date

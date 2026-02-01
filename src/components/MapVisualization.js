@@ -63,6 +63,11 @@ export class MapVisualization extends HTMLElement {
                 <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
               </svg>
             </button>
+            <button id="save-map" title="${this.t('map.saveMap', 'Save map as image')}">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                <path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2z"/>
+              </svg>
+            </button>
           </div>
         </div>
          <div class="layer-controls" id="layer-controls" style="display: none;">
@@ -176,6 +181,7 @@ export class MapVisualization extends HTMLElement {
     // Control button handlers
     const clearBtn = this.querySelector('#clear-markers');
     const fitBtn = this.querySelector('#fit-bounds');
+    const saveBtn = this.querySelector('#save-map');
     const newCrescentBtn = this.querySelector('#map-type-new');
     const oldCrescentBtn = this.querySelector('#map-type-old');
 
@@ -185,6 +191,10 @@ export class MapVisualization extends HTMLElement {
 
     if (fitBtn) {
       fitBtn.addEventListener('click', () => this.fitToData());
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => this.saveMapAsImage());
     }
 
     if (newCrescentBtn) {
@@ -304,11 +314,13 @@ export class MapVisualization extends HTMLElement {
     // Level 2: Yellow (Zone B) - Visible under perfect conditions (2 <= q < 5.65)
     // Level 3: Orange (Zone C) - Need optical aid (-0.96 <= q < 2)
     // Level 4: Pink (Zone D) - Not visible (q < -0.96)
+    // Level 5: Dark Red (Impossible) - Geometrically impossible sightings
     const colors = {
       1: { color: 'rgba(0, 170, 0, 0.5)', label: 'A: ' + this.t('map.easilyVisible', 'Easily Visible by Naked Eye') },
       2: { color: 'rgba(255, 255, 0, 0.5)', label: 'B: ' + this.t('map.perfectConditions', 'Visible under Perfect Conditions') },
       3: { color: 'rgba(255, 165, 0, 0.5)', label: 'C: ' + this.t('map.opticalAid', 'Need Optical Aid') },
-      4: { color: 'rgba(255, 105, 180, 0.5)', label: 'D: ' + this.t('map.notVisible', 'Not Visible') }
+      4: { color: 'rgba(255, 105, 180, 0.5)', label: 'D: ' + this.t('map.notVisible', 'Not Visible') },
+      5: { color: 'rgba(139, 0, 0, 0.6)', label: '⊗: ' + this.t('map.impossible', 'Geometrically Impossible') }
     };
 
     // Use Canvas renderer to eliminate seams/gaps between segments
@@ -347,8 +359,8 @@ export class MapVisualization extends HTMLElement {
           [zone.latitude + step, zone.longitude_end]
         ];
 
-        // Fallback ke level 4 (Not Visible) jika level tidak valid
-        const style = colors[zone.visibility_level] || colors[4];
+        // Fallback ke level 5 (Impossible - Dark Red) jika level tidak valid
+        const style = colors[zone.visibility_level] || colors[5];
 
         // DEBUG: Log first few rectangles to verify color mapping
         if (i < 3) {
@@ -637,6 +649,96 @@ export class MapVisualization extends HTMLElement {
   clearPrayerTimeLayers() {
     this.prayerTimeLayers.forEach(layer => this.map.removeLayer(layer));
     this.prayerTimeLayers = [];
+  }
+
+  /**
+   * Save the current map view as a PNG image
+   * Uses native canvas export for best quality
+   */
+  async saveMapAsImage() {
+    if (!this.map) {
+      console.error('❌ No map to export');
+      return;
+    }
+
+    try {
+      console.log('📸 Capturing map image...');
+
+      // Use leaflet-image for better map rendering
+      // (html2canvas can have issues with Leaflet tiles)
+      // For simplicity, we'll use a canvas-based approach
+      const mapContainer = this.querySelector('#map');
+      
+      // Wait for any pending tile loads
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Get map size
+      const size = this.map.getSize();
+      const canvas = document.createElement('canvas');
+      canvas.width = size.x;
+      canvas.height = size.y;
+      const ctx = canvas.getContext('2d');
+
+      // Get the map pane and create an image from it
+      const mapPane = this.map.getPanes().mapPane;
+      
+      // Use html2canvas as fallback for capturing the entire map
+      // This is loaded dynamically to avoid increasing bundle size
+      const html2canvas = (await import('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/+esm')).default;
+      
+      const capturedCanvas = await html2canvas(mapContainer, {
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#add8e6',
+        logging: false,
+        width: size.x,
+        height: size.y
+      });
+
+      // Convert to blob
+      const blob = await new Promise(resolve => {
+        capturedCanvas.toBlob(resolve, 'image/png');
+      });
+
+      if (!blob) {
+        throw new Error('Failed to create image blob');
+      }
+
+      // Generate filename
+      const timestamp = new Date().toISOString().split('T')[0];
+      const mapType = this.currentMapType === 'new' ? 'new' : 'old';
+      const filename = `hilal_map_${mapType}_${timestamp}.png`;
+
+      // Convert blob to array buffer
+      const arrayBuffer = await blob.arrayBuffer();
+      const uint8Array = new Uint8Array(arrayBuffer);
+
+      // Use Tauri's save dialog
+      const { save } = await import('@tauri-apps/plugin-dialog');
+      const { writeFile } = await import('@tauri-apps/plugin-fs');
+
+      const filePath = await save({
+        defaultPath: filename,
+        filters: [{
+          name: 'PNG Image',
+          extensions: ['png']
+        }]
+      });
+
+      if (filePath) {
+        await writeFile(filePath, uint8Array);
+        console.log('✅ Map saved successfully to:', filePath);
+        
+        // Show success message (you can customize this)
+        alert(this.t('map.saveSuccess', 'Map saved successfully!'));
+      } else {
+        console.log('❌ Save cancelled by user');
+      }
+
+    } catch (error) {
+      console.error('❌ Error saving map:', error);
+      alert(this.t('map.saveError', 'Error saving map: ') + error.message);
+    }
   }
 
   invalidateSize() {

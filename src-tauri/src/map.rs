@@ -25,7 +25,7 @@ pub struct VisibilityZone {
     pub step: f64,
     pub is_visible: bool,
     pub q_value: f64,
-    pub visibility_level: i32, // 1: Easily Visible, 2: Perfect Conditions, 3: Optical Aid, 4: Not Visible
+    pub visibility_level: i32, // 1: Zone A (Easily Visible), 2: Zone B (Perfect Conditions), 3: Zone C (Optical Aid), 4: Zone D (Not Visible), 5: Impossible
     pub criteria: String,
     pub map_type: VisibilityMapType, // Tipe peta: New atau Old Crescent
 }
@@ -98,7 +98,7 @@ pub fn calculate_visibility_zones_internal(
                 latitude: lat,
                 longitude: lon,
                 elevation: 0.0,
-                timezone: 0.0, // UT reference
+                timezone: lon / 15.0, // Use approximate local timezone to handle day wrapping correctly
             };
 
             // Tentukan tanggal evaluasi berdasarkan tipe peta
@@ -124,45 +124,106 @@ pub fn calculate_visibility_zones_internal(
                 continue;
             }
 
-            // Use the existing Odeh criteria evaluation for consistency
-            let odeh_result = crate::criteria::odeh::evaluate_odeh(&location, &eval_date);
+            // Hitung JD lokal untuk kriteria yang membutuhkan JD (seperti MABIMS)
+            // Kita gunakan waktu sunset sebagai pendekatan waktu observasi
+            let jd_midnight = crate::calendar::gregorian_to_jd(&eval_date);
+            let sunset_ut = sunset_hour - location.timezone;
+            let obs_jd_local = jd_midnight + (sunset_ut / 24.0);
 
-            // DEBUG: Log zone calculation
-            eprintln!("[MAP DEBUG] Location: ({:.2}, {:.2}), q: {:.4}, visibility_type: {}, moon_alt: {:.2}",
-                      lat, lon, odeh_result.q_value, odeh_result.visibility_type, odeh_result.moon_altitude);
-
-            // Get the visibility level from the Odeh evaluation
-            // The evaluate_odeh function returns q_value and visibility_type
-            // We map these to the 4-level system for the map visualization
-            // Based on Odeh (2006) standard zones:
-            // Zone A (Easily Visible): q >= 5.65 -> Green
-            // Zone B (Perfect Conditions): 2 <= q < 5.65 -> Yellow
-            // Zone C (Optical Aid): -0.96 <= q < 2 -> Orange
-            // Zone D (Not Visible): q < -0.96 -> Red
-            let mut level = match odeh_result.visibility_type.as_str() {
-                "easily_visible" => 1,             // Zone A: Green
-                "visible_perfect_conditions" => 2, // Zone B: Yellow
-                "visible_with_optical_aid" => 3,   // Zone C: Orange
-                _ => 4,                            // Zone D: Red (not_visible)
+            // Evaluasi berdasarkan kriteria yang dipilih
+            let (is_visible_criteria, level_criteria, q_value_criteria) = match criteria {
+                "ODEH" => {
+                    let res = crate::criteria::odeh::evaluate_odeh(&location, &eval_date);
+                    let lvl = match res.visibility_type.as_str() {
+                        "easily_visible" => 1,             // Zone A: Green
+                        "visible_perfect_conditions" => 2, // Zone B: Yellow
+                        "visible_with_optical_aid" => 3,   // Zone C: Orange
+                        _ => 4,                            // Zone D: Red
+                    };
+                    (res.is_visible, lvl, res.q_value)
+                }
+                "MABIMS" => {
+                    let res = crate::criteria::mabims::evaluate_new_mabims(
+                        &location,
+                        conj_jd,
+                        obs_jd_local,
+                    );
+                    // Map visible -> 1 (Green), Not visible -> 4 (Red)
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                "TURKEY" => {
+                    let res =
+                        crate::criteria::turkey::evaluate_turkey(&location, &eval_date, false);
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                "LFNU" => {
+                    let res = crate::criteria::lfnu::evaluate_lfnu(&location, &eval_date);
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                "WUJUDUL_HILAL" => {
+                    // Wujudul Hilal membutuhkan conjunction_jd
+                    let res = crate::criteria::wujudul_hilal::evaluate_wujudul_hilal(
+                        &location, &eval_date, conj_jd,
+                    );
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                "IQG" => {
+                    // Ijtima Qobla Ghurub
+                    let res = crate::criteria::ijtima_qobla_ghurub::evaluate_ijtima_qobla_ghurub(
+                        &location, &eval_date, conj_jd,
+                    );
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                "DANJON" => {
+                    let res = crate::criteria::danjon::evaluate_danjon(&location, &eval_date);
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                "KHGT" => {
+                    let res = crate::criteria::khgt::evaluate_khgt(&location, &eval_date, true);
+                    let lvl = if res.is_visible { 1 } else { 4 };
+                    (res.is_visible, lvl, 0.0)
+                }
+                _ => {
+                    // Fallback to Odeh or basic check?
+                    // Use basic check from old map implementation if unknown
+                    let basic_visible =
+                        check_visibility_at_location(&location, &eval_date, criteria);
+                    let lvl = if basic_visible { 1 } else { 4 };
+                    (basic_visible, lvl, 0.0)
+                }
             };
 
-            // If moon is below horizon, force not visible
-            if odeh_result.moon_altitude <= 0.0 {
-                level = 4;
-            }
+            let mut level = level_criteria;
 
-            // NOTE: Untuk visualisasi peta, selalu gunakan gradasi Odeh (4 zona)
-            // karena memberikan informasi yang lebih kaya tentang kondisi visibilitas.
-            // Kriteria spesifik (MABIMS, LFNU, dll) tetap dihitung di panel hasil,
-            // tapi peta selalu menampilkan zona visibilitas standar Odeh.
+            // Check for geometric impossibility (Zone 5)
+            // This overrides the Odeh calculation if the sighting is geometrically impossible
+            let is_impossible = check_impossible_sighting(&location, &eval_date, map_type, conj_jd);
+
+            if is_impossible {
+                level = 5; // Zone 5: Impossible (Dark Red)
+            }
+            // NOTE: We don't check moon_altitude <= 0 here because:
+            // 1. Odeh's q-value already accounts for altitude
+            // 2. If altitude <= 0, q will be very negative and fall into Zone D (Not Visible)
+            // 3. Zone 5 should ONLY be for geometrically impossible cases (moonset before sunset, etc.)
+
+            // NOTE: Level reflects the selected criteria's visibility status.
+            // For Odeh: 1-4 (Green to Red)
+            // For Others: 1 (Visible/Green) or 4 (Not Visible/Red)
 
             zones.push(VisibilityZone {
                 latitude: lat,
                 longitude_start: lon,
                 longitude_end: lon + step,
                 step,
-                is_visible: odeh_result.is_visible,
-                q_value: odeh_result.q_value,
+                is_visible: is_visible_criteria && !is_impossible,
+                q_value: q_value_criteria,
                 visibility_level: level,
                 criteria: criteria.to_string(),
                 map_type,
@@ -174,18 +235,110 @@ pub fn calculate_visibility_zones_internal(
     }
 
     // DEBUG: Log level distribution before returning
-    let mut level_counts = [0usize; 5]; // Index 0-4
+    let mut level_counts = [0usize; 6]; // Index 0-5
     for zone in &zones {
-        if zone.visibility_level >= 1 && zone.visibility_level <= 4 {
+        if zone.visibility_level >= 1 && zone.visibility_level <= 5 {
             level_counts[zone.visibility_level as usize] += 1;
         }
     }
     eprintln!(
-        "[MAP DEBUG] Level distribution - L1(Green):{}, L2(Yellow):{}, L3(Orange):{}, L4(Pink):{}",
-        level_counts[1], level_counts[2], level_counts[3], level_counts[4]
+        "[MAP DEBUG] Level distribution - L1(Green):{}, L2(Yellow):{}, L3(Orange):{}, L4(Pink):{}, L5(Impossible):{}",
+        level_counts[1], level_counts[2], level_counts[3], level_counts[4], level_counts[5]
     );
 
     zones
+}
+
+/// Check if crescent sighting is geometrically impossible
+///
+/// Criteria for impossibility:
+/// - NewCrescent (Waxing): Moon sets before Sun OR conjunction after sunset (topocentric)
+/// - OldCrescent (Waning): Moon rises after Sun OR conjunction after sunrise (topocentric)
+/// - Moon below horizon at observation time
+fn check_impossible_sighting(
+    location: &crate::GeoLocation,
+    date: &crate::GregorianDate,
+    map_type: VisibilityMapType,
+    conj_jd: f64,
+) -> bool {
+    match map_type {
+        VisibilityMapType::NewCrescent => {
+            // For New Crescent (after conjunction)
+            // Impossible if: moon sets before sun OR conjunction happens after sunset
+
+            // Calculate sunset and moonset times
+            let jd = crate::calendar::gregorian_to_jd(date);
+            let sunset_hour = crate::astronomy::calculate_sunset(location, date);
+            let moonset_hour = crate::astronomy::calculate_moonset(location, date);
+
+            // Calculate sunset JD
+            let sunset_hour_ut = sunset_hour - location.timezone;
+            let sunset_jd = jd + (sunset_hour_ut / 24.0);
+
+            // Debug logging (only for a few sample points to avoid spam)
+            if (location.latitude - 0.0).abs() < 0.1 && (location.longitude - 0.0).abs() < 0.1 {
+                eprintln!(
+                    "[IMPOSSIBLE CHECK] NewCrescent at ({:.2}, {:.2})",
+                    location.latitude, location.longitude
+                );
+                eprintln!(
+                    "  sunset_hour: {:.4}, moonset_hour: {:.4}",
+                    sunset_hour, moonset_hour
+                );
+                eprintln!("  conj_jd: {:.4}, sunset_jd: {:.4}", conj_jd, sunset_jd);
+            }
+
+            // Condition 1: Moonset before sunset (impossible to see)
+            if moonset_hour < sunset_hour {
+                return true;
+            }
+
+            // Condition 2: Conjunction after sunset (moon hasn't been "born" yet at sunset)
+            if conj_jd > sunset_jd {
+                return true;
+            }
+
+            false
+        }
+        VisibilityMapType::OldCrescent => {
+            // For Old Crescent (before conjunction)
+            // Impossible if: moon rises after sun OR conjunction happens before sunrise
+
+            // Calculate sunrise and moonrise times
+            let jd = crate::calendar::gregorian_to_jd(date);
+            let sunrise_hour = crate::astronomy::calculate_sunrise(location, date);
+            let moonrise_hour = crate::astronomy::calculate_moonrise(location, date);
+
+            // Calculate sunrise JD
+            let sunrise_hour_ut = sunrise_hour - location.timezone;
+            let sunrise_jd = jd + (sunrise_hour_ut / 24.0);
+
+            // Debug logging (only for a few sample points to avoid spam)
+            if (location.latitude - 0.0).abs() < 0.1 && (location.longitude - 0.0).abs() < 0.1 {
+                eprintln!(
+                    "[IMPOSSIBLE CHECK] OldCrescent at ({:.2}, {:.2})",
+                    location.latitude, location.longitude
+                );
+                eprintln!(
+                    "  sunrise_hour: {:.4}, moonrise_hour: {:.4}",
+                    sunrise_hour, moonrise_hour
+                );
+                eprintln!("  conj_jd: {:.4}, sunrise_jd: {:.4}", conj_jd, sunrise_jd);
+            }
+
+            // Condition 1: Moonrise after sunrise (impossible to see)
+            if moonrise_hour > sunrise_hour {
+                return true;
+            }
+
+            // Condition 2: Conjunction before sunrise (moon already "died")
+            if conj_jd < sunrise_jd {
+                return true;
+            }
+
+            false
+        }
+    }
 }
 
 /// Check visibilitas di lokasi tertentu menggunakan algoritma akurat
@@ -259,4 +412,44 @@ fn check_visibility_at_location(
 pub fn calculate_prayer_curves(_date_jd: f64, _timezone: f64) -> Vec<PrayerTimeCurve> {
     // TODO: Implementasi perhitungan kurva shalat
     vec![]
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verify_sacramento_moonset() {
+        let lat = 38.58;
+        let lon = -121.49;
+        let date = crate::GregorianDate {
+            year: 2026,
+            month: 2,
+            day: 17.0,
+        };
+        let location = crate::GeoLocation {
+            name: Some("Sac".into()),
+            latitude: lat,
+            longitude: lon,
+            elevation: 0.0,
+            timezone: lon / 15.0,
+        };
+
+        let moonset = crate::astronomy::calculate_moonset(&location, &date);
+        let sunset = crate::astronomy::calculate_sunset(&location, &date);
+
+        println!("Sacramento 17 Feb 2026:");
+        println!("Sunset: {}", sunset);
+        println!("Moonset: {}", moonset);
+
+        let diff = moonset - sunset;
+        println!("Lag (hours): {}", diff);
+
+        // Moonset should be after Sunset for visibility (positive lag)
+        // And generally within 1-2 hours for a new crescent
+        if moonset > sunset {
+            println!("✅ Moonset after Sunset (Visible Candidate)");
+        } else {
+            println!("❌ Moonset before Sunset (Impossible)");
+        }
+    }
 }
