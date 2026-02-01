@@ -143,12 +143,6 @@ export class ResultsDisplay extends HTMLElement {
             <span class="label">${this.t('labels.date', 'Date')}:</span>
             <span class="value font-mono">${this.formatDate(result.date)}</span>
           </div>
-          ${result.converted_date_info ? `
-          <div class="result-item">
-            <span class="label">${this.t('results.dateInfo', 'Date Information')}:</span>
-            <span class="value font-mono text-primary font-bold">${this.formatConvertedDateWithDayName(result)}</span>
-          </div>
-          ` : ''}
           <div class="result-item">
             <span class="label">${this.t('labels.location', 'Location')}:</span>
             <span class="value font-mono">${result.location?.latitude?.toFixed(4)}°, ${result.location?.longitude?.toFixed(4)}°</span>

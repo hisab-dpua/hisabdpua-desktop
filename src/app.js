@@ -664,6 +664,28 @@ export class HilalApp {
     const eph = result.ephemeris;
     const stats = result.criteria_results ? result.criteria_results[this.selectedCriteria] : null;
 
+    // Update date conversion info
+    const dateConversionSection = document.getElementById('date-conversion-section');
+    const dateConversionText = document.getElementById('date-conversion-text');
+    
+    if (dateConversionSection && dateConversionText && result.converted_date_info) {
+      const { original, converted, type } = result.converted_date_info;
+      const dayName = result.day_name || '';
+      const bertepatanDengan = i18n.t('results.correspondsTo', 'bertepatan dengan');
+      
+      let conversionText = '';
+      if (type === 'hijri-to-gregorian') {
+        conversionText = `${original} ${bertepatanDengan} ${dayName ? dayName + ', ' : ''}${converted}`;
+      } else {
+        conversionText = `${dayName ? dayName + ', ' : ''}${original} ${bertepatanDengan} ${converted}`;
+      }
+      
+      dateConversionText.textContent = conversionText;
+      dateConversionSection.style.display = 'block';
+    } else if (dateConversionSection) {
+      dateConversionSection.style.display = 'none';
+    }
+
     const altEl = document.getElementById('stat-altitude');
     const elongEl = document.getElementById('stat-elongation');
     const ageEl = document.getElementById('stat-age');
