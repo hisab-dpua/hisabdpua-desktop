@@ -15,10 +15,13 @@ pub fn calculate_azimuth(hour_angle_deg: f64, declination_deg: f64, latitude_deg
     let azimuth_rad = y.atan2(x);
     let mut azimuth_deg = azimuth_rad.to_degrees();
 
+    // Astronomically, azimuth is often measured from South (0° = South, 90° = West)
+    // VB6 and Navigational convention measure from North (0° = North, 90° = East)
+    // Shift by 180 to convert South-based to North-based
+    azimuth_deg += 180.0;
+
     // Normalize to 0-360
-    if azimuth_deg < 0.0 {
-        azimuth_deg += 360.0;
-    }
+    azimuth_deg = azimuth_deg.rem_euclid(360.0);
 
     azimuth_deg
 }
