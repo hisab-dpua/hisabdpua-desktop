@@ -254,9 +254,17 @@ export class CriteriaResultsDisplay extends HTMLElement {
       let valueDisplay, thresholdDisplay;
       
       if (param.unit === '' && (param.value === 0 || param.value === 1)) {
-        // Boolean parameter
-        valueDisplay = param.value >= 1 ? 'Yes' : 'No';
-        thresholdDisplay = 'Yes';
+        // Boolean parameter - check if this is a "before" type check
+        const isBeforeCheck = param.name.toLowerCase().includes('before');
+        if (isBeforeCheck) {
+          // For "before" checks: value=1 means BEFORE (Yes), value=0 means AFTER (No)
+          // But we want to show "Yes" when ijtimak IS before maghrib
+          valueDisplay = param.value >= 1 ? 'Yes' : 'No';
+          thresholdDisplay = 'Yes';
+        } else {
+          valueDisplay = param.value >= 1 ? 'Yes' : 'No';
+          thresholdDisplay = 'Yes';
+        }
       } else {
         // Numeric parameter
         valueDisplay = `${param.value.toFixed(2)}${param.unit}`;
