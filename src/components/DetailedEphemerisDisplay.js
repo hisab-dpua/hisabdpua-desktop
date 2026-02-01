@@ -429,7 +429,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
   renderEclipticSection() {
     const eph = this.ephemerisData;
     return `
-      <div class="card bg-base-100 border border-base-300 xl:col-span-2">
+      <div class="card bg-base-100 border border-base-300">
         <div class="card-body p-0">
           <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
             <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -467,7 +467,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
   renderEquatorialSection() {
     const eph = this.ephemerisData;
     return `
-      <div class="card bg-base-100 border border-base-300 xl:col-span-2">
+      <div class="card bg-base-100 border border-base-300">
         <div class="card-body p-0">
           <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
             <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -499,7 +499,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
   renderHorizontalSection() {
     const eph = this.ephemerisData;
     return `
-      <div class="card bg-base-100 border border-base-300 xl:col-span-2">
+      <div class="card bg-base-100 border border-base-300">
         <div class="card-body p-0">
           <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
             <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -663,17 +663,16 @@ export class DetailedEphemerisDisplay extends HTMLElement {
   formatHours(hours) {
     const isNegative = hours < 0;
     const absHours = Math.abs(hours);
-    const h = Math.floor(absHours);
-    const minDecimal = (absHours - h) * 60;
-    const m = Math.floor(minDecimal);
-    const s = Math.round((minDecimal - m) * 60);
+    // Convert hours to total minutes
+    const totalMinutes = absHours * 60;
+    const m = Math.floor(totalMinutes);
+    const s = Math.round((totalMinutes - m) * 60);
     
-    const hLabel = this.t('labels.hoursShort', 'h');
     const mLabel = this.t('labels.minutesShort', 'm');
     const sLabel = this.t('labels.secondsShort', 's');
     
     const sign = isNegative ? '-' : '';
-    return `${sign}${h}${hLabel} ${m.toString().padStart(2, '0')}${mLabel} ${s.toString().padStart(2, '0')}${sLabel}`;
+    return `${sign}${m}${mLabel} ${s.toString().padStart(2, '0')}${sLabel}`;
   }
 
   formatPercentage(value) {
