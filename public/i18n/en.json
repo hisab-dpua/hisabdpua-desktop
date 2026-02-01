@@ -156,5 +156,9 @@
     "month": "Month",
     "year": "Year",
     "arabicYearSuffix": "AH"
+  },
+  "ephemeris": {
+    "arahHilal": "Crescent Direction",
+    "kedudukanHilal": "Crescent Position"
   }
 }

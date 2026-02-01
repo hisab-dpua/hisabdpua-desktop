@@ -164,6 +164,13 @@ pub struct DetailedEphemeris {
     pub phase_angle_topo: f64,
     pub crescent_direction_topo: f64,
     pub crescent_position_topo: f64,
+
+    // Arah Hilal dan Kedudukan Hilal (VB6 format)
+    pub arah_hilal_geo: String,
+    pub arah_hilal_topo: String,
+    pub kedudukan_hilal_geo: String,
+    pub kedudukan_hilal_topo: String,
+
     pub observation_date_hijri: String,
     pub day_name: String,
 }
@@ -368,14 +375,17 @@ fn calculate_detailed_ephemeris(
     };
 
     // Calculate nutation
-    let nutation_lon = nutation::nutation_in_longitude(sunset_jd);
-    let nutation_obl = nutation::obliquity_of_ecliptic(sunset_jd)
-        - nutation::mean_obliquity_of_ecliptic(sunset_jd);
+    // Convert nutation from degrees to arcseconds for display
+    let nutation_lon_deg = nutation::nutation_in_longitude(sunset_jd);
+    let nutation_lon_arcsec = nutation_lon_deg * 3600.0; // Convert degrees to arcseconds
 
-    // Create nutation struct for convenience
+    let nutation_obl_deg = nutation::nutation_in_obliquity(sunset_jd);
+    let nutation_obl_arcsec = nutation_obl_deg * 3600.0; // Convert degrees to arcseconds
+
+    // Create nutation struct for convenience (store in arcseconds for display)
     let nutation = NutationData {
-        longitude: nutation_lon,
-        obliquity: nutation_obl,
+        longitude: nutation_lon_arcsec,
+        obliquity: nutation_obl_arcsec,
     };
 
     // Calculate elongation using library function (Reuse logic)
@@ -445,8 +455,13 @@ fn calculate_detailed_ephemeris(
     let sun_refraction_arcmin = calculate_refraction_vb6(sun_alt_geo_airless);
 
     // 2. Parallax: Moon.Par = rad2deg(Asin(6378.14 / Moon.Dis))
+    // Moon HP in degrees, convert to arcminutes for display (VB6 shows 57' 01")
     let moon_hp_deg = (6378.14 / moon_geo.distance).asin().to_degrees();
-    let sun_hp_deg = 8.794 / 3600.0 / sun_geo.distance; // HP = 8.794" / Distance(AU)
+    let moon_hp_arcmin = moon_hp_deg * 60.0; // Convert to arcminutes for display
+
+    // Sun HP: 8.794 arcseconds / Distance(AU), convert to arcseconds for display
+    let sun_hp_deg = 8.794 / 3600.0 / sun_geo.distance; // HP in degrees
+    let sun_hp_arcsec = sun_hp_deg * 3600.0; // Convert to arcseconds for display
 
     // 3. Topocentric Altitude (Apparent): Moon.h1 = Moon.h0 + Ref - Par
     // In VB6, h0 is Geocentric Airless, Ref is Moon.Ref/60, Par is Horizontal Parallax
@@ -498,6 +513,15 @@ fn calculate_detailed_ephemeris(
         moon_topo.ra,
         moon_topo.dec,
     );
+
+    // Calculate Arah Hilal dan Kedudukan Hilal (VB6 format)
+    // Using geocentric azimuth for geocentric calculation
+    let arah_hilal_geo = ephemeris_utils::calculate_arah_hilal(moon_azimuth_geo);
+    let arah_hilal_topo = ephemeris_utils::calculate_arah_hilal(moon_azimuth_geo); // Using geo azimuth per VB6
+    let kedudukan_hilal_geo =
+        ephemeris_utils::calculate_kedudukan_hilal(moon_azimuth_geo, sun_azimuth_geo);
+    let kedudukan_hilal_topo =
+        ephemeris_utils::calculate_kedudukan_hilal(moon_azimuth_geo, sun_azimuth_geo); // Using geo azimuth per VB6
 
     // Calculate Delta T
     let delta_t =
@@ -640,10 +664,12 @@ fn calculate_detailed_ephemeris(
         nutation_longitude: nutation.longitude,
         nutation_obliquity: nutation.obliquity,
         sun_aberration: -20.76,
-        sun_refraction: sun_refraction_arcmin / 60.0,
-        moon_refraction: moon_refraction_arcmin / 60.0,
-        sun_horizontal_parallax: sun_hp_deg,
-        moon_horizontal_parallax: moon_hp_deg,
+        // Refraction in arcminutes (VB6 shows 35' 12" for Sun, 34' 04" for Moon)
+        sun_refraction: sun_refraction_arcmin,
+        moon_refraction: moon_refraction_arcmin,
+        // Parallax in arcseconds for Sun, arcminutes for Moon (to match VB6 display)
+        sun_horizontal_parallax: sun_hp_arcsec,
+        moon_horizontal_parallax: moon_hp_arcmin,
 
         // Hilal visibility data (Geocentric)
         moon_age_hours_geo: moon_age_geo,
@@ -672,6 +698,13 @@ fn calculate_detailed_ephemeris(
         phase_angle_topo,
         crescent_direction_topo,
         crescent_position_topo: moon_azimuth_geo - sun_azimuth_geo,
+
+        // Arah Hilal dan Kedudukan Hilal (VB6 format)
+        arah_hilal_geo,
+        arah_hilal_topo,
+        kedudukan_hilal_geo,
+        kedudukan_hilal_topo,
+
         observation_date_hijri: crate::calendar::gregorian_to_hijri(observation_date)
             .to_formatted_string(),
         day_name: crate::calendar::javanese::get_full_day_name(crate::calendar::gregorian_to_jd(

@@ -240,6 +240,63 @@ pub fn calculate_crescent_direction(sun_ra: f64, sun_dec: f64, moon_ra: f64, moo
     chi_deg
 }
 
+/// Calculate Arah Hilal (Crescent Direction from West/270°)
+/// VB6: JM_ArahHilal - Returns DMS string with UTB/STB suffix
+///
+/// # Arguments
+/// * `moon_azimuth` - Moon azimuth in degrees (0° = North, 90° = East, 180° = South, 270° = West)
+///
+/// # Returns
+/// String in format "DD° MM' SS\" UTB/STB"
+/// UTB = Utara Tenggara Barat (North of West)
+/// STB = Selatan Tenggara Barat (South of West)
+pub fn calculate_arah_hilal(moon_azimuth: f64) -> String {
+    // VB6: Az - 270# (West reference)
+    let diff = moon_azimuth - 270.0;
+    let abs_diff = diff.abs();
+
+    // Convert to DMS
+    let deg = abs_diff.floor() as i32;
+    let min_decimal = (abs_diff - deg as f64) * 60.0;
+    let min = min_decimal.floor() as i32;
+    let sec = ((min_decimal - min as f64) * 60.0).round() as i32;
+
+    // Determine direction: BD (Barat Daya/South of West) or BL (Barat Laut/North of West)
+    // If Az > 270 Then BL (North of West) Else BD (South of West)
+    let direction = if moon_azimuth > 270.0 { "BL" } else { "BD" };
+
+    format!("{:02}° {:02}' {:02}\" {}", deg, min, sec, direction)
+}
+
+/// Calculate Kedudukan Hilal (Crescent Position relative to Sun)
+/// VB6: JM_KedudukanHilal - Returns DMS string with SM/UM suffix
+///
+/// # Arguments
+/// * `moon_azimuth` - Moon azimuth in degrees
+/// * `sun_azimuth` - Sun azimuth in degrees
+///
+/// # Returns
+/// String in format "DD° MM' SS\" SM/UM"
+/// SM = Selatan Matahari (South of Sun)
+/// UM = Utara Matahari (North of Sun)
+pub fn calculate_kedudukan_hilal(moon_azimuth: f64, sun_azimuth: f64) -> String {
+    // VB6: dAZ = AzB - AzM (difference in azimuth)
+    let d_az = moon_azimuth - sun_azimuth;
+    let abs_d_az = d_az.abs();
+
+    // Convert to DMS
+    let deg = abs_d_az.floor() as i32;
+    let min_decimal = (abs_d_az - deg as f64) * 60.0;
+    let min = min_decimal.floor() as i32;
+    let sec = ((min_decimal - min as f64) * 60.0).round() as i32;
+
+    // Determine position: SM (South of Sun) or UM (North of Sun)
+    // If moon azimuth > sun azimuth, moon is to the North (in Indonesian convention)
+    let position = if d_az > 0.0 { "SM" } else { "UM" };
+
+    format!("{:02}° {:02}' {:02}\" {}", deg, min, sec, position)
+}
+
 /// Calculate illumination percentage
 pub fn calculate_illumination(elongation_deg: f64) -> f64 {
     // Meeus 48.1 / VB6: (1 - cos(elongation)) / 2

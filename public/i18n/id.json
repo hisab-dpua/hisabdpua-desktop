@@ -156,5 +156,9 @@
     "month": "Bulan",
     "year": "Tahun",
     "arabicYearSuffix": "H"
+  },
+  "ephemeris": {
+    "arahHilal": "Arah Hilal",
+    "kedudukanHilal": "Kedudukan Hilal"
   }
 }
