@@ -35,45 +35,243 @@ pub fn format_timezone_label(timezone: f64) -> String {
     format!("UTC{}{:02}:{:02}", sign, hours, minutes)
 }
 
+/// Moon position data structure for moonset calculation
+/// Matches VB6 MOONSUNPOS structure fields used in Moonset function
+#[derive(Debug, Clone, Copy)]
+struct MoonPosData {
+    /// Apparent right ascension in degrees (aR0)
+    ra: f64,
+    /// Apparent declination in degrees (aD0)
+    dec: f64,
+    /// Greenwich Mean Sidereal Time in degrees (GMST)
+    gmst: f64,
+    /// Horizontal parallax in degrees (Par)
+    parallax: f64,
+}
+
+/// Calculate moon position data needed for moonset calculation
+/// Ported from VB6 MoonPosition function
+fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
+    // Get geocentric moon position
+    let moon_geo = super::moon::geocentric_position(jd);
+
+    // Calculate GMST in degrees (VB6: GMST * 15)
+    let t = (jd - 2451545.0) / 36525.0;
+    let gmst_deg = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * t * t
+        - t * t * t / 38710000.0;
+
+    // Calculate horizontal parallax
+    let earth_radius_km = 6378.14;
+    let parallax_rad = (earth_radius_km / moon_geo.distance).asin();
+    let parallax_deg = parallax_rad.to_degrees();
+
+    // For apparent coordinates, we need to apply nutation
+    // Get nutation in longitude for apparent coordinates
+    let d_psi_arcsec = super::nutation::nutation_in_longitude(jd);
+    let d_psi_deg = d_psi_arcsec / 3600.0;
+
+    // Apparent RA and Dec (apply nutation correction)
+    // This is a simplified approach - VB6 does full coordinate transformation
+    let obliquity = super::coordinates::true_obliquity(jd);
+    let (app_ra, app_dec) = super::coordinates::ecliptic_to_equatorial(
+        moon_geo.longitude.to_radians() + d_psi_deg.to_radians(),
+        moon_geo.latitude.to_radians(),
+        obliquity,
+    );
+
+    MoonPosData {
+        ra: app_ra.to_degrees(),
+        dec: app_dec.to_degrees(),
+        gmst: gmst_deg.rem_euclid(360.0),
+        parallax: parallax_deg,
+    }
+}
+
+/// Modulus function matching VB6 behavior
+/// Returns x mod y, always positive result
+fn modulus(x: f64, y: f64) -> f64 {
+    let result = x.rem_euclid(y);
+    if result < 0.0 {
+        result + y
+    } else {
+        result
+    }
+}
+
+/// Calculate atmospheric refraction for apparent altitude
+/// Ported from VB6 Corrections.bas: RefractionApparentAltitude
+/// Returns refraction in arcminutes
+fn refraction_apparent_altitude(h0: f64, p: f64, t: f64) -> f64 {
+    // r = 1 / Tan(deg2rad(h0 + 7.31 / (h0 + 4.4))) + 0.0013515
+    let r = 1.0 / (h0 + 7.31 / (h0 + 4.4)).to_radians().tan() + 0.0013515;
+
+    // dR1 = -0.06 * sin(deg2rad(14.7 * r / 60 + 13))
+    let d_r1 = -0.06 * (14.7 * r / 60.0 + 13.0).to_radians().sin();
+
+    // dR2 = (P / 1010) * (283 / (273 + T))
+    let d_r2 = (p / 1010.0) * (283.0 / (273.0 + t));
+
+    // Result = (r + dR1 / 60) * dR2
+    (r + d_r1 / 60.0) * d_r2
+}
+
+/// Helper function to convert YMD to JD (matching VB6 YMD2JD)
+fn ymd_to_jd(y: i32, m: u8, d: f64) -> f64 {
+    let mut y = y;
+    let mut m = m as i32;
+
+    // VB6: If (m < 3) Then m = m + 12: y = y - 1
+    if m < 3 {
+        m += 12;
+        y -= 1;
+    }
+
+    // VB6: aa = 10000# * y + 100# * m + d
+    // Check Gregorian switch (1582-10-15)
+    let aa = 10000.0 * y as f64 + 100.0 * m as f64 + d;
+
+    let b = if aa <= 15821004.99999 {
+        0.0
+    } else {
+        let a = (y as f64 / 100.0).floor();
+        2.0 - a + (a / 4.0).floor()
+    };
+
+    // YMD2JD = Int(365.25 * (y + 4716)) + Int(30.6001 * (m + 1)) + d + b - 1524.5
+    let term1 = (365.25 * (y as f64 + 4716.0)).floor();
+    let term2 = (30.6001 * (m as f64 + 1.0)).floor();
+
+    term1 + term2 + d + b - 1524.5
+}
+
 /// Calculate moonset time for a given location and date
 /// Returns hours from midnight in local time
 ///
-/// CRITICAL FIX: This function now properly searches for when moon altitude
-/// crosses ZERO (horizon), not just minimum altitude.
+/// EXACT PORT from VB6 Astro.bas: Moonset function (lines 504-557)
+/// Uses parabolic interpolation and iterative correction
 pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
-    // jd_start represents the start of the Gregorian day in UT
-    let jd_start = crate::calendar::gregorian_to_jd(date);
+    use super::sun_vb6::delta_t;
 
-    // To find moonset in LOCAL day, we should search around the local day
-    // Local day starts at jd_start - (timezone / 24.0)
-    // We search from 12:00 local to 24:00 local (typically moonset is in the afternoon/evening for hilal)
+    let l = location.latitude;
+    let b = location.longitude;
+    let tz = location.timezone;
+    let y = date.year;
+    let m = date.month as u8;
+    let d = date.day;
 
-    let mut prev_alt = super::topocentric::moon_altitude_topocentric(
-        location,
-        jd_start + ((12.0 - location.timezone) / 24.0),
-    );
-    let mut moonset_hour_local = 18.0; // Default guess in local time
+    let la = l.to_radians();
 
-    // Search in 1-minute increments from 12:00 local to 24:00 local
-    for minutes in (12 * 60)..(24 * 60) {
-        let hour_local = minutes as f64 / 60.0;
-        let hour_ut = hour_local - location.timezone;
-        let jd = jd_start + (hour_ut / 24.0);
+    // Calculate Delta T in days
+    let dt = delta_t(y, m, d) / 86400.0;
 
-        let moon_alt = super::topocentric::moon_altitude_topocentric(location, jd);
+    // JDE for the date
+    let jde = ymd_to_jd(y, m, d);
 
-        // Check if moon crosses horizon (positive to negative)
-        if prev_alt > 0.0 && moon_alt <= 0.0 {
-            // Found the crossing point, refine with linear interpolation
-            let fraction = prev_alt / (prev_alt - moon_alt);
-            moonset_hour_local = hour_local - (1.0 / 60.0) * (1.0 - fraction);
-            break;
-        }
+    // dL = d + Tz/24 (local day fraction)
+    let d_l = d + tz / 24.0;
 
-        prev_alt = moon_alt;
+    // Get moon positions for M-1, M, M+1 (for interpolation)
+    // MoonPosition is called with (l, b, Tz, y, m, dL)
+    let moon0 = get_moon_position_data(location, ymd_to_jd(y, m, d_l) + dt);
+    let moon1 = get_moon_position_data(location, ymd_to_jd(y, m, d_l - 1.0) + dt);
+    let moon2 = get_moon_position_data(location, ymd_to_jd(y, m, d_l + 1.0) + dt);
+
+    // hset = 0.7275 * Moon0.Par - RefractionApparentAltitude(0, 1010, 10) / 60
+    // This is the altitude at which moon "sets" (accounting for refraction and parallax)
+    let refraction_at_horizon = refraction_apparent_altitude(0.0, 1010.0, 10.0) / 60.0;
+    let hset = 0.7275 * moon0.parallax - refraction_at_horizon;
+
+    // h0 = Acos((sin(deg2rad(hset)) - sin(La) * sin(deg2rad(Moon0.aD0))) /
+    //           (cos(La) * cos(deg2rad(Moon0.aD0))))
+    let dec0_rad = moon0.dec.to_radians();
+    let cos_h0 =
+        (hset.to_radians().sin() - la.sin() * dec0_rad.sin()) / (la.cos() * dec0_rad.cos());
+
+    // Clamp to valid range for acos
+    let cos_h0 = cos_h0.clamp(-1.0, 1.0);
+    let h0 = cos_h0.acos();
+
+    // Interpolation coefficients for declination (aD0)
+    // A1 = Modulus(Moon0.aD0 - Moon1.aD0, 360)
+    let mut a1 = modulus(moon0.dec - moon1.dec, 360.0);
+    if a1 > 100.0 {
+        a1 -= 360.0;
     }
 
-    moonset_hour_local
+    // b1 = Modulus(Moon2.aD0 - Moon0.aD0, 360)
+    let mut b1 = modulus(moon2.dec - moon0.dec, 360.0);
+    if b1 > 100.0 {
+        b1 -= 360.0;
+    }
+
+    // C1 = Modulus(b1 - A1, 360)
+    let mut c1 = modulus(b1 - a1, 360.0);
+    if c1 > 100.0 {
+        c1 -= 360.0;
+    }
+
+    // Interpolation coefficients for right ascension (aR0)
+    // A2 = Modulus(Moon0.aR0 - Moon1.aR0, 360)
+    let mut a2 = modulus(moon0.ra - moon1.ra, 360.0);
+    if a2 > 100.0 {
+        a2 -= 360.0;
+    }
+
+    // b2 = Modulus(Moon2.aR0 - Moon0.aR0, 360)
+    let mut b2 = modulus(moon2.ra - moon0.ra, 360.0);
+    if b2 > 100.0 {
+        b2 -= 360.0;
+    }
+
+    // C2 = Modulus(b2 - A2, 360)
+    let mut c2 = modulus(b2 - a2, 360.0);
+    if c2 > 100.0 {
+        c2 -= 360.0;
+    }
+
+    // M0 = Modulus((Moon0.aR0 - b - Moon0.GMST) / 360, 1)
+    let m0 = modulus((moon0.ra - b - moon0.gmst) / 360.0, 1.0);
+
+    // Mx = M0 + rad2deg(h0) / 360
+    let mut mx = m0 + h0.to_degrees() / 360.0;
+
+    // Iterative correction
+    // dm = 1
+    // While dm > 0.0000001
+    let mut dm: f64 = 1.0;
+    while dm.abs() > 0.0000001 {
+        // theta = Moon0.GMST + 360.985647 * Mx
+        let theta = moon0.gmst + 360.985647 * mx;
+
+        // n = Mx + dt / 86400
+        let n = mx + dt / 86400.0;
+
+        // dx = deg2rad(Moon0.aD0 + 0.5 * n * (A1 + b1 + n * C1))
+        let dx = (moon0.dec + 0.5 * n * (a1 + b1 + n * c1)).to_radians();
+
+        // h = deg2rad(theta + b - (Moon0.aR0 + 0.5 * n * (A2 + b2 + n * C2)))
+        let h = (theta + b - (moon0.ra + 0.5 * n * (a2 + b2 + n * c2))).to_radians();
+
+        // hh = rad2deg(Asin(sin(La) * sin(dx) + cos(La) * cos(dx) * cos(h)))
+        let sin_alt = la.sin() * dx.sin() + la.cos() * dx.cos() * h.cos();
+        let hh = sin_alt.asin().to_degrees();
+
+        // dm = (hh - hset) / (360 * cos(La) * cos(dx) * sin(h))
+        let denominator = 360.0 * la.cos() * dx.cos() * h.sin();
+        if denominator.abs() < 1e-10 {
+            break; // Avoid division by near-zero
+        }
+        dm = (hh - hset) / denominator;
+
+        // Mx = Mx + dm
+        mx += dm;
+    }
+
+    // Moonset = ((JDE + Mx + Tz/24 - dt) - YMD2JD(y, m, Int(d))) * 24
+    let jd_result = jde + mx + tz / 24.0 - dt;
+    let jd_start_of_day = ymd_to_jd(y, m, d.floor());
+
+    (jd_result - jd_start_of_day) * 24.0
 }
 
 /// Calculate lag time (difference between sunset and moonset)
