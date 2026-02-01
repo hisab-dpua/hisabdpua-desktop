@@ -51,11 +51,22 @@ struct MoonPosData {
 
 /// Calculate moon position data needed for moonset calculation
 /// Ported from VB6 MoonPosition function
+///
+/// VB6 Moonset uses APPARENT GEOCENTRIC coordinates (aR0, aD0), NOT topocentric!
+/// This is because Moonset calculates the theoretical moonset time based on
+/// geocentric apparent coordinates, not the observed topocentric position.
+///
+/// Looking at VB6 Astro.bas line 540-541:
+///   M0 = Modulus((Moon0.aR0 - b - Moon0.GMST) / 360#, 1)
+///   Mx = M0 + rad2deg(h0) / 360#
+///
+/// Where aR0 and aD0 are apparent geocentric coordinates (see PosisiBulan.bas line 262-263)
 fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
-    // Get geocentric moon position
+    // Get geocentric moon position (apparent coordinates)
     let moon_geo = super::moon::geocentric_position(jd);
 
     // Calculate GMST in degrees (VB6: GMST * 15)
+    // Using VB6 exact formula from JeanMeeus.bas
     let t = (jd - 2451545.0) / 36525.0;
     let gmst_deg = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * t * t
         - t * t * t / 38710000.0;
@@ -65,13 +76,12 @@ fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
     let parallax_rad = (earth_radius_km / moon_geo.distance).asin();
     let parallax_deg = parallax_rad.to_degrees();
 
-    // For apparent coordinates, we need to apply nutation
-    // Get nutation in longitude for apparent coordinates
+    // Get nutation for apparent coordinates
     let d_psi_arcsec = super::nutation::nutation_in_longitude(jd);
     let d_psi_deg = d_psi_arcsec / 3600.0;
 
-    // Apparent RA and Dec (apply nutation correction)
-    // This is a simplified approach - VB6 does full coordinate transformation
+    // Calculate apparent geocentric coordinates (aR0, aD0 in VB6)
+    // Apply nutation to ecliptic longitude, then convert to equatorial
     let obliquity = super::coordinates::true_obliquity(jd);
     let (app_ra, app_dec) = super::coordinates::ecliptic_to_equatorial(
         moon_geo.longitude.to_radians() + d_psi_deg.to_radians(),
@@ -271,7 +281,20 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
     let jd_result = jde + mx + tz / 24.0 - dt;
     let jd_start_of_day = ymd_to_jd(y, m, d.floor());
 
-    (jd_result - jd_start_of_day) * 24.0
+    let mut moonset_hours = (jd_result - jd_start_of_day) * 24.0;
+
+    // CRITICAL FIX: The iterative algorithm may converge to the wrong solution
+    // (moonset on the next day instead of the current day)
+    // If moonset > 24 hours, subtract 24 to get the correct time on the current day
+    // This happens when Mx wraps around due to the iterative nature of the algorithm
+    while moonset_hours > 24.0 {
+        moonset_hours -= 24.0;
+    }
+    while moonset_hours < 0.0 {
+        moonset_hours += 24.0;
+    }
+
+    moonset_hours
 }
 
 /// Calculate lag time (difference between sunset and moonset)
