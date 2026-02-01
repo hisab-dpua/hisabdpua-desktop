@@ -38,15 +38,15 @@ pub fn format_timezone_label(timezone: f64) -> String {
 /// Moon position data structure for moonset calculation
 /// Matches VB6 MOONSUNPOS structure fields used in Moonset function
 #[derive(Debug, Clone, Copy)]
-struct MoonPosData {
+pub struct MoonPosData {
     /// Apparent right ascension in degrees (aR0)
-    ra: f64,
+    pub ra: f64,
     /// Apparent declination in degrees (aD0)
-    dec: f64,
+    pub dec: f64,
     /// Greenwich Mean Sidereal Time in degrees (GMST)
-    gmst: f64,
+    pub gmst: f64,
     /// Horizontal parallax in degrees (Par)
-    parallax: f64,
+    pub parallax: f64,
 }
 
 /// Calculate moon position data needed for moonset calculation
@@ -61,7 +61,7 @@ struct MoonPosData {
 ///   Mx = M0 + rad2deg(h0) / 360#
 ///
 /// Where aR0 and aD0 are apparent geocentric coordinates (see PosisiBulan.bas line 262-263)
-fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
+pub fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
     // Get geocentric moon position (apparent coordinates)
     let moon_geo = super::moon::geocentric_position(jd);
 
@@ -89,6 +89,9 @@ fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
         obliquity,
     );
 
+    // CRITICAL: VB6 uses apparent geocentric coordinates (aR0, aD0) from MoonPosition
+    // These are calculated from ecliptic coordinates with nutation applied
+    // NOT topocentric coordinates!
     MoonPosData {
         ra: app_ra.to_degrees(),
         dec: app_dec.to_degrees(),
@@ -99,7 +102,7 @@ fn get_moon_position_data(_location: &GeoLocation, jd: f64) -> MoonPosData {
 
 /// Modulus function matching VB6 behavior
 /// Returns x mod y, always positive result
-fn modulus(x: f64, y: f64) -> f64 {
+pub fn modulus(x: f64, y: f64) -> f64 {
     let result = x.rem_euclid(y);
     if result < 0.0 {
         result + y
@@ -108,10 +111,38 @@ fn modulus(x: f64, y: f64) -> f64 {
     }
 }
 
+/// VB6 Modulus function emulation
+/// Modulus = a - (b * (a \ b))
+/// Where \ is integer division with Banker's rounding of operands
+pub fn modulus_vb6(a: f64, b: f64) -> f64 {
+    let a_rounded = round_bankers(a);
+    let b_rounded = round_bankers(b);
+
+    // Integer division (truncate)
+    let div = (a_rounded / b_rounded).trunc();
+
+    a - (b * div)
+}
+
+/// Banker's rounding (Round half to even)
+fn round_bankers(n: f64) -> f64 {
+    let floor = n.floor();
+    let diff = n - floor;
+    if (diff - 0.5).abs() < f64::EPSILON {
+        if (floor as i64) % 2 == 0 {
+            floor
+        } else {
+            floor + 1.0
+        }
+    } else {
+        n.round()
+    }
+}
+
 /// Calculate atmospheric refraction for apparent altitude
 /// Ported from VB6 Corrections.bas: RefractionApparentAltitude
 /// Returns refraction in arcminutes
-fn refraction_apparent_altitude(h0: f64, p: f64, t: f64) -> f64 {
+pub fn refraction_apparent_altitude(h0: f64, p: f64, t: f64) -> f64 {
     // r = 1 / Tan(deg2rad(h0 + 7.31 / (h0 + 4.4))) + 0.0013515
     let r = 1.0 / (h0 + 7.31 / (h0 + 4.4)).to_radians().tan() + 0.0013515;
 
@@ -126,7 +157,7 @@ fn refraction_apparent_altitude(h0: f64, p: f64, t: f64) -> f64 {
 }
 
 /// Helper function to convert YMD to JD (matching VB6 YMD2JD)
-fn ymd_to_jd(y: i32, m: u8, d: f64) -> f64 {
+pub fn ymd_to_jd(y: i32, m: u8, d: f64) -> f64 {
     let mut y = y;
     let mut m = m as i32;
 
@@ -203,49 +234,50 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
 
     // Interpolation coefficients for declination (aD0)
     // A1 = Modulus(Moon0.aD0 - Moon1.aD0, 360)
-    let mut a1 = modulus(moon0.dec - moon1.dec, 360.0);
+    let mut a1 = modulus_vb6(moon0.dec - moon1.dec, 360.0);
     if a1 > 100.0 {
         a1 -= 360.0;
     }
 
     // b1 = Modulus(Moon2.aD0 - Moon0.aD0, 360)
-    let mut b1 = modulus(moon2.dec - moon0.dec, 360.0);
+    let mut b1 = modulus_vb6(moon2.dec - moon0.dec, 360.0);
     if b1 > 100.0 {
         b1 -= 360.0;
     }
 
     // C1 = Modulus(b1 - A1, 360)
-    let mut c1 = modulus(b1 - a1, 360.0);
+    let mut c1 = modulus_vb6(b1 - a1, 360.0);
     if c1 > 100.0 {
         c1 -= 360.0;
     }
 
     // Interpolation coefficients for right ascension (aR0)
     // A2 = Modulus(Moon0.aR0 - Moon1.aR0, 360)
-    let mut a2 = modulus(moon0.ra - moon1.ra, 360.0);
+    let mut a2 = modulus_vb6(moon0.ra - moon1.ra, 360.0);
     if a2 > 100.0 {
         a2 -= 360.0;
     }
 
     // b2 = Modulus(Moon2.aR0 - Moon0.aR0, 360)
-    let mut b2 = modulus(moon2.ra - moon0.ra, 360.0);
+    let mut b2 = modulus_vb6(moon2.ra - moon0.ra, 360.0);
     if b2 > 100.0 {
         b2 -= 360.0;
     }
 
     // C2 = Modulus(b2 - A2, 360)
-    let mut c2 = modulus(b2 - a2, 360.0);
+    let mut c2 = modulus_vb6(b2 - a2, 360.0);
     if c2 > 100.0 {
         c2 -= 360.0;
     }
 
     // M0 = Modulus((Moon0.aR0 - b - Moon0.GMST) / 360, 1)
-    let m0 = modulus((moon0.ra - b - moon0.gmst) / 360.0, 1.0);
+    let m0 = modulus_vb6((moon0.ra - b - moon0.gmst) / 360.0, 1.0);
 
     // Mx = M0 + rad2deg(h0) / 360
     let mut mx = m0 + h0.to_degrees() / 360.0;
 
     // Iterative correction
+    // EXACT PORT from VB6 - no modifications!
     // dm = 1
     // While dm > 0.0000001
     let mut dm: f64 = 1.0;
@@ -254,7 +286,10 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
         let theta = moon0.gmst + 360.985647 * mx;
 
         // n = Mx + dt / 86400
-        let n = mx + dt / 86400.0;
+        // dt is already in days, so dt / 86400 would be wrong
+        // VB6: dt = deltaT / 86400 (already in days)
+        // So n = Mx + dt (where dt is in days)
+        let n = mx + dt;
 
         // dx = deg2rad(Moon0.aD0 + 0.5 * n * (A1 + b1 + n * C1))
         let dx = (moon0.dec + 0.5 * n * (a1 + b1 + n * c1)).to_radians();
@@ -281,7 +316,8 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
     let jd_result = jde + mx + tz / 24.0 - dt;
     let jd_start_of_day = ymd_to_jd(y, m, d.floor());
 
-    let mut moonset_hours = (jd_result - jd_start_of_day) * 24.0;
+    // Calculate local time in hours
+    let mut moonset_hours = (jd_result - jd_start_of_day) * 24.0 + tz;
 
     // CRITICAL FIX: The iterative algorithm may converge to the wrong solution
     // (moonset on the next day instead of the current day)
@@ -291,6 +327,19 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
         moonset_hours -= 24.0;
     }
     while moonset_hours < 0.0 {
+        moonset_hours += 24.0;
+    }
+
+    // Add additional check: if moonset is still > 24 hours after normalization,
+    // it means the algorithm converged to the wrong solution (next day)
+    // In this case, we need to adjust by subtracting 24 hours again
+    if moonset_hours > 24.0 {
+        moonset_hours -= 24.0;
+    }
+
+    // If moonset is still negative after normalization, it means the algorithm
+    // converged to the previous day's moonset. Add 24 hours to get the correct time.
+    if moonset_hours < 0.0 {
         moonset_hours += 24.0;
     }
 

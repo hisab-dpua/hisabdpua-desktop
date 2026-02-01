@@ -43,3 +43,9 @@ pub use conjunction::{
     find_conjunction, find_conjunction_after, find_conjunction_before, find_conjunction_for_month,
     find_conjunction_with_config, Conjunction, ConjunctionInfo, RefinementConfig,
 };
+
+// Re-export ephemeris_utils functions for debugging
+pub use ephemeris_utils::{
+    calculate_lag_time, calculate_moonset, get_moon_position_data, modulus,
+    refraction_apparent_altitude, ymd_to_jd, MoonPosData,
+};
