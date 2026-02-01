@@ -210,6 +210,14 @@ export class HilalApp {
         console.log('Map clicked at:', lat, lng);
         // Don't auto-calculate, wait for user to click Calculate button
       });
+
+      // Listen for map type changes (New/Old Crescent)
+      this.mapVisualization.addEventListener('map-type-changed', (event) => {
+        const mapType = event.detail.mapType;
+        console.log('Map type changed to:', mapType);
+        // Refresh visibility zones with new map type
+        this.updateVisibilityZones();
+      });
     }
 
     // Listen for calculate event from CriteriaPanel
@@ -299,10 +307,14 @@ export class HilalApp {
         this.hijriDateInput.getGregorianDateForCalculation() :
         this.currentDate;
 
+      // Get current map type from map visualization component
+      const mapType = this.mapVisualization ? this.mapVisualization.getMapType() : 'new';
+
       const params = {
         date: calculationDate,
         criteria: this.selectedCriteria,
-        step_degrees: 2.0
+        step_degrees: 2.0,
+        map_type: mapType
       };
       console.log('Sending Gregorian params for visibility zones:', JSON.stringify(params, null, 2));
 

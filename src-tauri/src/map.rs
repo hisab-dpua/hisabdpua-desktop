@@ -2,8 +2,22 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Tipe peta visibilitas: New Crescent (awal bulan) atau Old Crescent (akhir bulan)
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub enum VisibilityMapType {
+    NewCrescent, // Awal bulan - setelah konjungsi
+    OldCrescent, // Akhir bulan - sebelum konjungsi
+}
+
+impl Default for VisibilityMapType {
+    fn default() -> Self {
+        VisibilityMapType::NewCrescent
+    }
+}
+
 /// Struktur untuk zona visibilitas hilal
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub struct VisibilityZone {
     pub latitude: f64,
     pub longitude_start: f64,
@@ -11,8 +25,9 @@ pub struct VisibilityZone {
     pub step: f64,
     pub is_visible: bool,
     pub q_value: f64,
-    pub visibility_level: i32, // 0: Impossible, 1: Difficult, 2: Aid Required, 3: Visible, 4: Easy
+    pub visibility_level: i32, // 1: Easily Visible, 2: Perfect Conditions, 3: Optical Aid, 4: Not Visible
     pub criteria: String,
+    pub map_type: VisibilityMapType, // Tipe peta: New atau Old Crescent
 }
 
 /// Struktur untuk data hilal mendalam (digunakan oleh Detail view)
@@ -47,21 +62,26 @@ pub struct PrayerTimeCurve {
 }
 
 /// Fungsi untuk menghitung zona visibilitas (internal) - High Fidelity Version
+///
+/// # Arguments
+/// * `observation_jd` - Julian Day tanggal observasi
+/// * `criteria` - Kriteria visibilitas (ODEH, MABIMS, dll)
+/// * `step_degrees` - Resolusi grid dalam derajat
+/// * `map_type` - Tipe peta: NewCrescent (awal bulan) atau OldCrescent (akhir bulan)
 pub fn calculate_visibility_zones_internal(
     observation_jd: f64,
     criteria: &str,
     step_degrees: f64,
+    map_type: VisibilityMapType,
 ) -> Vec<VisibilityZone> {
     let mut zones = Vec::new();
 
-    // 1. Cari Konjungsi terdekat (sebelum tanggal observasi)
-    // Map visibilitas selalu dihitung relatif terhadap maghrib pertama setelah ijtima'
+    // 1. Cari Konjungsi terdekat
     let obs_date = crate::calendar::jd_to_gregorian(observation_jd);
     let conjunction = crate::astronomy::conjunction::find_conjunction(&obs_date);
     let conj_jd = conjunction.jd_utc;
 
     // Grid untuk latitude dan longitude
-    // Resolusi tinggi untuk kurva yang mulus
     let lat_start = -60.0;
     let lat_end = 60.0;
     let lon_start = -180.0;
@@ -73,11 +93,6 @@ pub fn calculate_visibility_zones_internal(
     while lat < lat_end {
         let mut lon = lon_start;
         while lon < lon_end {
-            // Logika "First Sunset after Conjunction":
-            // Kita cari sunset di lokasi (lat, lon) pada hari H (obs_date)
-            // Jika sunset itu terjadi sebelum konjungsi, maka kita cari sunset hari berikutnya.
-
-            let mut eval_date = obs_date.clone();
             let location = crate::GeoLocation {
                 name: None,
                 latitude: lat,
@@ -86,8 +101,22 @@ pub fn calculate_visibility_zones_internal(
                 timezone: 0.0, // UT reference
             };
 
+            // Tentukan tanggal evaluasi berdasarkan tipe peta
+            let eval_date = match map_type {
+                VisibilityMapType::NewCrescent => {
+                    // New Crescent: evaluasi pada tanggal observasi (setelah konjungsi)
+                    obs_date.clone()
+                }
+                VisibilityMapType::OldCrescent => {
+                    // Old Crescent: evaluasi pada tanggal SEBELUM observasi (sebelum konjungsi)
+                    // Old crescent terlihat di akhir bulan, sehari sebelum konjungsi
+                    let prev_jd = observation_jd - 1.0;
+                    crate::calendar::jd_to_gregorian(prev_jd)
+                }
+            };
+
             // Hitung sunset di lokasi ini (UT)
-            let mut sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
+            let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
 
             // Perlakuan jika tidak ada sunset (kutub)
             if sunset_hour > 900.0 {
@@ -95,57 +124,66 @@ pub fn calculate_visibility_zones_internal(
                 continue;
             }
 
-            let sunset_jd = crate::calendar::gregorian_to_jd(&eval_date) + (sunset_hour / 24.0);
+            // Use the existing Odeh criteria evaluation for consistency
+            let odeh_result = crate::criteria::odeh::evaluate_odeh(&location, &eval_date);
 
-            // STRICT DATE adherence: Do NOT auto-advance the date.
-            // If the user selects a date before conjunction, the map should simply show "Impossible" (Red).
-            // This ensures consistency with the text result.
+            // DEBUG: Log zone calculation
+            eprintln!("[MAP DEBUG] Location: ({:.2}, {:.2}), q: {:.4}, visibility_type: {}, moon_alt: {:.2}",
+                      lat, lon, odeh_result.q_value, odeh_result.visibility_type, odeh_result.moon_altitude);
 
-            // Hitung visibilitas mendalam menggunakan Odeh pada waktu sunset tersebut
-            let odeh = crate::criteria::odeh::evaluate_odeh(&location, &eval_date);
-
-            // Standard AHC Levels (A-E)
-            let mut level = if odeh.moon_altitude <= 0.0 {
-                0 // E: Impossible (Below horizon)
-            } else if odeh.q_value > 5.65 {
-                4 // A: Easy
-            } else if odeh.q_value > 0.216 {
-                3 // B: Visible
-            } else if odeh.q_value > -0.014 {
-                2 // C: Aid
-            } else if odeh.q_value > -0.5 {
-                1 // D: Difficult
-            } else {
-                0 // E: Impossible
+            // Get the visibility level from the Odeh evaluation
+            // The evaluate_odeh function returns q_value and visibility_type
+            // We map these to the 4-level system for the map visualization
+            // Based on Odeh (2006) standard zones:
+            // Zone A (Easily Visible): q >= 5.65 -> Green
+            // Zone B (Perfect Conditions): 2 <= q < 5.65 -> Yellow
+            // Zone C (Optical Aid): -0.96 <= q < 2 -> Orange
+            // Zone D (Not Visible): q < -0.96 -> Red
+            let mut level = match odeh_result.visibility_type.as_str() {
+                "easily_visible" => 1,             // Zone A: Green
+                "visible_perfect_conditions" => 2, // Zone B: Yellow
+                "visible_with_optical_aid" => 3,   // Zone C: Orange
+                _ => 4,                            // Zone D: Red (not_visible)
             };
 
-            let is_visible = check_visibility_at_location(&location, &eval_date, criteria);
-
-            // STRICT CONSISTENCY: If using binary criteria (like MABIMS), override the gradient level.
-            // This ensures map shows Red/Green matching the boolean result.
-            if criteria != "ODEH" && criteria != "YALLOP" && criteria != "Turkey" {
-                if is_visible {
-                    level = 3; // Force Visible Color
-                } else {
-                    level = 0; // Force Invisible Color
-                }
+            // If moon is below horizon, force not visible
+            if odeh_result.moon_altitude <= 0.0 {
+                level = 4;
             }
+
+            // NOTE: Untuk visualisasi peta, selalu gunakan gradasi Odeh (4 zona)
+            // karena memberikan informasi yang lebih kaya tentang kondisi visibilitas.
+            // Kriteria spesifik (MABIMS, LFNU, dll) tetap dihitung di panel hasil,
+            // tapi peta selalu menampilkan zona visibilitas standar Odeh.
 
             zones.push(VisibilityZone {
                 latitude: lat,
                 longitude_start: lon,
                 longitude_end: lon + step,
                 step,
-                is_visible,
-                q_value: odeh.q_value,
+                is_visible: odeh_result.is_visible,
+                q_value: odeh_result.q_value,
                 visibility_level: level,
                 criteria: criteria.to_string(),
+                map_type,
             });
 
             lon += step;
         }
         lat += step;
     }
+
+    // DEBUG: Log level distribution before returning
+    let mut level_counts = [0usize; 5]; // Index 0-4
+    for zone in &zones {
+        if zone.visibility_level >= 1 && zone.visibility_level <= 4 {
+            level_counts[zone.visibility_level as usize] += 1;
+        }
+    }
+    eprintln!(
+        "[MAP DEBUG] Level distribution - L1(Green):{}, L2(Yellow):{}, L3(Orange):{}, L4(Pink):{}",
+        level_counts[1], level_counts[2], level_counts[3], level_counts[4]
+    );
 
     zones
 }

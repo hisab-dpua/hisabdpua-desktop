@@ -218,7 +218,11 @@
     "prayerTimes": "Prayer Times",
     "locationSelected": "Location Selected",
     "observationSite": "Observation Site",
-    "globalReferencePoint": "Global Reference Point"
+    "globalReferencePoint": "Global Reference Point",
+    "easilyVisible": "Easily Visible by Naked Eye",
+    "perfectConditions": "Visible under Perfect Conditions",
+    "opticalAid": "Need Optical Aid",
+    "notVisible": "Not Visible"
   },
   "criteriaResults": {
     "title": "Visibility Criteria Analysis",
@@ -310,11 +314,11 @@
     "calculationError": "Calculation Error"
   },
   "visibilityLevels": {
-    "level4": "A: Visible with the naked eye",
-    "level3": "B: Visible under perfect conditions",
-    "level2": "C: Visible with optical aid only",
-    "level1": "D: Not visible (Danjon Limit)",
-    "level0": "E: Not visible (Below Horizon/Criteria)"
+    "level1": "A: Easily visible by naked eye",
+    "level2": "B: Visible under perfect conditions",
+    "level3": "C: Visible with optical aid only",
+    "level4": "D: Not visible (Danjon Limit)",
+    "level0": "E: Not visible (Below Horizon)"
   },
   "hijriMonths": {
     "muharram": "Muharram",

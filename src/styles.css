@@ -337,6 +337,72 @@ map-visualization {
   animation: pulse 2s infinite;
 }
 
+/* Map Type Toggle Controls */
+.map-type-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  padding: 4px;
+}
+
+.map-type-toggle {
+  display: flex;
+  gap: 2px;
+}
+
+.map-type-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.map-type-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #334155;
+}
+
+.map-type-btn.active {
+  background: #3b82f6;
+  color: white;
+  box-shadow: 0 1px 3px rgba(59, 130, 246, 0.3);
+}
+
+.map-type-btn.active:hover {
+  background: #2563eb;
+}
+
+/* Dark mode support for map controls */
+[data-theme="dark"] .map-type-controls {
+  background: rgba(30, 41, 59, 0.95);
+}
+
+[data-theme="dark"] .map-type-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .map-type-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .map-type-btn.active {
+  background: #3b82f6;
+  color: white;
+}
+
 .astro-icon {
   display: flex;
   align-items: center;

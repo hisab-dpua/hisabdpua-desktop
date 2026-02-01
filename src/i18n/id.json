@@ -201,7 +201,11 @@
     "prayerTimes": "Waktu Shalat",
     "locationSelected": "Lokasi Terpilih",
     "observationSite": "Situs Pengamatan",
-    "globalReferencePoint": "Titik Referensi Global"
+    "globalReferencePoint": "Titik Referensi Global",
+    "easilyVisible": "Mudah Terlihat Mata Telanjang",
+    "perfectConditions": "Terlihat Kondisi Sempurna",
+    "opticalAid": "Perlu Alat Bantu Optik",
+    "notVisible": "Tidak Terlihat"
   },
   "criteriaResults": {
     "title": "Analisis Kriteria Visibilitas",
@@ -293,11 +297,11 @@
     "calculationError": "Kesalahan Perhitungan"
   },
   "visibilityLevels": {
-    "level4": "A: Terlihat dengan mata telanjang",
-    "level3": "B: Terlihat jika kondisi sempurna",
-    "level2": "C: Terlihat hanya dengan alat bantu",
-    "level1": "D: Tidak terlihat (Danjon Limit)",
-    "level0": "E: Tidak terlihat (Di bawah horizon/kriteria)"
+    "level1": "A: Mudah terlihat dengan mata telanjang",
+    "level2": "B: Terlihat jika kondisi sempurna",
+    "level3": "C: Terlihat hanya dengan alat bantu optik",
+    "level4": "D: Tidak terlihat (Danjon Limit)",
+    "level0": "E: Tidak terlihat (Di bawah horizon)"
   },
   "hijriMonths": {
     "muharram": "Muharram",

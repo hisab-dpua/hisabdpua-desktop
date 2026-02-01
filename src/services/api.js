@@ -201,19 +201,26 @@ export class HilalAPI {
    * @param {Date} params.date - Date for calculation
    * @param {string} params.criteria - Visibility criteria
    * @param {number} params.step_degrees - Grid resolution in degrees
+   * @param {string} params.map_type - Map type: 'new' (New Crescent) or 'old' (Old Crescent)
    * @returns {Promise<Array>} Array of visibility zones
    */
   async getVisibilityZones(params) {
     try {
       console.log('API Call - getVisibilityZones:', params);
+      console.log('🔍 DEBUG: Criteria being sent:', params.criteria);
       const invoke = await getInvoke();
       const result = await invoke('calculate_visibility_zones', {
         date: params.date.toISOString(),
         criteria: params.criteria,
-        stepDegrees: params.step_degrees || 2.0
+        stepDegrees: params.step_degrees || 2.0,
+        mapType: params.map_type || 'new'
       });
 
-      console.log('API Response - getVisibilityZones:', result);
+      console.log('API Response - getVisibilityZones: received', result ? result.length : 0, 'zones');
+      // DEBUG: Log first zone to verify criteria used
+      if (result && result.length > 0) {
+        console.log('🔍 DEBUG: First zone criteria:', result[0].criteria, 'level:', result[0].visibility_level);
+      }
       return result;
     } catch (error) {
       console.error('API Error - getVisibilityZones:', error);
@@ -476,6 +483,7 @@ export class HilalAPI {
    * @param {number} params.hijriDay - Hijri day (1-30)
    * @param {string} params.criteria - Visibility criteria
    * @param {number} params.step_degrees - Grid resolution in degrees
+   * @param {string} params.map_type - Map type: 'new' (New Crescent) or 'old' (Old Crescent)
    * @returns {Promise<Array>} Array of visibility zones
    */
   async getVisibilityZonesHijri(params) {
@@ -487,7 +495,8 @@ export class HilalAPI {
         hijri_month: params.hijri_month,
         hijri_day: params.hijri_day,
         criteria: params.criteria,
-        step_degrees: params.step_degrees || 2.0
+        step_degrees: params.step_degrees || 2.0,
+        mapType: params.map_type || 'new'
       });
 
       console.log('API Response - getVisibilityZonesHijri:', result);

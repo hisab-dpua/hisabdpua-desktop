@@ -3,13 +3,13 @@
 //
 // Kriteria Odeh menggunakan formula yang lebih kompleks dengan ARCV dan parallax
 // Formula: q = ARCV - threshold, dimana threshold = -0.1018*w³ + 0.7319*w² - 6.3226*w + 7.1651
-// w = crescent width dalam arc-minutes
+// w = crescent width dalam arc-minutes (dari crescent_width_at_sunset yang sudah dalam arc-minutes)
 //
-// Hasil:
-// - q > 5.65: Easily visible
-// - 0.216 < q < 5.65: Visible dengan optical aid
-// - -0.014 < q < 0.216: Visible untuk observers dengan exceptional visual acuity
-// - q < -0.014: Not visible
+// Hasil (berdasarkan q value):
+// - q > 5.65: Easily visible (Zone A - Hijau)
+// - 0.216 < q <= 5.65: Visible dengan optical aid (Zone B - Kuning)
+// - -0.014 < q <= 0.216: Visible untuk observers dengan exceptional visual acuity (Zone C - Oranye)
+// - q <= -0.014: Not visible (Zone D - Pink)
 
 use crate::{GeoLocation, GregorianDate};
 
@@ -52,14 +52,20 @@ pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate) -> OdehResult
         crate::astronomy::calculate_arcv(moon_altitude, sun_altitude, moon_parallax, sun_distance);
 
     // Hitung threshold dari crescent width
-    let w = crescent_width;
-    let threshold = calculate_odeh_threshold(w);
+    // crescent_width_at_sunset sudah mengembalikan nilai dalam arc-minutes
+    let threshold = calculate_odeh_threshold(crescent_width);
 
     // Hitung q value
     let q = arcv - threshold;
 
     // Evaluasi visibilitas berdasarkan q value
     let (is_visible, visibility_type) = evaluate_q_value(q);
+
+    // DEBUG: Log complete Odeh evaluation
+    eprintln!(
+        "[ODEH DEBUG] ARCV: {:.6}, Threshold: {:.6}, q: {:.6}, Visibility: {}",
+        arcv, threshold, q, visibility_type
+    );
 
     OdehResult {
         is_visible,
@@ -76,18 +82,37 @@ pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate) -> OdehResult
 ///
 /// Threshold = -0.1018*w³ + 0.7319*w² - 6.3226*w + 7.1651
 /// w = crescent width dalam arc-minutes
-fn calculate_odeh_threshold(w: f64) -> f64 {
-    -0.1018 * w.powi(3) + 0.7319 * w.powi(2) - 6.3226 * w + 7.1651
+///
+/// PENTING: Input w_arcmin sudah dalam satuan arc-minutes dari crescent_width_at_sunset()
+/// Jangan konversi lagi!
+fn calculate_odeh_threshold(w_arcmin: f64) -> f64 {
+    // w sudah dalam arc-minutes, langsung gunakan dalam formula
+    let threshold =
+        -0.1018 * w_arcmin.powi(3) + 0.7319 * w_arcmin.powi(2) - 6.3226 * w_arcmin + 7.1651;
+
+    // DEBUG: Log threshold calculation
+    eprintln!(
+        "[ODEH DEBUG] Crescent width: {:.6} arcmin, Threshold: {:.6}",
+        w_arcmin, threshold
+    );
+
+    // Clamp threshold to reasonable range to avoid extreme values
+    threshold.clamp(0.5, 15.0)
 }
 
 /// Evaluasi q value untuk menentukan visibilitas
+/// Menggunakan batasan standar Odeh (2006):
+/// - Zone A (Easily Visible): q >= 5.65
+/// - Zone B (Perfect Conditions): 2 <= q < 5.65
+/// - Zone C (Optical Aid): -0.96 <= q < 2
+/// - Zone D (Not Visible): q < -0.96
 fn evaluate_q_value(q: f64) -> (bool, String) {
-    if q > 5.65 {
+    if q >= 5.65 {
         (true, "easily_visible".to_string())
-    } else if q > 0.216 {
+    } else if q >= 2.0 {
+        (true, "visible_perfect_conditions".to_string())
+    } else if q >= -0.96 {
         (true, "visible_with_optical_aid".to_string())
-    } else if q > -0.014 {
-        (true, "visible_exceptional_acuity".to_string())
     } else {
         (false, "not_visible".to_string())
     }

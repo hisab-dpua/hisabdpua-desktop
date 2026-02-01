@@ -218,6 +218,7 @@ fn calculate_visibility_zones(
     date: String,
     criteria: String,
     step_degrees: f64,
+    map_type: Option<String>,
 ) -> Result<Vec<map::VisibilityZone>, String> {
     // Parse date string to JD
     let dt = chrono::DateTime::parse_from_rfc3339(&date)
@@ -234,8 +235,14 @@ fn calculate_visibility_zones(
 
     let jd = calendar::gregorian_to_jd(&gregorian);
 
+    // Parse map type (default to NewCrescent)
+    let map_type_enum = match map_type.as_deref() {
+        Some("old") | Some("OldCrescent") => map::VisibilityMapType::OldCrescent,
+        _ => map::VisibilityMapType::NewCrescent,
+    };
+
     // Call the calculation function
-    let zones = map::calculate_visibility_zones_internal(jd, &criteria, step_degrees);
+    let zones = map::calculate_visibility_zones_internal(jd, &criteria, step_degrees, map_type_enum);
     Ok(zones)
 }
 
@@ -246,11 +253,19 @@ fn calculate_visibility_zones_hijri(
     hijri_day: u8,
     criteria: String,
     step_degrees: f64,
+    map_type: Option<String>,
 ) -> Result<Vec<map::VisibilityZone>, String> {
     let hijri_date = crate::calendar::HijriDate::new(hijri_year, hijri_month, hijri_day);
     let gregorian_date = crate::calendar::hijri_to_gregorian(&hijri_date);
     let jd = calendar::gregorian_to_jd(&gregorian_date);
-    let zones = map::calculate_visibility_zones_internal(jd, &criteria, step_degrees);
+    
+    // Parse map type (default to NewCrescent)
+    let map_type_enum = match map_type.as_deref() {
+        Some("old") | Some("OldCrescent") => map::VisibilityMapType::OldCrescent,
+        _ => map::VisibilityMapType::NewCrescent,
+    };
+    
+    let zones = map::calculate_visibility_zones_internal(jd, &criteria, step_degrees, map_type_enum);
     Ok(zones)
 }
 

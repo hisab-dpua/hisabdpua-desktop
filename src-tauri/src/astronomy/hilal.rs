@@ -264,28 +264,35 @@ pub fn crescent_width_at_sunset(
     let sunset_hour_ut = sunset_hour - location.timezone;
     let sunset_jd = jd + (sunset_hour_ut / 24.0);
 
-    // Hitung posisi bulan dan matahari
-    let _moon_pos = crate::astronomy::moon_position(sunset_jd);
-    let _sun_pos = crate::astronomy::sun_position(sunset_jd);
+    // Hitung jarak sudut bulan-matahari (elongasi/ARCL) menggunakan angular separation
+    let arcl = elongation_at_sunset(location, date, topocentric);
+    let arcl_rad = arcl.to_radians();
 
-    // Hitung jarak sudut bulan-matahari (elongasi) menggunakan angular separation
-    let elong = elongation_at_sunset(location, date, topocentric);
-    let elong_rad = elong.to_radians();
+    // Hitung semi-diameter bulan berdasarkan jarak
+    // Rata-rata semi-diameter bulan ≈ 15.5 arc-minutes (bervariasi 14.7 - 16.7)
+    // Untuk perhitungan lebih akurat, gunakan jarak bulan aktual
+    let moon_distance = crate::astronomy::horizontal_moon_parallax(sunset_jd);
+    // Parallax dalam derajat, semi-diameter ≈ 0.2725 * (parallax / 0.9507) derajat
+    // atau langsung gunakan: SD = 358473400 / distance_km (dalam arc-seconds)
+    // Untuk simplifikasi, gunakan rata-rata 15.5 arc-minutes
+    let moon_semi_diameter_arcmin = 15.5;
 
-    // Hitung illumination fraction (fase bulan)
-    let illum = illumination_at_sunset(location, date, topocentric) / 100.0;
+    // Formula Odeh untuk crescent width (W'):
+    // W' = SD_moon * (1 - cos(ARCL))
+    // Dimana:
+    // - SD_moon = semi-diameter bulan dalam arc-minutes
+    // - ARCL = elongation (arc of light) dalam radian
+    //
+    // Referensi: Odeh (2004) "New Criterion for Lunar Crescent Visibility"
+    let width_arcmin = moon_semi_diameter_arcmin * (1.0 - arcl_rad.cos());
 
-    // Hitung apparent semi-diameter bulan
-    // Semi-diameter bulan ≈ 0.2725 derajat (sudut diameter piringan bulan dari Bumi)
-    let moon_semi_diameter = 0.2725; // derajat
+    // DEBUG: Log crescent width calculation
+    eprintln!(
+        "[HILAL DEBUG] Crescent width: ARCL={:.4}deg, SD={:.2}arcmin, W'={:.4}arcmin",
+        arcl, moon_semi_diameter_arcmin, width_arcmin
+    );
 
-    // Formula untuk lebar hilal (simplified dari Meeus):
-    // Width = semi_diameter * (1 - cos(elong)) * sqrt(illum) / sqrt(1 - illum + small_value)
-    let denominator = (1.0 - illum + 0.001).sqrt();
-    let width = moon_semi_diameter * (1.0 - elong_rad.cos()) * illum.sqrt() / denominator;
-
-    // Konversi ke arc-minutes (60 arc-minutes = 1 derajat)
-    width * 60.0
+    width_arcmin
 }
 
 /// Hitung pencahayaan hilal (illumination fraction) pada saat maghrib

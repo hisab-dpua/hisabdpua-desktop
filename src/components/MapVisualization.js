@@ -10,6 +10,7 @@ export class MapVisualization extends HTMLElement {
     this.prayerTimeLayers = [];
     this.markers = [];
     this.i18n = i18n;
+    this.currentMapType = 'new'; // 'new' for New Crescent, 'old' for Old Crescent
 
     // Bind methods
     this.handleMapClick = this.handleMapClick.bind(this);
@@ -64,17 +65,27 @@ export class MapVisualization extends HTMLElement {
             </button>
           </div>
         </div>
-        <div class="layer-controls" id="layer-controls" style="display: none;">
-          <h4>${this.t('map.layers', 'Map Layers')}</h4>
-          <div class="layer-item">
-            <input type="checkbox" id="visibility-layer" class="layer-checkbox" checked>
-            <label for="visibility-layer" class="layer-label">${this.t('map.visibilityZones', 'Visibility Zones')}</label>
-          </div>
-          <div class="layer-item">
-            <input type="checkbox" id="prayer-layer" class="layer-checkbox" checked>
-            <label for="prayer-layer" class="layer-label">${this.t('map.prayerTimes', 'Prayer Times')}</label>
-          </div>
-        </div>
+         <div class="layer-controls" id="layer-controls" style="display: none;">
+           <h4>${this.t('map.layers', 'Map Layers')}</h4>
+           <div class="layer-item">
+             <input type="checkbox" id="visibility-layer" class="layer-checkbox" checked>
+             <label for="visibility-layer" class="layer-label">${this.t('map.visibilityZones', 'Visibility Zones')}</label>
+           </div>
+           <div class="layer-item">
+             <input type="checkbox" id="prayer-layer" class="layer-checkbox" checked>
+             <label for="prayer-layer" class="layer-label">${this.t('map.prayerTimes', 'Prayer Times')}</label>
+           </div>
+         </div>
+         <div class="map-type-controls">
+           <div class="map-type-toggle">
+             <button id="map-type-new" class="map-type-btn active" title="${this.t('map.newCrescent', 'New Crescent (Awal Bulan)')}">
+               🌙 ${this.t('map.new', 'New')}
+             </button>
+             <button id="map-type-old" class="map-type-btn" title="${this.t('map.oldCrescent', 'Old Crescent (Akhir Bulan)')}">
+               🌘 ${this.t('map.old', 'Old')}
+             </button>
+           </div>
+         </div>
       </div>
     `;
 
@@ -165,6 +176,8 @@ export class MapVisualization extends HTMLElement {
     // Control button handlers
     const clearBtn = this.querySelector('#clear-markers');
     const fitBtn = this.querySelector('#fit-bounds');
+    const newCrescentBtn = this.querySelector('#map-type-new');
+    const oldCrescentBtn = this.querySelector('#map-type-old');
 
     if (clearBtn) {
       clearBtn.addEventListener('click', () => this.clearMarkers());
@@ -173,6 +186,44 @@ export class MapVisualization extends HTMLElement {
     if (fitBtn) {
       fitBtn.addEventListener('click', () => this.fitToData());
     }
+
+    if (newCrescentBtn) {
+      newCrescentBtn.addEventListener('click', () => this.setMapType('new'));
+    }
+
+    if (oldCrescentBtn) {
+      oldCrescentBtn.addEventListener('click', () => this.setMapType('old'));
+    }
+  }
+
+  setMapType(type) {
+    if (this.currentMapType === type) return;
+    
+    this.currentMapType = type;
+    
+    // Update button states
+    const newBtn = this.querySelector('#map-type-new');
+    const oldBtn = this.querySelector('#map-type-old');
+    
+    if (newBtn && oldBtn) {
+      if (type === 'new') {
+        newBtn.classList.add('active');
+        oldBtn.classList.remove('active');
+      } else {
+        oldBtn.classList.add('active');
+        newBtn.classList.remove('active');
+      }
+    }
+    
+    // Dispatch event to notify parent component
+    this.dispatchEvent(new CustomEvent('map-type-changed', {
+      detail: { mapType: type },
+      bubbles: true
+    }));
+  }
+
+  getMapType() {
+    return this.currentMapType;
   }
 
   handleMapClick(event) {
@@ -226,19 +277,38 @@ export class MapVisualization extends HTMLElement {
   // Render visibility zones using Asynchronous Time-Slicing (Chunked Rendering)
   async renderVisibilityZones(visibilityData) {
     console.log('🎨 Rendering high-fidelity visibility zones (Async):', visibilityData ? visibilityData.length : 0);
+    
+    // DEBUG: Log sample of visibility data
+    if (visibilityData && visibilityData.length > 0) {
+      console.log('📊 Sample visibility data (first 5 zones):');
+      console.log('📋 First zone RAW object:', JSON.stringify(visibilityData[0], null, 2));
+      console.log('📋 First zone KEYS:', Object.keys(visibilityData[0]));
+      visibilityData.slice(0, 5).forEach((zone, i) => {
+        console.log(`  Zone ${i}: level=${zone.visibility_level}, q=${zone.q_value?.toFixed(4)}, criteria=${zone.criteria}`);
+      });
+
+      // Count zones by level
+      const levelCounts = {};
+      visibilityData.forEach(z => {
+        levelCounts[z.visibility_level] = (levelCounts[z.visibility_level] || 0) + 1;
+      });
+      console.log('📈 Zone level distribution:', levelCounts);
+    }
 
     this.clearVisibilityLayers();
 
     if (!visibilityData || visibilityData.length === 0) return;
 
-    // Standard AHC palette (Translucent for scientific overlay feel)
-    // Accurate Times (Odeh Criterion) Palette
+    // Standard Odeh Criterion Palette (matching ICOP/Accurate Times reference)
+    // Level 1: Green (Zone A) - Easily visible with naked eye (q >= 5.65)
+    // Level 2: Yellow (Zone B) - Visible under perfect conditions (2 <= q < 5.65)
+    // Level 3: Orange (Zone C) - Need optical aid (-0.96 <= q < 2)
+    // Level 4: Pink (Zone D) - Not visible (q < -0.96)
     const colors = {
-      4: { color: 'rgba(0, 128, 0, 0.5)', label: this.t('visibilityLevels.level4') },    // Green
-      3: { color: 'rgba(255, 0, 255, 0.5)', label: this.t('visibilityLevels.level3') }, // Magenta
-      2: { color: 'rgba(0, 0, 255, 0.5)', label: this.t('visibilityLevels.level2') },    // Blue
-      1: { color: 'rgba(0, 0, 0, 0.0)', label: this.t('visibilityLevels.level1') },     // Label exists but no color
-      0: { color: 'rgba(255, 0, 0, 0.3)', label: this.t('visibilityLevels.level0') }     // Red
+      1: { color: 'rgba(0, 170, 0, 0.5)', label: 'A: ' + this.t('map.easilyVisible', 'Easily Visible by Naked Eye') },
+      2: { color: 'rgba(255, 255, 0, 0.5)', label: 'B: ' + this.t('map.perfectConditions', 'Visible under Perfect Conditions') },
+      3: { color: 'rgba(255, 165, 0, 0.5)', label: 'C: ' + this.t('map.opticalAid', 'Need Optical Aid') },
+      4: { color: 'rgba(255, 105, 180, 0.5)', label: 'D: ' + this.t('map.notVisible', 'Not Visible') }
     };
 
     // Use Canvas renderer to eliminate seams/gaps between segments
@@ -277,12 +347,26 @@ export class MapVisualization extends HTMLElement {
           [zone.latitude + step, zone.longitude_end]
         ];
 
-        const style = colors[zone.visibility_level] || colors[0];
+        // Fallback ke level 4 (Not Visible) jika level tidak valid
+        const style = colors[zone.visibility_level] || colors[4];
+
+        // DEBUG: Log first few rectangles to verify color mapping
+        if (i < 3) {
+          console.log(`🎨 Rect ${i}: visibility_level=${zone.visibility_level}, style=`, style);
+        }
+
+        // Ekstrak komponen RGB dan opacity dari string rgba
+        // Format: rgba(r, g, b, opacity)
+        const rgbaMatch = style.color.match(/rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
+        const fillColor = rgbaMatch
+          ? `rgb(${rgbaMatch[1]}, ${rgbaMatch[2]}, ${rgbaMatch[3]})`
+          : style.color;
+        const fillOpacity = rgbaMatch ? parseFloat(rgbaMatch[4]) : 0.5;
 
         const rect = L.rectangle(bounds, {
           stroke: false,
-          fillColor: style.color.replace(/rgba\((.*),.*\)/, 'rgb($1)'), 
-          fillOpacity: style.color.includes('rgba(0, 0, 0, 0.0)') ? 0 : parseFloat(style.color.match(/0\.\d+/)[0]),
+          fillColor: fillColor,
+          fillOpacity: fillOpacity,
           renderer: canvasRenderer,
           interactive: true
         });
@@ -306,22 +390,107 @@ export class MapVisualization extends HTMLElement {
       // Critical: Yield to main thread to allow browser to paint loading spinner frame
       await yieldToBrowser();
     }
-    
+
+    // Render contour lines between different visibility zones
+    this.renderContourLines(visibilityData, layerGroup);
+
     console.log('✅ Async rendering complete');
+  }
+
+  // Render contour lines at boundaries between different visibility levels
+  renderContourLines(visibilityData, layerGroup) {
+    if (!visibilityData || visibilityData.length === 0) return;
+
+    console.log('📏 Rendering contour lines...');
+
+    // Create a map for quick lookup by grid position
+    const gridMap = new Map();
+    visibilityData.forEach(zone => {
+      const key = `${zone.latitude.toFixed(1)},${zone.longitude_start.toFixed(1)}`;
+      gridMap.set(key, zone);
+    });
+
+    const step = visibilityData[0]?.step || 2.0;
+    const contourLines = [];
+
+    // Contour line colors for each boundary
+    const contourColors = {
+      '1-2': '#006400',  // Dark green - boundary between A and B
+      '2-3': '#B8860B',  // Dark goldenrod - boundary between B and C
+      '3-4': '#8B0000',  // Dark red - boundary between C and D
+    };
+
+    // Find edges between different visibility levels
+    visibilityData.forEach(zone => {
+      const lat = zone.latitude;
+      const lon = zone.longitude_start;
+      const level = zone.visibility_level;
+
+      // Check right neighbor
+      const rightKey = `${lat.toFixed(1)},${(lon + step).toFixed(1)}`;
+      const rightZone = gridMap.get(rightKey);
+      if (rightZone && rightZone.visibility_level !== level) {
+        const boundaryKey = this.getBoundaryKey(level, rightZone.visibility_level);
+        if (boundaryKey) {
+          contourLines.push({
+            coords: [[lat, lon + step], [lat + step, lon + step]],
+            color: contourColors[boundaryKey] || '#333'
+          });
+        }
+      }
+
+      // Check bottom neighbor
+      const bottomKey = `${(lat + step).toFixed(1)},${lon.toFixed(1)}`;
+      const bottomZone = gridMap.get(bottomKey);
+      if (bottomZone && bottomZone.visibility_level !== level) {
+        const boundaryKey = this.getBoundaryKey(level, bottomZone.visibility_level);
+        if (boundaryKey) {
+          contourLines.push({
+            coords: [[lat + step, lon], [lat + step, lon + step]],
+            color: contourColors[boundaryKey] || '#333'
+          });
+        }
+      }
+    });
+
+    // Draw contour lines
+    contourLines.forEach(line => {
+      const polyline = L.polyline(line.coords, {
+        color: line.color,
+        weight: 2,
+        opacity: 0.8,
+        dashArray: null
+      });
+      polyline.addTo(layerGroup);
+    });
+
+    console.log(`📏 Rendered ${contourLines.length} contour line segments`);
+  }
+
+  // Helper to get boundary key for contour color
+  getBoundaryKey(level1, level2) {
+    const min = Math.min(level1, level2);
+    const max = Math.max(level1, level2);
+    if (max - min === 1) {
+      return `${min}-${max}`;
+    }
+    return null; // Only draw contours between adjacent levels
   }
 
   updateLegend(colors) {
     const legendContainer = document.getElementById('map-legend-list');
     if (!legendContainer) return;
 
+    // Urutan legend: A (level 1) -> B (level 2) -> C (level 3) -> D (level 4)
+    // Sorted by level number ascending untuk urutan A-B-C-D yang intuitif
     legendContainer.innerHTML = Object.entries(colors)
-      .reverse()
+      .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))  // Sort by level ascending
       .map(([level, info]) => {
         const isTransparent = info.color.includes('rgba(0, 0, 0, 0.0)');
-        const colorBox = isTransparent 
+        const colorBox = isTransparent
           ? `<div class="w-4 h-4 rounded-xs shrink-0 ring-1 ring-base-content/20 bg-transparent border-dash-2"></div>`
           : `<div class="w-4 h-4 rounded-xs shrink-0 ring-1 ring-black/10" style="background-color: ${info.color.replace(/0\.\d+/, '0.8')};"></div>`;
-        
+
         const labelParts = info.label.split(':');
         const code = labelParts[0].trim();
         const desc = labelParts[1] ? labelParts[1].trim() : '';
