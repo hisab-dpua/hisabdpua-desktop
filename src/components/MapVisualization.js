@@ -117,18 +117,23 @@ export class MapVisualization extends HTMLElement {
       }
 
       // Set default view to Jakarta/Indonesia
+      // maxBounds restricts the map to a single world view (like an atlas)
+      // preventing the map from repeating infinitely when zoomed out
       this.map = L.map(mapElement, {
         center: [-6.2, 106.816666],
         zoom: 5,
         zoomControl: true,
-        attributionControl: true
+        attributionControl: true,
+        maxBounds: [[-90, -180], [90, 180]], // Restrict to single world view
+        maxBoundsViscosity: 1.0 // Prevent panning outside bounds
       });
 
       // Add OpenStreetMap tiles
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 18,
-        minZoom: 2
+        minZoom: 2,
+        noWrap: true // Prevent tile repetition
       }).addTo(this.map);
 
       // Add scale control
