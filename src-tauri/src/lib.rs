@@ -92,6 +92,7 @@ pub mod calendar;
 pub mod commands;
 pub mod criteria;
 pub mod map;
+pub mod server; // Add server module
 pub mod validation;
 
 #[tauri::command]
@@ -357,6 +358,11 @@ fn get_ephemeris_data_hijri(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Spawn HTTP Server in a separate task
+    tauri::async_runtime::spawn(async {
+        server::start_server().await;
+    });
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_fs::init())

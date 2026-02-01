@@ -46,11 +46,63 @@ async function getInvoke() {
     console.warn('Tauri core import failed:', err.message);
   }
 
-  // If still not available, show helpful error
+  // If still not available, fallback to HTTP (Sidecar Server)
+  console.warn('Tauri invoke not available. Falling back to HTTP (Sidecar Server)...');
   isTauriContext = false;
-  const errorMsg = 'Tauri invoke tidak tersedia. Aplikasi harus dijalankan via "npm run tauri dev" atau Tauri build.';
-  console.error(errorMsg);
-  throw new Error(errorMsg);
+  
+  // Return a wrapper that mimics the invoke function but uses fetch
+  cachedInvoke = async (command, args) => {
+    // Map command names to API endpoints if necessary
+    // For now, we assume endpoints match command names like /api/command_name
+    let endpoint = `/api/${command}`;
+    
+    // Commands that have explicit routes in server.rs
+    const explicitRoutes = [
+      'calculate_hilal_visibility_command', 
+      'calculate_hilal_visibility_hijri_command',
+      'validate_location_command',
+      'gregorian_to_hijri_command',
+      'hijri_to_gregorian_command',
+      'get_prayer_times'
+    ];
+
+    // Special mapping for commands with shortened route names (optional, implemented 1:1 in server.rs for now)
+    if (command === 'calculate_hilal_visibility_command') endpoint = '/api/calculate_hilal';
+    if (command === 'calculate_hilal_visibility_hijri_command') endpoint = '/api/calculate_hilal_hijri';
+    if (command === 'validate_location_command') endpoint = '/api/validate_location';
+    if (command === 'gregorian_to_hijri_command') endpoint = '/api/gregorian_to_hijri';
+    if (command === 'hijri_to_gregorian_command') endpoint = '/api/hijri_to_gregorian';
+    if (command === 'get_prayer_times') endpoint = '/api/get_prayer_times';
+
+    if (!explicitRoutes.includes(command) && !endpoint.startsWith('/api/calculate_hilal')) {
+        console.warn(`Command '${command}' is not yet supported via HTTP sidecar.`);
+        throw new Error(`Command '${command}' not supported in browser mode.`);
+    }
+
+    // Determine host: use window.location.hostname to support access via IP
+    const host = window.location.hostname; 
+    const port = 3000; // Sidecar server port
+    const url = `http://${host}:${port}${endpoint}`;
+
+    console.log(`📡 HTTP Fallback: POST ${url}`, args);
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args || {}),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`HTTP Error ${response.status}: ${errorText}`);
+    }
+
+    return await response.json();
+  };
+  
+  return cachedInvoke;
 }
 
 // Check if we're in Tauri context

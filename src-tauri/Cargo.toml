@@ -37,3 +37,8 @@ astro = "2.0.0"
 # Optional: untuk perhitungan astronomis yang kompleks
 # astro-rust = "0.1"  # atau implement sendiri
 
+# Web Server untuk remote access
+axum = "0.7"
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.5", features = ["cors"] }
+
