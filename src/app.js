@@ -695,7 +695,9 @@ export class HilalApp {
     }
 
     if (ageEl && eph.moon_age_hours_topo !== null && eph.moon_age_hours_topo !== undefined) {
-      ageEl.textContent = `${eph.moon_age_hours_topo.toFixed(2)}h`;
+      // Convert hours to minutes for display
+      const totalMinutes = eph.moon_age_hours_topo * 60;
+      ageEl.textContent = `${totalMinutes.toFixed(2)}m`;
     } else {
       if (ageEl) ageEl.textContent = '--h';
     }

@@ -184,7 +184,7 @@ export class ResultsDisplay extends HTMLElement {
                     <span class="label">${this.t('results.moonAge', 'Moon Age')}:</span>
                   <div class="result-item">
                     <span class="label">${this.t('results.moonAge', 'Moon Age')}:</span>
-                    <span class="value font-mono text-right">${result.moon_age_hours ? result.moon_age_hours.toFixed(2) + ' h' : 'N/A'}</span>
+                    <span class="value font-mono text-right">${result.moon_age_hours ? (result.moon_age_hours * 60).toFixed(2) + ' m' : 'N/A'}</span>
                   </div>
                   <div class="result-item">
                     <span class="label">${this.t('results.arcv', 'ARCV (Arc of Vision)')}:</span>

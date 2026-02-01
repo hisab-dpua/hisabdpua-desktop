@@ -688,7 +688,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const stats = [
             { id: 'stat-altitude', suffix: '°', useDMS: true },
             { id: 'stat-elongation', suffix: '°', useDMS: true },
-            { id: 'stat-age', suffix: 'h', useDMS: false }
+            { id: 'stat-age', suffix: 'm', useDMS: false, convert: (v) => v * 60 } // Convert hours to minutes
           ];
 
           // Get the actual values from the ephemeris data before animation overwrites them
@@ -696,7 +696,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const statValues = {
             'stat-altitude': eph?.moon_altitude_airy_topo,
             'stat-elongation': eph?.elongation_topo,
-            'stat-age': eph?.moon_age_hours_topo
+            'stat-age': eph?.moon_age_hours_topo ? eph.moon_age_hours_topo * 60 : null // Convert to minutes
           };
 
           stats.forEach(stat => {
