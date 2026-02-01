@@ -1,6 +1,10 @@
 // Main Application Entry Point
 // Hisab Hilal Calculator - Enhanced Frontend
 
+import '@fontsource/inter';
+import '@fontsource/montserrat';
+import '@fontsource/jetbrains-mono';
+
 import { HilalApp } from './app.js';
 import { i18n } from './services/i18n.js';
 import './components/NavBar.js';

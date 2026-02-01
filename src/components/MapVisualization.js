@@ -1,3 +1,5 @@
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { i18n } from '../services/i18n.js';
 
 export class MapVisualization extends HTMLElement {
@@ -97,11 +99,7 @@ export class MapVisualization extends HTMLElement {
   }
 
   initMap() {
-    // Check if Leaflet is loaded
-    if (typeof L === 'undefined') {
-      console.error('❌ Leaflet library not loaded');
-      return;
-    }
+    // Leaflet is imported locally
 
     // Initialize Leaflet map
     const mapElement = this.querySelector('#map');
