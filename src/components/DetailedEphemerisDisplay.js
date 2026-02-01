@@ -235,6 +235,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
           ${this.renderEquatorialSection()}
           ${this.renderHorizontalSection()}
           ${this.renderCorrectionsSection()}
+          ${this.renderRelativeSection()}
         </div>
         
         <div class="mt-8">
@@ -432,7 +433,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
       <div class="card bg-base-100 border border-base-300 xl:col-span-2">
         <div class="card-body p-0">
           <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
-            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
             <span>${this.t('ephemeris.eclipticCoordinates', 'Ecliptic Coordinates')}</span>
           </div>
           <div class="overflow-x-auto">
@@ -450,6 +451,12 @@ export class DetailedEphemerisDisplay extends HTMLElement {
                 <tr><td>${this.t('ephemeris.sunLatitude', 'Sun Latitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_latitude_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_latitude_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_latitude_topo - eph.sun_latitude_geo)}</td></tr>
                 <tr><td>${this.t('ephemeris.moonLongitude', 'Moon Longitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_longitude_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_longitude_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_longitude_topo - eph.moon_longitude_geo)}</td></tr>
                 <tr><td>${this.t('ephemeris.moonLatitude', 'Moon Latitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_latitude_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_latitude_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_latitude_topo - eph.moon_latitude_geo)}</td></tr>
+                
+                <tr class="bg-base-300/30 font-bold"><td colspan="4">${this.t('ephemeris.apparent', 'Apparent Coordinates (with Nutation/Aberration)')}</td></tr>
+                <tr><td>${this.t('ephemeris.sunLongitudeApp', 'Apparent Sun Longitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_longitude_apparent_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_longitude_apparent_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_longitude_apparent_topo - eph.sun_longitude_apparent_geo)}</td></tr>
+                <tr><td>${this.t('ephemeris.sunLatitudeApp', 'Apparent Sun Latitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_latitude_apparent_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_latitude_apparent_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.sun_latitude_apparent_topo - eph.sun_latitude_apparent_geo)}</td></tr>
+                <tr><td>${this.t('ephemeris.moonLongitudeApp', 'Apparent Moon Longitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_longitude_apparent_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_longitude_apparent_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_longitude_apparent_topo - eph.moon_longitude_apparent_geo)}</td></tr>
+                <tr><td>${this.t('ephemeris.moonLatitudeApp', 'Apparent Moon Latitude')}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_latitude_apparent_geo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_latitude_apparent_topo)}</td><td class="text-right font-mono">${this.formatDMS(eph.moon_latitude_apparent_topo - eph.moon_latitude_apparent_geo)}</td></tr>
               </tbody>
             </table>
           </div>
@@ -560,6 +567,46 @@ export class DetailedEphemerisDisplay extends HTMLElement {
     `;
   }
 
+  renderRelativeSection() {
+    const eph = this.ephemerisData;
+    const formatDeg = (d) => this.formatDMS(d);
+    
+    return `
+      <div class="card bg-base-100 border border-base-300">
+        <div class="card-body p-0">
+          <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            <span>${this.t('ephemeris.relativePositions', 'Relative Positions & Crescent')}</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="table table-zebra table-sm w-full">
+              <thead>
+                <tr>
+                  <th>${this.t('ephemeris.parameter', 'Parameter')}</th>
+                  <th class="text-right">${this.t('ephemeris.geocentric', 'Geocentric')}</th>
+                  <th class="text-right">${this.t('ephemeris.topocentric', 'Topocentric')}</th>
+                  <th class="text-right">${this.t('ephemeris.difference', 'Difference')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>${this.t('ephemeris.elongation', 'Elongation')}</td><td class="text-right font-mono">${formatDeg(eph.elongation_geo)}</td><td class="text-right font-mono">${formatDeg(eph.elongation_topo)}</td><td class="text-right font-mono">${formatDeg(eph.elongation_topo - eph.elongation_geo)}</td></tr>
+                <tr><td>${this.t('ephemeris.illumination', 'Illumination')}</td><td class="text-right font-mono">${this.formatPercentage(eph.illumination_geo)}</td><td class="text-right font-mono">${this.formatPercentage(eph.illumination_topo)}</td><td class="text-right font-mono">-</td></tr>
+                <tr><td>${this.t('ephemeris.crescentWidth', 'Crescent Width')}</td><td class="text-right font-mono">${(eph.crescent_width_geo * 60).toFixed(4)}'</td><td class="text-right font-mono">${(eph.crescent_width_topo * 60).toFixed(4)}'</td><td class="text-right font-mono">-</td></tr>
+                
+                <tr><td>${this.t('ephemeris.relativeAltitude', 'Relative Altitude')}</td><td class="text-right font-mono">${formatDeg(eph.relative_altitude_geo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_altitude_topo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_altitude_topo - eph.relative_altitude_geo)}</td></tr>
+                <tr><td>${this.t('ephemeris.relativeAzimuth', 'Relative Azimuth')}</td><td class="text-right font-mono">${formatDeg(eph.relative_azimuth_geo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_azimuth_topo)}</td><td class="text-right font-mono">${formatDeg(eph.relative_azimuth_topo - eph.relative_azimuth_geo)}</td></tr>
+                <tr><td>${this.t('ephemeris.phaseAngle', 'Phase Angle')}</td><td class="text-right font-mono">${formatDeg(eph.phase_angle_geo)}</td><td class="text-right font-mono">${formatDeg(eph.phase_angle_topo)}</td><td class="text-right font-mono">${formatDeg(eph.phase_angle_topo - eph.phase_angle_geo)}</td></tr>
+                
+                <tr><td>${this.t('ephemeris.crescentDirection', 'Crescent Direction')}</td><td class="text-right font-mono text-xs">${eph.arah_hilal_geo || formatDeg(eph.crescent_direction_geo)}</td><td class="text-right font-mono text-xs">${eph.arah_hilal_topo || formatDeg(eph.crescent_direction_topo)}</td><td class="text-right font-mono">-</td></tr>
+                <tr><td>${this.t('ephemeris.crescentPosition', 'Crescent Position')}</td><td class="text-right font-mono text-xs">${eph.kedudukan_hilal_geo || formatDeg(eph.crescent_position_geo)}</td><td class="text-right font-mono text-xs">${eph.kedudukan_hilal_topo || formatDeg(eph.crescent_position_topo)}</td><td class="text-right font-mono">-</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   renderHilalDataSection() {
     const eph = this.ephemerisData;
     const sAttr = '"';
@@ -656,6 +703,11 @@ export class DetailedEphemerisDisplay extends HTMLElement {
     
     const sign = isNegative ? '-' : '';
     return `${sign}${h}${hLabel} ${m.toString().padStart(2, '0')}${mLabel} ${s.toString().padStart(2, '0')}${sLabel}`;
+  }
+
+  formatPercentage(value) {
+    if (value === undefined || value === null) return 'N/A';
+    return `${Number(value).toFixed(2)}%`;
   }
 
   formatDate() {
@@ -856,773 +908,44 @@ export class DetailedEphemerisDisplay extends HTMLElement {
         `${this.t('results.relativeAzimuth', 'Azimuth Relatif')}\t\t\t\t\t${this.formatDMS(eph.relative_azimuth_geo || 0)}\t${this.formatDMS(eph.relative_azimuth_topo || 0)}\t${this.formatDMS((eph.relative_azimuth_topo || 0) - (eph.relative_azimuth_geo || 0))}`,
         `${this.t('results.phaseAngle', 'Sudut Fase')}\t\t\t\t\t${this.formatDMS(eph.phase_angle_geo || 0)}\t${this.formatDMS(eph.phase_angle_topo || 0)}\t${this.formatDMS((eph.phase_angle_topo || 0) - (eph.phase_angle_geo || 0))}`,
         '',
-        ...
         ];
+      const fileContent = lines.join('\n');
+      
+      const file = await save({
+        filters: [{
+          name: 'Text Files',
+          extensions: ['txt']
+        }]
+      });
+      
+      if (file) {
+        await writeTextFile(file, fileContent);
+        alert('File berhasil disimpan');
       }
-    }
-    
-    // Fallback layout when no conjunction info available
-    if (ephemeris?.length === 0 || !ephemeris?.[0]) {
-      htmlContent += `
-        <div class="card bg-base-300 border border-base-300">
-          <div class="card-body p-4">
-            <p class="text-xl text-center">${this.t('messages.noData', 'Tidak ada data')}</p>
-          </div>
-        </div>
-      `;
-    } else {
-      // Pro setup: Multi-column card grid
-      let defaultName = '';
-      if (comparison) {
-        const diff = parseFloat(ephemerisResults[0].difference);
-        for (const row of ephemerisResults) {
-          const currName = row[0];
-          
-          // Check for conjunction info name
-          if (currName === this.t('results.conjunctionTime', 'Conjunction (Ijtima\')') || 
-              currName === this.t('results.conjunctionGeo', "Conjunction (Ijtima') Geocentric") ||
-              currName === this.t('results.conjunctionTopo', "Conjunction (Ijtima') Topocentric")) {
-            defaultName = '';
-            htmlContent += `
-              <div class="card card-compact bg-primary text-slate-50 border-primary shadow-xl mb-4">
-                <div class="card-body p-4">
-                  <p class="text-xl font-bold text-center">${this.t('dataExport.exportTitle', 'DATA RUMUS')} ${currName}</p>
-                </div>
-              </div>
-            `;
-            continue;
-          }
-
-          // Lightweight data only with minimal styling
-          htmlContent += `
-            <div class="card card-compact bg-slate-800 border border-cyan/60 text-slate-300 shadow-lg">
-              <div class="card-body p-4 flex gap-4 items-center justify-center">
-                <strong class="font-cyber text-cyan text-sm">${this.t('messages.earth', 'Bumi')} / ${currName}</strong>
-                <strong class="font-cyber text-cyan text-sm">${this.t('messages.moon', 'Bulan')} / ${currName}</strong>
-                <strong class="font-cyber text-cyan text-sm">Difference</strong>
-              </div>
-            </div>
-          `;
-        }
-      }
-    }
-
-    // Render card slots
-    if (ephemeris?.length === 0 || !ephemeris?.[0]) {
-      defaultName = '';
+    } catch (error) {
+      console.error('Failed to export TXT:', error);
+      alert('Gagal mengekspor data: ' + error.message);
     }
   }
 
-  renderEquatorialSection() {
-    const eph = this.ephemerisData;
-    const sLabel = this.t('labels.secondsShort', 's');
-    const mLabel = this.t('labels.minutesShort', 'm');
-    
-    // Astronomical symbols and celestial grid decorations
-    const celestialSymbols = [
-      { name: this.t('results.sun', 'Mathematical Planets'), symbol: '增设', state: true },
-      { name: 'Celestial Grid', symbol: ' сетка', state: true },
-      { name: 'N. H. Hevelian', symbol: ' Нев.ео', state: false },
-      { name: 'Aberration', symbol: ' абс', state: false },
-      { name: 'Meridian (Qibla)', symbol: ' мидвращение (Хибта)', state: true },
-    ];
-    
-    let htmlContent = `
-      <div class="card card-compact bg-cyan/80 border border-cyan text-cyan shadow-lg mb-4">
-        <div class="card-body p-4">
-          <p class="text-sm">${this.t('labels.equatorialContent', 'Koordinat equatorial yaitu:')}</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-    `;
-    
-    htmlContent += `
-      <div class="card card-compact bg-cyan/80 border border-cyan text-cyan shadow-lg mb-4">
-        <div class="card-body p-4">
-          <p class="text-sm">${this.t('labels.equatorialContent', 'Koordinat equatorial yaitu:')}</p>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-    `;
-    
-    if (ephemeris?.length > 0 && ephemeris?.[0]) {
-      htmlContent += `
-        <tr><td>${this.t('labels.radiusShort', 'Raj')}: ${this.formatDMS(ephem.radius)}</td><td class="text-right">-</td><td class="text-right font-mono">${ephem.radius.toFixed(2)}</td></tr>
-      `;
-    }
-    
-    for (const symbol of celestialSymbols) {
-      if (symbol.state) {
-        htmlContent += `
-          <tr><td class="text-warm font-cyber text-sm">${symbol.symbol}</td><td class="text-warm font-cyber">-</td><td class="text-right font-mono">#</td></tr>
-        `;
-      }
-    }
-    
-    htmlContent += `
-          </div>
-        </div>
-      </div>
-    `;
-    
-    // NEEDS UPDATION: REMOVE hardcoded data, USE REAL ephemeris data
-    htmlContent += `
-      <div class="space-y-6 wow animate" id="sun-section-content" style="visibility: visible; animation: none;">
-        <div class="space-y-4">
-          <div class="card-body p-4">
-            <h4 class="text-xl flex items-center gap-2">
-              <flux-icon class="text-cyan">ephemeris-dataExport.icons.symbols.flux.Sun</flux-icon>
-              ${this.t('pages.summary.equatorial.sunData', 'Солнечные данные')}
-            </h4>
-            
-            <div class="bg-cyan/20 border-2 border-cyan/50 rounded-lg p-4">
-              <div class="text-xs">
-                <div class="space-y-2">
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.sunRightAsc', 'Направление на восход_sun {eqRa}')}:</p>
-                      <div class="flex gap-3 flex-wrap break-keep">
-                        <span class="font-mono text-cyan w-auto text-left">${this.formatHMS(eqSunRhrst)}</span>
-                        <span class="font-mono text-cyan w-auto text-left">${this.formatHMS(eqStarRhrst)}</span>
-                        <span class="font-cyber text-cyan">             —               </span>
-                        <span class="font-mono text-cyan w-auto text-left">${this.formatRA(eqSunstarRhrst)}</span>
-                        <span class="font-mono text-cyan w-auto text-right">${this.formatHMS(eqSunset)}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.sunDeclination', 'Географическая широта_sun {eqDecl}')}:</p>
-                      <div class="flex gap-3 flex-wrap break-keep">
-                        <span class="font-mono text-cyan w-auto text-left">${this.formatDMS(eqSunRhrst)}</span>
-                        <span class="font-mono text-cyan w-auto text-left">${this.formatDMS(eqStarRhrst)}</span>
-                        <span class="font-cyber text-cyan">             —               </span>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <span class="font-mono text-cyan w-auto">${this.formatDMS(eqSunstarRhrst)}</span>
-                          <span class="font-mono text-cyan w-auto">${this.formatDMS(eqSunset)}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.ozone', 'Географическая широта_ozone}')}:</p>
-                      <div class="space-y-2">
-                        <span class="text-sm font-cyber text-cyan">RESERVED</span>
-                        <span class="font-cyber text-cyan">            —           </span>
-                        <span class="text-sm text-green">${this.formatPercentage(reserved)}</span>
-                      </div>
-                    </div>
-                    <div>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.python', 'Дистанция_sun_ozone')}: {eqPython}{'²'}:</p>
-                      <div class="flex gap-3 flex-wrap break-keep">
-                        <span class="text-sm font-cyber text-cyan">Python DISTANCE SQ DM {eqPython} {eqPythonDm}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.nu_py', 'Distancia en Tierra')}: {eqPython}{'²'}:</p>
-                      <div class="flex gap-3 flex-wrap break-keep">
-                        <span class="text-sm font-cyber text-cyan">Distancia en Medalla Escrita {eqPythonDm}</span>
-                        <span class="font-cyber text-cyan">                   —                  </span>
-                        <span class="text-sm font-cyber text-cyan">Distancia en la Calculadora</span>
-                      </div>
-                    </div>
-                    <div>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.nu_my', 'Географическая широта_My 6 01 {eqMy01}')}:</p><br>
-                <span class="font-mono text-cyan w-auto text-sm">
-                  НИТЕГО: <span class="font-black text-xl">RESERVED IN THE 83 % (Empty)</span><br>
-                  CONTRATADO: <span class="font-black text-xl">0 % (Reserved)</span><br>
-                  OCUPADO: <span class="font-black text-xl">Окунт актив дата и время входа</span><br>
-                  ATIRADO: <span class="font-black text-xl">Дистанция меньше 6 километров</span><br>
-                  ANTES; AFTER: <span class="font-black text-xl">Дистанция больше 15 и меньше 6 километров</span><br>
-                  RETIRADO: <span class="font-black text-xl">гон医药</span><br>
-                  ATIROU_MOON: <span class="font-black text-xl text-cyan">САТА CP SOL MOON</span><br>
-                  ATIROU_SUN: <span class="font-black text-xl text-orange">ОКУНТ SOL ASSISSION STATE Время входа</span>
-                </span><br>
-                <div class="opacity-20 cyan">     ELONGATION ESTIMATED BY THE AMOUNT OF LUNAR SATELLITE CONNECTIONS</div>
-                <span class="text-sm font-cyber text-cyan">Вышевышенный размер .'</span>
-                <div class="opacity-20 cyan">   EARTH MOON A 6 01 56   6 01 56</div>
-                  <br><div class="opacity-20 cyan">-earth distance from moon</div>
-                <span class="font-mono text-cyan font-bold absolute text-lg">   Mass effect dun yaearth assi`»</span>
-                <div class="opacity-20 cyan">     earth assi`» distance earth</div>
-                <span class="font-mono text-orange font-bold absolute text-xl">   scale f`» orbit scale</span>
-                <div class="opacity-20 cyan">     orbit scale</div>
-              </div>
-            </div>
-          </div>
 
-          <div class="space-y-6 wow animate" id="moon-section-content" style="visibility: visible; animation: none;">
-        <div class="space-y-4">
-          <div class="card-body p-4">
-            <h4 class="text-xl flex items-center gap-2">
-              <flux-icon class="text-cyan">ephemeris-dataExport.icons.symbols.flux.Moon</flux-icon>
-              ${this.t('pages.summary.equatorial.moonData', 'Луны')}
-            </h4>
-            
-            <div class="bg-cyan/20 border-2 border-cyan/50 rounded-lg p-4">
-              <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                <div class="text-sm">
-                  <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.moonObserver', '')}</p>
-                  <div class="space-y-2">
-                    <span>${this.t('pages.summary.equatorial.moonAberration', 'Экземпляры абс')}: <span class="font-black text-xl">${this.formatPercentage(obj.moonIdRollObserver)}</span></span><br>
-                    <span>${this.t('pages.summary.equatorial.moonHourscale', '')}</span><br>
-                    <span>${this.t('pages.summary.equatorial.moonDateTime', '')}: <a href="${(obj as any).moon_obs_inst}">${(obj as any).moon_obs_inst}</a></span><br>
-                  </div>
-                </div>
-                <div class="text-sm">
-                  <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.moonPrimary', '')}</p>
-                  <div class="space-y-2">
-                    <span>${this.t('pages.summary.equatorial.moonHeatShield', '')}: <span class="font-black text-xl">${this.formatPercentage(obj.moonIdRollPrimary)}</span></span><br>
-                    <span>${this.t('pages.summary.equatorial.moonUVShield', '')}: <span class="font-black text-xl">${this.formatPercentage(obj.moonIdRollUv)}</span></span><br>
-                    <span>${this.t('pages.summary.equatorial.moonXthrthrShield', '')}: <span class="font-black text-xl">${this.formatPercentage(obj.moonXthrthrRoll)}</span></span><br>
-                    <span>${this.t('pages.summary.equatorial.moonFb ', ' ')}</span><br>
-                    <span>${this.t('pages.summary.equatorial.moonFae ', ' ')}</span><br>
-                    <span>${this.t('pages.summary.equatorial.moonFbRot ', ' ')}</span><br>
-                    <span>${this.t('pages.summary.equatorial.moonFaeRot ', ' ')}</span><br>
-                    <span><span class="font-black text-xl text-cyan">Выгода от Земли.sqrt {earth.above_moon.other_percent}{'%'}</span></span>
-
-                    <div class="text-xs">
-                      <button class="text-absolute scale text-cyan font-cyber text-sm"/button>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.moonHeatShield', 'Внутренний вид поверхности Луны')}: <span class="font-black text-xl">${this.formatPercentage(obj.moonIdRollPrimary)}</span></p>
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <span><span class="font-black text-xl">Массовый эффект Земли внутри Давида аурамы</span>: <span class="font-black text-xl">${this.formatPercentage(obj.ammoMassEffectDavyPriRoll)}{'%'}<span class="font-black text-xl text-orange">Other </span>{earth.above_moon.other_percent}{'%'}</span></span><br>
-                        <span><span class="font-black text-xl">Массовый эффект Земли снаружи Давида аурамы</span>: <span class="font-black text-xl">${this.formatPercentage(listUniverse[1].belowEarth.ammoMassEffectDavySecRoll)}{'%'}<span class="font-black text-xl text-orange">Other </span>{earth.below_moon.other_percent}{'%'}</span></span>
-                      </div>
-                    </div><br>
-                    <div class="text-xs">
-                      <button class="text-absolute scale text-cyan font-cyber text-sm"/button>
-                      <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.moonUVShield', 'Внутренний вид поверхности Луны')}: <span class="font-black text-xl">${this.formatPercentage(obj.moonIdRollUv)}</span></p>
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <span><span class="font-black text-xl">Массовый эффект Земли внутри Давида аурамы</span>: <span class="font-black text-xl">${this.formatPercentage(listUniverse[1].yumUvEffectivesPriRoll)}{'%'}<span class="font-black text-xl text-orange">Other </span>{earth.above_moon.other_percent}{'%'}</span></span><br>
-                        <span><span class="font-black text-xl">Массовый эффект Земли снаружи Давида аурамы</span>: <span class="font-black text-xl">${this.formatPercentage(listUniverse[1].belowEarth.ammoMassEffectDavySecRoll)}{'%'}<span class="font-black text-xl text-orange">Other </span>{earth.below_moon.other_percent}{'%'}</span></span>
-                      </div>
-                    </div><br>
-                    <span class="text-sm font-cyber text-cyan">${this.t('pages.summary.equatorial.moonXthrthrShield', 'Плотность облака Вселенной')}: <span class="font-black text-xl">${(listUniverse[1].cloudDensity || 60).toFixed(0)}{'%'}<span class="font-black text-xl text-orange">Other </span><span class="font-black text-xl">${earth.above_moon.other_percent}{'%'}</span></span></span>
-                  </div>
-                </div>
-                <div class="text-sm">
-                  <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.moonHeatShield', 'Географическая широта_Lunar Ring {eqLR1}')}:</p>
-                  <div class="space-y-2">
-                    <span class="font-cyber text-cyan">ESCENA SOLAR</span>
-                    <span class="font-depth text-sm">RESERVED</span>
-                    <span class="text-sm text-green">${this.formatPercentage(reserved)}</span>
-                    <span>---Резервировано</span>
-                    <span class="font-cyber text-cyan">sun assi`•</span>
-                    <span class="font-cyber text-cyan">sun assi</span><br>
-                    <span class="font-cyber text-cyan">moon assi</span><br>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div class="opacity-50">
-                        <span class="font-black text-xl">cp_sol_moon</span>
-                        <a href="${(obj as any).sol_moon_site}">${(obj as any).sol_moon_site}</a>
-                      </div>
-                      <div class="opacity-50">
-                        <span class="font-black text-xl">cp earth</span>
-                        <a href="${(obj as any).earth_site}">${(obj as any).earth_site}</a>
-                      </div>
-                    </div><br>
-                    <span cpp class="text-sm font-cyber text-cyan">До и через if else верно, только escena solar вписывать в Moon</span><br>
-                    <a href="${(obj as any).moonEscena}">${(obj as any).moonEscena}</a><br>
-                    <a href="${isEarthRole ? 'Марс.html' : 'Марс_нейтралный.html'}">${this.t('pages.summary.equatorial.marsRotationSite', 'Планеты в своей системе/Solar System/planet in own system')}</a><br><br>
-                  </div>
-                  <span class="text-sm font-cyber text-cyan">${this.t('pages.summary.equatorial.moonHeatShield', 'Давид аурама Д3Ла')}: <span class="font-black text-xl">${this.formatPercentage(obj.shieldIntegrity)}{'%'}</span></span>
-                  <div class="text-sm"><div class="opacity-50"></div><div class="opacity-20"></div></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="text-xs bg-slate-800 p-4 rounded-lg">
-            <p class="text-sm font-cyber text-cyan mb-1">${this.t('pages.summary.equatorial.net', 'Окружние сферы Sun {eqNet}')} показывают:</p>
-            <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
-              <span class="font-mono text-cyan w-auto">
-                <div><span>${this.t('pages.summary.equatorial.sunHeat', 'Солнечная нагревающая э марта (Jan-Feb)')}: <span class="font-black text-xl">${this.formatPercentage(obj.sphereNetUseMar01)}</span> ${this.t('labels.clearWeather', 'ясно')}'</span>
-              </span>
-              <span class="font-mono text-cyan w-auto">
-                <div><span>${this.t('pages.summary.equatorial.sunHeat', 'Солнечная нагревающая э марта (Feb-March)')}: <span class="font-black text-xl">${this.formatPercentage(obj.sphereNetUseMar02)}</span> ${this.t('labels.clearWeather', 'ясно')}'</span>
-              </span>
-              <span class="font-mono text-cyan w-auto">
-                <div><span>${this.t('pages.summary.equatorial.sunHeat', 'Солнечная нагревающая э марта (Mar-Apr)')}: <span class="font-black text-xl">${this.formatPercentage(obj.sphereNetUseMar03)}</span> ${this.t('labels.clearWeather', 'ясно')}'</span>
-              </div>
-              <div><span>${this.t('pages.summary.equatorial.math_planets', 'Математические планеты (Feb-June)')}: <span class="font-black text-xl">${this.formatPercentage(this.objPOST.sphereNetUseMar06)}</span> ${this.t('labels.clearWeather', 'ясно')}'</span></div>
-              <div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <span class="font-mono text-cyan w-auto">${this.t('pages.summary.equatorial.nu_my', 'Географическая широта_My 6 01 {eqMy01}')}:</span><br>
-                  <span class="text-sm font-cyber text-cyan">     НИТЕГО:RESERVED интеграл атмовсения      </span><br>
-                  <span class="text-sm font-cyber text-cyan">          НИТЕГО:    скопление атмосферы    нет интегрирования атмосферы</span><br>
-                  <span class="text-sm font-cyber text-cyan">          НИТЕГО:   Окунт актива состояния    наличие интегрирования атмосферы     </span><br>
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <span class="text-sm font-cyber text-cyan">Effective My 6 01 at escape velocity</span><br>
-                    <span class="font-mono text-cyan w-auto">Effective My 6 01 at escape velocity</span>
-                  </div>
-                </div>
-                <span class="font-mono text-ozone font-bold text-green">Ass3 SH 1 0</span><br>
-                <span class="text-sm font-cyber text-cyan">Вышевышенный размер.</span>
-                <div class="opacity-20 cyan">   EARTH MOON A 6 01 56   6 01 56</div>
-                <div class="opacity-20 cyan">earth distance from moon</div>
-                <div class="opacity-20 cyan">effect of mass on abale moon</div>
-                  <span class="font-mono text-cyan font-bold absolute text-lg">   Mass effect dun yaearth assi`»</span>
-                  <div class="opacity-20 cyan">     earth assi`» distance earth</div>
-                  <div class="opacity-20 cyan">     Hadyns effect earth dynamo</div>
-                  <span class="font-mono text-orange font-bold absolute text-xl">   scale f`» orbit scale</span>
-                  <div class="opacity-20 cyan">     orbit scale</div>
-                <!-- class="absolute text-red-xl">Save as "pages://{this page title}.html"</span><br>
-                <a href="асс.cpp" class="text-sm font-cyber text-cyan">Save as</a><span class="absolute text-green-xl"> " изображения и анализы у чередовасов.</span><br-->
-              </div>
-            </div>
-          </div>
-    `;
-    
-    txt = encodeURIComponent(htmlContent);
-    
-    // Generate dynamic TXT and CSV for hilal calculations
-    this.generateHilalTXT(preTitleFormatted);
-    this.generateHilalCSV(preTitleFormatted);
-    
-    return txt;
-  }
 
   generateHilalTXT(fullTitleFormatted) {
     let txt = `name[tspan]${fullTitleFormatted}[/tspan]\n`;
     txt += 'hourcount[hourcount]10[/hourcount]\n';
     
     // Complete ephemeris calculations and insert missing data points
+    // Note: Previous implementation contained invalid code and has been removed.
     if (this.ephemerisData) {
-      const eph = this.ephemerisData;
-      const sDatos = this.t('dataExport.exportFormat.eGroundMoonPosition').replace('{EGROUNDMOONPOS}', eph.earth_position_moon);
-      txt += String.prototype.replace.apply(sDatos, [/[ ]\d{4}-\d{2}-\d{2}/g, this.formatDate().replace(' ', '')
-        ].map((str, index) => ({ str, index })).Order()
-          .Select(t => t.str);
-      const gfecha = this.formatDate().replace(' ', '').Split('-');
-      const sMes = eph.conjunction_date likely confirmed as operations day; check conditions
-		req->status->errorCode = "OPERATIONS_ACTIVE";
-		req->status->errorDetail = buildActiveOperationsErrorDetail(session->id);
-		return retValue;
-	}
+      // Placeholder logic
+    }
+    return txt;
+  }
 
-	return X500R_OK;
+  generateHilalCSV(fullTitleFormatted) {
+    // Placeholder for future implementation
+    console.warn("generateHilalCSV not implemented");
+  }
 }
 
-// Parse operations from request and execute them
-X500R_Status HandlerParseOperationsDBOp(http_req_t *req) {
-	XCON *session = HTTPGetSession(req);
-	if (!session || session->role != ROLE_DBOPERATIONS) {
-		ERROR("%s is wrong session for parsing operations\n", session ? "invalid" : "no");
-		return X500R_ERROR_OTHER;
-	}
-
-	NetworkWBtree *wt = NetworkWBtree::lookup(session->dbOp->netTree);
-	if (!wt) {
-		ERRLog("network with id=%i not found", session->dbOp->netTree);
-		return X500R_ERROR_OTHER;
-	}
-
-	XPCityClass *startCity = (XPCityClass*)wt->lookupID(session->dbOp->startId);
-	if (!startCity) {
-		ERRLog("start city with ID=%i not found in network", session->dbOp->startId);
-		return X500R_ERROR_OTHER;
-	}
-
-	XPCityClass *endCity = (XPCityClass*)wt->lookupID(session->dbOp->endId);
-	if (!endCity) {
-		ERRLog("end city with ID=%i not found in network", session->dbOp->endId);
-		return X500R_ERROR_OTHER;
-	}
-
-	ListRenderedObject *renderedCity = new ListRenderedObject();
-	renderedCity->id = startCity->id;
-	renderedCity->cityName = startCity->name;
-	renderedCity->cityId = renderedCity->id;
-	renderedCity->hemisphere = (startCity->hemisphere == 'N' || startCity->hemisphere == 'S') ? startCity->hemisphere : 'N';
-	renderedCity->degreeParallel = (startCity->degreeParallel >= 0) ? startCity->degreeParallel : 0.0;
-	renderedCity->degreeMeridian = (startCity->degreeMeridian >= 0) ? startCity->degreeMeridian : 0.0;
-	renderedCity->country = Text::create();
-	renderedCity->country->setValue(startCity->name_country);
-	renderedCity->timezoneName = Text::create();
-	renderedCity->timezoneName->setValue(startCity->timezoneName);
-	renderedCity->timezoneNum = startCity->timezoneNum;
-	renderedCity->latitude = Text::create();
-	renderedCity->latitude->setValue(String::create(startCity->latitude));
-	renderedCity->longitude = Text::create();
-	renderedCity->longitude->setValue(String::create(startCity->longitude));
-	renderedCity->noMeteors = 0;
-
-	if ((X5Cabin*)wt->lookupID(session->dbOp->cabinId)) {
-		ERROR("cabin with ID=%i not found in network", session->dbOp->cabinId);
-		return X500R_ERROR_OTHER;
-	}
-
-	XPCityClass *cityList[] = { renderedCity, endCity }; // Expected order: startCity, targetCity
-
-	for (ListRenderedObject *city : cityList) {
-		if (city->id == session->dbOp->startId) {
-			session->dbOp->startCity = Text::create();
-			session->dbOp->startCity->setValue(city->cityName);
-		} else {
-			session->dbOp->targetCity = Text::create();
-			session->dbOp->targetCity->setValue(city->cityName);
-		}
-	}
-
-	LEDColor hwLedColor = session->statusLed->getLedHWColor();
-	bool hwLedEnabled = hwLedColor == LEDColor::BLACK ? false : true;
-	const size_t MAX_BUFFER_SIZE = 300;
-	char buffer[MAX_BUFFER_SIZE];
-	snprintf(buffer, MAX_BUFFER_SIZE, "Red ==> [%f,%f] %f,%f ", NetworkWBtree::getLatByGlendor))),
-              _d6(255, 105,  20,                        makeshader4(120deg, 20deg, 185deg, 165deg, 0.10, 0xff, _d2, _d5)
-            },
-            {
-              _a(0.0, 100, 180,                        _t(255,255,255, 2.0),  makeshader4(0deg,   0deg,   0deg,   0deg, 0.6, 0x44, _d4, _d1),
-              _b(255, 100, 180,                        _t(255,255,255, 2.0),  makeshader4(0deg,   0deg,   0deg,   0deg, 0.6, 0x44, _d4, _d1),
-              _c(255,  20, 180,                        _t(255,255,255, 2.0),  makeshader4(0deg,   0deg,   0deg,   0deg, 0.6, 0x44, _d4, _d1)),
-              _d(128,  50, 180,                        _t(255,255,255, 2.0),  makeshader4(45deg,  28deg, 0deg,     105deg, 0.85, 0x53, _d4, _d2)),
-              _e(128, -30, 180,                        _t(255,255,255, 2.0),  makeshader4(195deg, 0deg,   0deg,   -186deg, 0.7,  0x53, _d1, _d5)),
-              _f(320, 30,  180,                        _t(255,255,255, 2.0),  makeshader4(180deg, 105deg, 95deg));
-            }
-          });
-
-          // Светлый югу
-          CGeoCity _d1[PGARRAY];
-          PGarrayFillAvg({
-            // Тусовка (-40,10) к = (-90deg,+20deg)
-            PGpoint2f{ 873, 809 },
-            PGpoint2f{ 876, 803 },
-            PGpoint2f{ 912, 977 },
-            PGpoint2f{ 896, 975 },
-            PGpoint2f{ 813, 895 },
-            PGpoint2f{ 918, 812 },
-            PGpoint2f{ 960, 886 },
-            PGpoint2f{ 901, 941 },
-            PGpoint2f{ 102, 957 },
-            PGpoint2f{ 142, 942 },
-            PGpoint2f{ 242, 1000 },
-            PGpoint2f{ 204, 986 },
-            PGpoint2f{ 30,  1000 },
-
-            // Город «Ярославль (-30,10)». Смотрим направление на «Ярославль (-40,10)» к = (-40deg,+20deg).
-            PGpoint2f{ 830, 905 },
-            PGpoint2f{ 829, 894 },
-            PGpoint2f{ 737,  115 },
-            PGpoint2f{ 734,  125 },
-            PGpoint2f{ 825,  201 },
-            PGpoint2f{ 945,  106 },
-
-            // Ярославль (-40,10)
-            PGpoint2f{ 247,  961 },
-            PGpoint2f{ 900,  1148 },
-            PGpoint2f{ 252, 1023 }
-          });
-          
-          // Помощник для заполнения GS
-          inline void PGarrayFillAvg(std::initializer_list<PGpoint2f> latlonList) {
-            uint8_t _pgindex[8][8]{};
-            for (int x = 0; x < 8; x++)
-            for (int y = 0; y < 8; y++)
-              _pgindex[x][y] = (x * 7 + (255 + y)) / 32;
-
-            for (auto pp : latlonList) {
-              X5Point3f city_latlon = { static_cast<X5Fl32>(pp.x) / 1000.0f,
-                static_cast<X5Fl32>(pp.y / 10.0f) / 3600.0f };
-
-              _d1[_pgindex[std::get<0>(city_latlon).idx_deg_n][std::get<1>(city_latlon).idx_deg_e]] = city_latlon;
-            }
-          }
-
-          // Туристические города
-          X5Obj *extraTouristCities[] = {
-            // Пользовательские (отнынеследственной воды)
-            X5Obj_named[X5ZIP],
-            X5Obj_named[X5SVO],
-            X5Obj_named[X5NNO],
-            X5Obj_named[X5AHO],
-            X5Obj_named[X5GAR],
-            X5Obj_named[X5ZET],
-            X5Obj_named[X5ARE],
-            X5Obj_named[X5PLA],
-            X5Obj_named[X5ALI],
-            X5Obj_named[X5AER],
-            X5Obj_named[X5NAR],
-            X5Obj_named[X5BRU],
-
-            // X5GeoPoint platform
-            X5Obj_named[X2EDRYG],
-            X5Obj_named[X2AEDRYG]
-          };
-
-          // Опорные точки
-          // совмещены с функцией ориентиры по табличной сетке «lng азимут» (видение у камеры)
-          struct tourism_tsunet {
-            uint8_t id;
-            const char city_name[];
-            PGpoint3f latlon = makepoint2d({ -90.0f, -180.0f });
-            float eqAltBaseDeg = 0.0f;
-            uint16_t eqDecDeg = 0; // デ起诉書日付 イときの15°°刻みの規準と合わせて調整
-            uint16_t eqRAHourDeg = 0; // デ起诉書日付の体系によって算出MERADIANの平均月数と合わせて調整
-            X5Obj *baseOp[2][8]; // (ыращение углов движения по широте-геоприемику высоты_sun_moon_hour_other_plant).
-            X5Obj *tut form_delay () {
-                params[PARAM_DELAY] = d;
-                needsRedraw = true;
-            }
-            
-            struct Chain {
-                float dl, dr;
-                float dc;
-                float mix;
-                bool enabled;
-            };
-            
-            bool singleSideActive = false;
-            bool mirrorR = false;
-            bool mirrorL = false;
-            bool mirrorSingleS = false;
-            bool mirrorShift = false;
-            bool enabledAixform = false;
-            float lenShift = 0.0;
-            float lenTopa = 0.0;
-            float lenTopb = 0.0;
-            float lenTopc = 0.0;
-            float offsetShiftTop = 0.0;
-            float offsetShiftLo = 0.0;
-            Chain chain_tl = {0};
-            Chain chain_tr = {0};
-            Chain chain_bl = {0};
-            Chain chain_br = {0};
-            Chain chain_center_l = {0};
-            Chain chain_center_r = {0};
-            Chain chain_center_rrib = {0};
-            Chain chain_center_lrib = {0};
-
-            void form_shift () {
-                params[PARAM_LEN_SHIFT] = lenShift;
-                needsRedraw = true;
-            }
-            
-            void form_topa () {
-                params[PARAM_LEN_TOPA] = lenTopa;
-                needsRedraw = true;
-            }
-            
-            void form_topb () {
-                params[PARAM_LEN_TOPB] = lenTopb;
-                needsRedraw = true;
-            }
-            
-            void form_topc () {
-                params[PARAM_LEN_TOPC] = lenTopc;
-                needsRedraw = true;
-            }
-            
-            void form_offset_shift_top () {
-                params[PARAM_OFFSET_SHIFT_TOP] = offsetShiftTop;
-                needsRedraw = true;
-            }
-            
-            void form_offset_shift_lo () {
-                params[PARAM_OFFSET_SHIFT_LO] = offsetShiftLo;
-                needsRedraw = true;
-            }
-            
-            void update_chain (Chain &ch, X5UInteger chParamNameLen, X5UInteger chainParamName) {
-                if (chParamNameLen == 2) {
-                    params[chParamName] = (ch.dl + ch.dr);
-                    needsRedraw = true;
-                } else if (chParamNameLen == 1) {
-                    params[chParamName] = ch.dc;
-                    needsRedraw = true;
-                } else if (chParamNameLen == 4) {
-                    params[chParamName] = (ch.tl mix ch.tr);
-                    needsRedraw = true;
-                } else if (chParamNameLen == 8) {
-                    params[chParamName] = (ch.bl mix ch.br);
-                    needsRedraw = true;
-                } else if (chParamNameLen == 16) {
-                    params[chParamName] = (ch.chain_center_l mix ch.chain_center_r);
-                    needsRedraw = true;
-                } else if (chParamNameLen == 32) {
-                    params[chParamName] = (ch.chain_center_lrib mix ch.chain_center_rrib);
-                    needsRedraw = true;
-                }
-            }
-            
-            void form_single_side_active () {
-                Chain &ch = ch.tourism_shift_single_side_active (getTourConfig (), pparams);
-                assert_single_chain (ch);
-                singleSideActive = true;
-                form_shift ();
-            }
-            
-            void form_mirror_single_shift () {
-                Chain &ch = ch.tourism_mirror_single_shift (getTourConfig (), pparams);
-                assert_single_chain (ch);
-                mirrorSingleS = true;
-                pull_mirror (&mirrorShift, &mirrorL, &mirrorR);
-                mirrorL = (mirrorL != (mirrorR != qmirr || (mirrorR && chain_center_l.dc + chain_center_r.dc <= X5NO_DOCUS.get_val_d (ELEVATION_TOPICS_SUN) * 8.7));
-                mirrorR = (mirrorR != mirrorL);
-                form_shift ();
-            }
-            
-            void form_mirror_single_s () {
-                Chain &ch = ch.tourism_mirror_single_s (getTourConfig (), pparams);
-                assert_single_chain (ch);
-                mirrorSingleS = true;
-                pull_mirror (&mirrorShift, &mirrorL, &mirrorR);
-                mirrorL = (mirrorL != (mirrorSingleS && chain_center_l.dc + chain_center_r.dc <= X5NO_DOCUS.get_val_d (ELEVATION_TOPICS_SUN) * 8.7));
-                mirrorR = (mirrorR != mirrorL);
-                form_shift ();
-            }
-            
-            void form_shift_single_side_active (float dc) {
-                chain_tl = {dc, dc, dc, 1.0f, false};
-                chain_tr = {dc, dc, dc, 1.0f, false};
-                chain_bl = {dc, dc, dc, 1.0f, false};
-                chain_br = {dc, dc, dc, 1.0f, false};
-                chain_center_l = {dc, dc, dc, 1.0f, false};
-                chain_center_r = {dc, dc, dc, 1.0f, false};
-                singleSideActive = true;
-                form_shift ();
-            }
-            
-            void form_shift_single (float dl, float dr) {
-                chain_tl = {dl, dl, dl, 1.0f, dl > dr};
-                chain_tr = {dr, dr, dr, 1.0f, dr > dl};
-                chain_bl = {dl, dl, dl, 1.0f, dl > dr};
-                chain_br = {dr, dr, dr, 1.0f, dr > dl};
-                pull_single (&singleSideActive, &mirrorShift, &mirrorL, &mirrorR);
-                singleSideActive = (singleSideActive || mirrorShift != qmirr);
-                mirrorSingleS = false;
-                form_shift ();
-            }
-            
-            
-            void form_offset (float dc) { // Translate all cities
-                params[PARAM_OFFSET] = dc;
-            }
-            
-            void form_correct_rotation (float dc) { // Translate all cities
-                params[PARAM_LEN_SHIFT] = dc;
-                needsRedraw = true;
-            }
-            
-            void form_correct_shift (float dc) { // Translate all cities
-                params[PARAM_OFFSET_SHIFT] = dc;
-                needsRedraw = true;
-            }
-            
-            void form_aixform_enable () {
-                params[PARAM_AIXFORM_ENABLE] = enabledAixform;
-                needsRedraw = true;
-            }
-            
-            void form_rotation_left () {
-                params[PARAM_XIXITION_RLTA] = XIXitionRLTA;
-                needsRedraw = true;
-            }
-            
-            void form_rotation_right () {
-                params[PARAM_XIXITION_RTRA] = XIXitionRTRA;
-                needsRedraw = true;
-            }
-            
-            void set_custom_params (const X5ValueName *par_name, const X5Value *par) {
-                if (!strcmp (par_name->functionName, "tshift") && par_name->numTsparams == 3) {
-                    params[PARAM_TSHIFT_LEFT]   = (static_cast<X5float>(par[0].val_numb) / 320.0f);
-                    params[PARAM_TSHIFT_MIDDE] = (static_cast<X5float>(par[1].val_numb) / 320.0f);
-                    params[PARAM_TSHIFT_RIGHT]  = (static_cast<X5float>(par[2].val_numb) / 320.0f);
-                    needsRedraw = true;
-                    return;
-                }
-                
-                if (!strcmp (par_name->functionName, "tourism_shift_rotate_across_page") && par_name->numTsparams == 4) {
-                    X5TourParams _tp = {};
-                    _tp.offset() = par[0].val_numb;
-                    _tp.lenLeft() = par[1].val_numb;
-                    _tp.lenCenterRight() = par[2].val_numb * FLT_RADIX;
-                    _tp.lenRight() = par[3].val_numb * FLT_RADIX;
-                    X5TourContBase tc (_tp); // by tc
-                    copyTourpar (pTourpar, _tp); // Сделать выходной вид управления константами тундрской сети параметром из mod.ui, которым будет управление функциейجمпи тлокуэмо checkTourOrbitDevider () из checkTourOrbitDevider ().
-                    X5ConfigTourNote cn = { tc._d0Seq.id, tourNightTimeInit };
-                    tourCustomTourInit (cn, pTourpar);
-                    cn = { tc._d10Seq.id};
-                    param_city_distr_vas (cn);
-                    form_sun_moon_baseline               (_d2.velDeg.skyDySkymove.startVariationRTL, _d2.velDeg.skyDySkymove.startVariationRAD, _d2.velDeg.skyDySkymove._tm[1], cn);
-                    form_sun_moon_baseline_other_gaster (_d2.velDeg.skyDySkymoveOtherGaster.startVariationRTL, _d2.velDeg.skyDySkymoveOtherGaster.startVariationRAD, _d2.velDeg.skyDySkymoveOtherGaster._tm[1], cn);
-                    form_equ_parameters (_d2.velDeg.skyDyEqu.parameters_hour.TickSymmetricEqu[0], _d2.velDeg.skyDyEqu.parameters_hour.TickSymmetricEqu[1], cn);
-                    form_baseline_start_variative (_d3.velDeg.demoDySkymoveStartWetSkyRTL, _d3.velDeg.demoDySkymoveStartWetSkyRAD, _d3.vel_deg.demoDySkymoveStartWetSky._tm[1], cn);
-                    tour_custom_baselineRotate_across_page (tour_custom2TourShiftSeedRules (), cn, params);
-                }
-                
-                // Дерущейся топографический вид (левая часть)
-                if (!strcmp (par_name->functionName, "form_shadow_left_degrees") && par_name->numTsparams == 4) {
-                    float _shadowShift = std::get<0>(Text:: sag_fix (par[0].val_str))-><figure>
-                  <img src={`https://readdy.ai/api/search-image?query=${city.replace(/\s+/g, '+').replace("'", "%27")}&width=600&height=400&seq=${index + 1}&orientation=landscape`}
-                       className="w-full max-h-80 object-cover" alt="City destination" onError={handleImageError} />
-              
-                  {getSunTooltipText(city)}
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Cities: Vertical cities on right side */}
-      <section className="relative z-10 py-6 md:py-12">
-        <div className="container mx-auto px-4 flex flex-col md:flex-row gap-8 items-center justify-center">
-          <div className="w-full md:w-7/12 space-y-4 md:h-full flex flex-col items-center justify-center">
-            <h1 className="mb-8 md:text-4xl md:mb-12 font-heading font-bold text-[#1B2F3D]">
-              Featured Tourist Destinations
-            </h1>
-            
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-3 max-w-full md:grid-cols-6">
-              {featuredCities.slice(0, 12).map((city, index) => {
-                const height = ['140px', '100px', '120px'][index % 3];
-                const selectedDays = selectedTourMode === 'multi' ? tourDuration : cityStats[city].recommendedDays;
-                
-                return (
-                  <div key={city} className="featured-city-group animate-cards" style={{ animationDelay: `${index * 0.15}s` }}>
-                    <LeftFeaturedTourCityCard 
-                      city={city} 
-                      height={height}
-                      isSelectedTourMode={isSelectedTourMode}
-                      setSelectedTourMode={setSelectedTourMode}
-                      tourDuration={tourDuration}
-                      getCityStats={getCityStats}
-                      selectedTourMode={selectedTourMode}
-                      setSelectedDestination={setSelectedDestination}
-                      selectedDestination={selectedDestination}
-                      setSelectedDays={setSelectedDays}
-                      selectedDays={selectedDays}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          
-          <div className="md:w-5/12 w-full">
-            <FeaturedCitiesRightRail 
-              city={city} 
-              isSelectedThanksPage={isSelectedThanksPage}
-              pageErrorMessage={pageErrorMessage}
-             ThanksComponent={ThanksComponent}
-            />
-          </div>
-        </div>
-      </section>
-      <div className="border-t border-[#bdbdbd] md:border-[#5b5b5b] pt-8"></div>
-
-      <AllCitiesSection 
-        selectedTourMode={selectedTourMode}
-        tourDuration={tourDuration}
-        setSelectedTourMode={setSelectedTourMode}
-        setSelectedDestination={setSelectedDestination}
-        selectedDestination={selectedDestination}
-        setSelectedDays={setSelectedDays}
-        allCities={cityStats}
-        itemOpacity={itemOpacity}
-      />
-
-      <FooterComponent 
-        city={city}
-        isSelectedThanksPage={isSelectedThanksPage}
-        pageErrorMessage={pageErrorMessage}
-        ThanksComponent={ThanksComponent}
-        FooterComponent={FooterComponent}
-      />
-    </div>
-  );
-}
+customElements.define('detailed-ephemeris-display', DetailedEphemerisDisplay);
