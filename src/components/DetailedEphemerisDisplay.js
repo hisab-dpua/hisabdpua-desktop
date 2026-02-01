@@ -251,25 +251,65 @@ export class DetailedEphemerisDisplay extends HTMLElement {
     // Get conjunction info from parent result if available
     const conjInfo = this.conjunctionInfo;
     
-    // Format JD to date/time string helper
-    const formatJD = (jd) => {
+    // Get location timezone for local time conversion
+    const locationTimezone = this.locationData?.timezone ?? 0;
+    
+    // Helper to format date as "17 Februari 2026"
+    const formatDateIndonesian = (date) => {
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const day = date.getDate();
+      const month = months[date.getMonth()];
+      const year = date.getFullYear();
+      return `${day} ${month} ${year}`;
+    };
+    
+    // Helper to format time as "19:01:02"
+    const formatTime = (date) => {
+      const h = date.getHours().toString().padStart(2, '0');
+      const m = date.getMinutes().toString().padStart(2, '0');
+      const s = date.getSeconds().toString().padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    };
+    
+    // Format JD to Local Time string (using location timezone) - format: "17 Februari 2026 19:01:02"
+    const formatJDLocal = (jd) => {
+      if (!jd || !isFinite(jd)) return 'N/A';
+      // JD is in UTC, add timezone to get local time
+      const jdLocal = jd + (locationTimezone / 24.0);
+      const jd0 = 2451545.0;
+      const daysSinceJ2000 = jdLocal - jd0;
+      const date = new Date(2000, 0, 1, 12, 0, 0);
+      date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+      return `${formatDateIndonesian(date)} ${formatTime(date)}`;
+    };
+    
+    // Format JD to GMT/UTC string - format: "17 Februari 2026 12:01:02"
+    const formatJDGmt = (jd) => {
       if (!jd || !isFinite(jd)) return 'N/A';
       const jd0 = 2451545.0;
       const daysSinceJ2000 = jd - jd0;
       const date = new Date(2000, 0, 1, 12, 0, 0);
       date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
-      return date.toLocaleString('id-ID', { 
-        day: '2-digit', 
-        month: 'short', 
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit'
-      });
+      return `${formatDateIndonesian(date)} ${formatTime(date)}`;
+    };
+    
+    // Format timezone offset - format: "UTC+07:00"
+    const formatTimezone = (tz) => {
+      if (tz === undefined || tz === null) return '';
+      const sign = tz >= 0 ? '+' : '-';
+      const absTz = Math.abs(tz);
+      const hours = Math.floor(absTz);
+      const minutes = Math.abs((absTz - hours) * 60);
+      if (minutes > 0) {
+        return `UTC${sign}${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+      }
+      return `UTC${sign}${hours.toString().padStart(2, '0')}`;
     };
     
     // Format time difference
     const formatDiff = (hours) => {
+      if (hours === undefined || hours === null) return 'N/A';
       const sign = hours >= 0 ? '+' : '-';
       const absHours = Math.abs(hours);
       const h = Math.floor(absHours);
@@ -278,6 +318,54 @@ export class DetailedEphemerisDisplay extends HTMLElement {
       return `${sign}${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
     };
     
+    const tzStr = formatTimezone(locationTimezone);
+    
+    if (conjInfo) {
+      // New layout: Separate rows for Geocentric and Topocentric, each with Local Time and GMT
+      return `
+        <div class="card bg-base-100 border border-base-300">
+          <div class="card-body p-0">
+            <div class="bg-base-300/50 px-4 py-2 font-bold flex items-center gap-2 rounded-t-xl border-b border-base-300 shadow-sm">
+              <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>${this.t('ephemeris.timeInfo', 'Time Information')}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="table table-zebra table-sm w-full">
+                <thead>
+                  <tr>
+                    <th>${this.t('ephemeris.parameter', 'Parameter')}</th>
+                    <th class="text-right">${this.t('ephemeris.localTime', 'Local Time')}</th>
+                    <th class="text-right">${this.t('ephemeris.gmt', 'GMT/UTC')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="bg-primary/5">
+                    <td class="font-bold">${this.t('results.conjunctionGeo', "Conjunction (Ijtima') Geocentric")}</td>
+                    <td class="text-right font-mono">${formatJDLocal(conjInfo.geocentric.jd_utc)} ${tzStr}</td>
+                    <td class="text-right font-mono text-secondary">${formatJDGmt(conjInfo.geocentric.jd_utc)} GMT</td>
+                  </tr>
+                  <tr class="bg-primary/5">
+                    <td class="font-bold">${this.t('results.conjunctionTopo', "Conjunction (Ijtima') Topocentric")}</td>
+                    <td class="text-right font-mono">${formatJDLocal(conjInfo.topocentric.jd_utc)} ${tzStr}</td>
+                    <td class="text-right font-mono text-secondary">${formatJDGmt(conjInfo.topocentric.jd_utc)} GMT</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium">${this.t('results.timeDifference', 'Time Difference (Topo - Geo)')}</td>
+                    <td class="text-right font-mono text-accent font-bold" colspan="2">${formatDiff(conjInfo.time_difference_hours)}</td>
+                  </tr>
+                  <tr><td>${this.t('results.sunsetTime', 'Sunset Time')}</td><td class="text-right font-mono text-primary font-bold" colspan="2">${eph?.sunset_time ?? 'N/A'}</td></tr>
+                  <tr><td>${this.t('results.moonsetTime', 'Moonset Time')}</td><td class="text-right font-mono" colspan="2">${eph?.moonset_time ?? 'N/A'}</td></tr>
+                  <tr><td>${this.t('results.lagTime', 'Lag Time')}</td><td class="text-right font-mono font-bold text-secondary" colspan="2">${eph?.lag_time ?? 'N/A'}</td></tr>
+                  <tr><td>${this.t('results.deltaT', 'Delta T')}</td><td class="text-right font-mono" colspan="2">${eph?.delta_t?.toFixed(2) ?? 'N/A'}${s}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Fallback layout when no conjunction info available
     return `
       <div class="card bg-base-100 border border-base-300">
         <div class="card-body p-0">
@@ -290,28 +378,15 @@ export class DetailedEphemerisDisplay extends HTMLElement {
               <thead>
                 <tr>
                   <th>${this.t('ephemeris.parameter', 'Parameter')}</th>
-                  ${conjInfo ? `
-                  <th class="text-right">${this.t('ephemeris.geocentric', 'Geocentric')}</th>
-                  <th class="text-right">${this.t('ephemeris.topocentric', 'Topocentric')}</th>
-                  <th class="text-right">${this.t('ephemeris.difference', 'Difference')}</th>
-                  ` : `<th class="text-right">${this.t('ephemeris.value', 'Value')}</th>`}
+                  <th class="text-right">${this.t('ephemeris.value', 'Value')}</th>
                 </tr>
               </thead>
               <tbody>
-                ${conjInfo ? `
-                <tr class="bg-primary/5">
-                  <td class="font-bold">${this.t('results.conjunction', 'Conjunction (Ijtima\'')}</td>
-                  <td class="text-right font-mono">${formatJD(conjInfo.geocentric.jd_utc)}</td>
-                  <td class="text-right font-mono">${formatJD(conjInfo.topocentric.jd_utc)}</td>
-                  <td class="text-right font-mono text-accent">${formatDiff(conjInfo.time_difference_hours)}</td>
-                </tr>
-                ` : `
-                <tr><td>${this.t('results.conjunction', 'Conjunction (Ijtima\'')}</td><td class="text-right font-mono">${eph?.conjunction_date ?? 'N/A'}</td></tr>
-                `}
-                <tr><td>${this.t('results.sunsetTime', 'Sunset Time')}</td><td class="text-right font-mono text-primary font-bold" ${conjInfo ? 'colspan="3"' : ''}>${eph?.sunset_time ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.moonsetTime', 'Moonset Time')}</td><td class="text-right font-mono" ${conjInfo ? 'colspan="3"' : ''}>${eph?.moonset_time ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.lagTime', 'Lag Time')}</td><td class="text-right font-mono font-bold text-secondary" ${conjInfo ? 'colspan="3"' : ''}>${eph?.lag_time ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.deltaT', 'Delta T')}</td><td class="text-right font-mono" ${conjInfo ? 'colspan="3"' : ''}>${eph?.delta_t?.toFixed(2) ?? 'N/A'}${s}</td></tr>
+                <tr><td>${this.t('results.conjunction', "Conjunction (Ijtima')")}</td><td class="text-right font-mono">${eph?.conjunction_date ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.sunsetTime', 'Sunset Time')}</td><td class="text-right font-mono text-primary font-bold">${eph?.sunset_time ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.moonsetTime', 'Moonset Time')}</td><td class="text-right font-mono">${eph?.moonset_time ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.lagTime', 'Lag Time')}</td><td class="text-right font-mono font-bold text-secondary">${eph?.lag_time ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.deltaT', 'Delta T')}</td><td class="text-right font-mono">${eph?.delta_t?.toFixed(2) ?? 'N/A'}${s}</td></tr>
               </tbody>
             </table>
           </div>
@@ -621,7 +696,93 @@ export class DetailedEphemerisDisplay extends HTMLElement {
       const { save } = await import('@tauri-apps/plugin-dialog');
 
       const eph = this.ephemerisData;
+      const conjInfo = this.conjunctionInfo;
       const locationName = (this.locationData && this.locationData.name) ? this.locationData.name.toUpperCase() : this.t('labels.location', 'MARKAZ PERHITUNGAN');
+      const locationTimezone = this.locationData?.timezone ?? 0;
+      
+      // Helper to format date as "17 Februari 2026"
+      const formatDateIndonesian = (date) => {
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const day = date.getDate();
+        const month = months[date.getMonth()];
+        const year = date.getFullYear();
+        return `${day} ${month} ${year}`;
+      };
+      
+      // Helper to format time as "19:01:02"
+      const formatTime = (date) => {
+        const h = date.getHours().toString().padStart(2, '0');
+        const m = date.getMinutes().toString().padStart(2, '0');
+        const s = date.getSeconds().toString().padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      };
+      
+      // Format JD to Local Time string
+      const formatJDLocal = (jd) => {
+        if (!jd || !isFinite(jd)) return 'N/A';
+        const jdLocal = jd + (locationTimezone / 24.0);
+        const jd0 = 2451545.0;
+        const daysSinceJ2000 = jdLocal - jd0;
+        const date = new Date(2000, 0, 1, 12, 0, 0);
+        date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+        return `${formatDateIndonesian(date)} ${formatTime(date)}`;
+      };
+      
+      // Format JD to GMT/UTC string
+      const formatJDGmt = (jd) => {
+        if (!jd || !isFinite(jd)) return 'N/A';
+        const jd0 = 2451545.0;
+        const daysSinceJ2000 = jd - jd0;
+        const date = new Date(2000, 0, 1, 12, 0, 0);
+        date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+        return `${formatDateIndonesian(date)} ${formatTime(date)}`;
+      };
+      
+      // Format timezone offset
+      const formatTimezone = (tz) => {
+        if (tz === undefined || tz === null) return '';
+        const sign = tz >= 0 ? '+' : '-';
+        const absTz = Math.abs(tz);
+        const hours = Math.floor(absTz);
+        const minutes = Math.abs((absTz - hours) * 60);
+        if (minutes > 0) {
+          return `UTC${sign}${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        }
+        return `UTC${sign}${hours.toString().padStart(2, '0')}`;
+      };
+      
+      // Format time difference
+      const formatDiff = (hours) => {
+        if (hours === undefined || hours === null) return 'N/A';
+        const sign = hours >= 0 ? '+' : '-';
+        const absHours = Math.abs(hours);
+        const h = Math.floor(absHours);
+        const m = Math.floor((absHours - h) * 60);
+        const s = Math.floor(((absHours - h) * 60 - m) * 60);
+        return `${sign}${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+      };
+      
+      const tzStr = formatTimezone(locationTimezone);
+      
+      // Build conjunction info lines if available
+      let conjunctionLines = [];
+      if (conjInfo && conjInfo.geocentric && conjInfo.topocentric) {
+        conjunctionLines = [
+          '',
+          '================================================================================',
+          this.t('results.conjunctionInfo', 'CONJUNCTION (IJTIMA) INFORMATION'),
+          '================================================================================',
+          `${this.t('results.conjunctionGeo', "Conjunction (Ijtima') Geocentric")} - Local Time:\t${formatJDLocal(conjInfo.geocentric.jd_utc)} ${tzStr}`,
+          `${this.t('results.conjunctionGeo', "Conjunction (Ijtima') Geocentric")} - GMT:\t\t${formatJDGmt(conjInfo.geocentric.jd_utc)} GMT`,
+          `${this.t('results.conjunctionTopo', "Conjunction (Ijtima') Topocentric")} - Local Time:\t${formatJDLocal(conjInfo.topocentric.jd_utc)} ${tzStr}`,
+          `${this.t('results.conjunctionTopo', "Conjunction (Ijtima') Topocentric")} - GMT:\t\t${formatJDGmt(conjInfo.topocentric.jd_utc)} GMT`,
+          `${this.t('results.timeDifference', 'Time Difference (Topo - Geo)')}:\t\t${formatDiff(conjInfo.time_difference_hours)}`,
+          '================================================================================',
+          ''
+        ];
+      }
+      
       const lines = [
         locationName,
         `"${this.t('results.title', 'HILAL DATA')} :  ${this.formatDate()}   - ${locationName}"`,
@@ -634,6 +795,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
         `\t\t\t    ${this.t('results.lagTime', 'Lag Time')}\tLag Time\t${eph.lag_time}`,
         `\t\t\t    ${this.t('results.sunDistance', 'Sun Distance')}\tSun's Distance from the Earth\t${(eph.sun_distance_km || 0).toFixed(3)} ${this.t('labels.km', 'km')}`,
         `\t\t\t    ${this.t('results.moonDistance', 'Moon Distance')}\tMoon's Distance from the Earth\t${(eph.moon_distance_km || 0).toFixed(3)} ${this.t('labels.km', 'km')}`,
+        ...conjunctionLines,
         '',
         `\t\t${this.t('labels.ephemeris', 'Ephemeris')}\t\t\t${this.t('ephemeris.geocentric', 'Geocentric')}\t${this.t('ephemeris.topocentric', 'Topocentric')}\t${this.t('ephemeris.difference', 'Difference')}`,
         `${this.t('ephemeris.eclipticCoordinates', 'Ecliptic Coordinates')}\tAirless\t1\t    ${this.t('ephemeris.conjunctionTime', 'Conjunction Time')}\tConjunction\t${eph.conjunction_date}\t${eph.conjunction_date}\t-01:34:36`,
@@ -687,13 +849,17 @@ export class DetailedEphemerisDisplay extends HTMLElement {
 
       const txt = lines.join('\n');
       
+      // Get observation date for filename
+      const obsDate = this.observationDate;
+      const dateStr = obsDate ? `${obsDate.year}-${String(obsDate.month).padStart(2, '0')}-${String(obsDate.day).padStart(2, '0')}` : new Date().toISOString().split('T')[0];
+      
       // Use Tauri dialog to save file
       const filePath = await save({
         filters: [{
           name: 'Text Files',
           extensions: ['txt']
         }],
-        defaultPath: `ephemeris-data-${new Date().toISOString().split('T')[0]}.txt`
+        defaultPath: `ephemeris-data-${dateStr}.txt`
       });
 
       if (filePath) {
@@ -728,6 +894,87 @@ export class DetailedEphemerisDisplay extends HTMLElement {
       }
 
       const eph = this.ephemerisData;
+      const conjInfo = this.conjunctionInfo;
+      const locationTimezone = this.locationData?.timezone ?? 0;
+      
+      // Helper to format date as "17 Februari 2026"
+      const formatDateIndonesian = (date) => {
+        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 
+                        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        const day = date.getDate();
+        const month = months[date.getMonth()];
+        const year = date.getFullYear();
+        return `${day} ${month} ${year}`;
+      };
+      
+      // Helper to format time as "19:01:02"
+      const formatTime = (date) => {
+        const h = date.getHours().toString().padStart(2, '0');
+        const m = date.getMinutes().toString().padStart(2, '0');
+        const s = date.getSeconds().toString().padStart(2, '0');
+        return `${h}:${m}:${s}`;
+      };
+      
+      // Format JD to Local Time string
+      const formatJDLocal = (jd) => {
+        if (!jd || !isFinite(jd)) return 'N/A';
+        const jdLocal = jd + (locationTimezone / 24.0);
+        const jd0 = 2451545.0;
+        const daysSinceJ2000 = jdLocal - jd0;
+        const date = new Date(2000, 0, 1, 12, 0, 0);
+        date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+        return `${formatDateIndonesian(date)} ${formatTime(date)}`;
+      };
+      
+      // Format JD to GMT/UTC string
+      const formatJDGmt = (jd) => {
+        if (!jd || !isFinite(jd)) return 'N/A';
+        const jd0 = 2451545.0;
+        const daysSinceJ2000 = jd - jd0;
+        const date = new Date(2000, 0, 1, 12, 0, 0);
+        date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+        return `${formatDateIndonesian(date)} ${formatTime(date)}`;
+      };
+      
+      // Format timezone offset
+      const formatTimezone = (tz) => {
+        if (tz === undefined || tz === null) return '';
+        const sign = tz >= 0 ? '+' : '-';
+        const absTz = Math.abs(tz);
+        const hours = Math.floor(absTz);
+        const minutes = Math.abs((absTz - hours) * 60);
+        if (minutes > 0) {
+          return `UTC${sign}${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+        }
+        return `UTC${sign}${hours.toString().padStart(2, '0')}`;
+      };
+      
+      // Format time difference
+      const formatDiff = (hours) => {
+        if (hours === undefined || hours === null) return 'N/A';
+        const sign = hours >= 0 ? '+' : '-';
+        const absHours = Math.abs(hours);
+        const h = Math.floor(absHours);
+        const m = Math.floor((absHours - h) * 60);
+        const s = Math.floor(((absHours - h) * 60 - m) * 60);
+        return `${sign}${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+      };
+      
+      const tzStr = formatTimezone(locationTimezone);
+      
+      // Build conjunction info rows if available
+      let conjunctionRows = [];
+      if (conjInfo && conjInfo.geocentric && conjInfo.topocentric) {
+        conjunctionRows = [
+          [''],
+          [this.t('results.conjunctionInfo', 'CONJUNCTION (IJTIMA) INFORMATION').toUpperCase()],
+          [this.t('labels.parameter', 'Parameter'), this.t('labels.localTime', 'Local Time'), this.t('labels.gmt', 'GMT/UTC')],
+          [this.t('results.conjunctionGeo', "Conjunction (Ijtima') Geocentric"), `${formatJDLocal(conjInfo.geocentric.jd_utc)} ${tzStr}`, `${formatJDGmt(conjInfo.geocentric.jd_utc)} GMT`],
+          [this.t('results.conjunctionTopo', "Conjunction (Ijtima') Topocentric"), `${formatJDLocal(conjInfo.topocentric.jd_utc)} ${tzStr}`, `${formatJDGmt(conjInfo.topocentric.jd_utc)} GMT`],
+          [this.t('results.timeDifference', 'Time Difference (Topo - Geo)'), formatDiff(conjInfo.time_difference_hours), ''],
+        ];
+      }
+      
       const rows = [
         [`${this.t('app.title', 'HISAB HILAL')} - ${this.t('ephemeris.title', 'Detailed Ephemeris Data')}`],
         [this.t('labels.location', 'Location'), this.formatLocation()],
@@ -741,6 +988,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
         [this.t('results.moonsetTime', 'Moonset Time'), eph.moonset_time],
         [this.t('results.lagTime', 'Lag Time'), eph.lag_time],
         [this.t('results.deltaT', 'Delta T'), `${eph.delta_t.toFixed(2)}${this.t('labels.secondsShort', 's')}`],
+        ...conjunctionRows,
         [''],
         [this.t('ephemeris.distances', 'DISTANCES & SEMIDIAMETERS').toUpperCase()],
         [this.t('labels.parameter', 'Parameter'), this.t('labels.geocentric', 'Geocentric'), this.t('labels.topocentric', 'Topocentric')],
@@ -799,13 +1047,17 @@ export class DetailedEphemerisDisplay extends HTMLElement {
 
       const csv = rows.map(row => row.map(cell => `"${cell || ''}"`).join(',')).join('\n');
       
+      // Get observation date for filename
+      const obsDateCsv = this.observationDate;
+      const dateStrCsv = obsDateCsv ? `${obsDateCsv.year}-${String(obsDateCsv.month).padStart(2, '0')}-${String(obsDateCsv.day).padStart(2, '0')}` : new Date().toISOString().split('T')[0];
+      
       // Use Tauri dialog to save file
       const filePath = await save({
         filters: [{
           name: 'CSV',
           extensions: ['csv']
         }],
-        defaultPath: `ephemeris-data-${new Date().toISOString().split('T')[0]}.csv`
+        defaultPath: `ephemeris-data-${dateStrCsv}.csv`
       });
 
       if (filePath) {
