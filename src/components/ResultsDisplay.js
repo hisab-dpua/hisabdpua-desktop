@@ -177,10 +177,11 @@ export class ResultsDisplay extends HTMLElement {
             <div class="glass-panel p-4 rounded-xl">
               <h4 class="text-sm font-bold uppercase opacity-70 mb-3">📋 ${this.t('tabLabels.ephemeris', 'Detailed Ephemeris')}</h4>
               <div class="space-y-2 text-sm overflow-y-auto max-h-[300px] pr-2 custom-scrollbar">
+                  <!-- Conjunction Info (Geocentric & Topocentric) -->
+                  ${this.renderConjunctionInfo(result)}
+                  
                   <div class="result-item">
-                    <span class="label">${this.t('results.conjunction', 'Conjunction (Ijtimak)')}:</span>
-                    <span class="value font-mono text-right">${result.conjunction_date || 'N/A'}</span>
-                  </div>
+                    <span class="label">${this.t('results.moonAge', 'Moon Age')}:</span>
                   <div class="result-item">
                     <span class="label">${this.t('results.moonAge', 'Moon Age')}:</span>
                     <span class="value font-mono text-right">${result.moon_age_hours ? result.moon_age_hours.toFixed(2) + ' h' : 'N/A'}</span>
@@ -360,6 +361,76 @@ export class ResultsDisplay extends HTMLElement {
       return value.toFixed ? value.toFixed(2) : value;
     }
     return value;
+  }
+
+  /**
+   * Render Conjunction Info (Geocentric & Topocentric)
+   * Displays both types of conjunction like VB6 Al Falak format
+   */
+  renderConjunctionInfo(result) {
+    const conjInfo = result.conjunction_info;
+    
+    if (!conjInfo) {
+      // Fallback to old format if conjunction_info is not available
+      return `
+        <div class="result-item">
+          <span class="label">${this.t('results.conjunction', 'Conjunction (Ijtimak)')}:</span>
+          <span class="value font-mono text-right">${result.conjunction_date || 'N/A'}</span>
+        </div>
+      `;
+    }
+
+    const geo = conjInfo.geocentric;
+    const topo = conjInfo.topocentric;
+    const diffHours = conjInfo.time_difference_hours;
+    
+    // Format the time difference
+    const diffSign = diffHours >= 0 ? '+' : '-';
+    const diffAbs = Math.abs(diffHours);
+    const diffH = Math.floor(diffAbs);
+    const diffM = Math.floor((diffAbs - diffH) * 60);
+    const diffS = Math.floor(((diffAbs - diffH) * 60 - diffM) * 60);
+    const diffStr = `${diffSign}${diffH}h ${diffM.toString().padStart(2, '0')}m ${diffS.toString().padStart(2, '0')}s`;
+
+    // Format JD to date/time string helper
+    const formatJD = (jd) => {
+      if (!jd || !isFinite(jd)) return 'N/A';
+      // Simple JD to date conversion for display
+      const jd0 = 2451545.0; // J2000
+      const daysSinceJ2000 = jd - jd0;
+      const date = new Date(2000, 0, 1, 12, 0, 0);
+      date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+      return date.toLocaleString('id-ID', { 
+        day: '2-digit', 
+        month: 'short', 
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    };
+
+    return `
+      <div class="result-item conjunction-info" style="flex-direction: column; align-items: flex-start;">
+        <div class="conjunction-header" style="font-weight: bold; margin-bottom: 4px; color: var(--primary);">
+          🌙 ${this.t('results.conjunction', 'Conjunction (Ijtimak)')}
+        </div>
+        <div class="conjunction-table" style="width: 100%; font-size: 0.9em;">
+          <div class="conj-row" style="display: flex; justify-content: space-between; padding: 2px 0;">
+            <span class="conj-type" style="color: var(--text-secondary);">Geocentric:</span>
+            <span class="conj-value font-mono">${formatJD(geo.jd_utc)}</span>
+          </div>
+          <div class="conj-row" style="display: flex; justify-content: space-between; padding: 2px 0;">
+            <span class="conj-type" style="color: var(--text-secondary);">Topocentric:</span>
+            <span class="conj-value font-mono">${formatJD(topo.jd_utc)}</span>
+          </div>
+          <div class="conj-row diff" style="display: flex; justify-content: space-between; padding: 2px 0; border-top: 1px dashed var(--border); margin-top: 4px; padding-top: 4px;">
+            <span class="conj-type" style="color: var(--text-secondary);">Difference:</span>
+            <span class="conj-value font-mono" style="color: var(--accent);">${diffStr}</span>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   /**

@@ -177,6 +177,8 @@ pub struct HilalCalculationResult {
     pub criteria_results: HashMap<String, HilalCriteriaResult>,
     pub ephemeris: DetailedEphemeris,
     pub timestamp: String,
+    // Conjunction info with both Geocentric and Topocentric data
+    pub conjunction_info: crate::astronomy::conjunction::ConjunctionInfo,
 }
 
 /// Calculate hilal visibility untuk semua kriteria (dengan input Gregorian)
@@ -255,6 +257,14 @@ fn calculate_hilal_visibility_internal(
     // Ini lebih akurat daripada find_conjunction_for_month untuk hilal di akhir bulan
     let conjunction = crate::astronomy::conjunction::find_conjunction(&observation_date);
 
+    // Cari konjungsi toposentrik
+    let conjunction_topo =
+        crate::astronomy::conjunction::find_topocentric_conjunction(&observation_date, &location);
+
+    // Buat ConjunctionInfo dengan data geocentric dan topocentric
+    let conjunction_info =
+        crate::astronomy::conjunction::ConjunctionInfo::new(conjunction.clone(), conjunction_topo);
+
     // Calculate sunset JD
     // calculate_sunset returns basic local time (without timezone check for date validity),
     // so we assume it applies to the same date.
@@ -302,6 +312,7 @@ fn calculate_hilal_visibility_internal(
         criteria_results: formatted_results,
         ephemeris,
         timestamp: chrono::Local::now().to_rfc3339(),
+        conjunction_info,
     };
 
     // Log returned location untuk debugging

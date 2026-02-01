@@ -21,4 +21,4 @@ pub use calculations::{
     find_conjunction_with_config, find_topocentric_conjunction,
 };
 pub use refinement::RefinementConfig;
-pub use types::Conjunction;
+pub use types::{Conjunction, ConjunctionInfo};

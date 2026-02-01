@@ -162,6 +162,7 @@ export class DetailedEphemerisDisplay extends HTMLElement {
       this.ephemerisData = result.ephemeris;
       this.locationData = result.location;
       this.observationDate = result.observation_date;
+      this.conjunctionInfo = result.conjunction_info;
       
       const content = this.querySelector('#ephemeris-content');
       
@@ -246,6 +247,37 @@ export class DetailedEphemerisDisplay extends HTMLElement {
   renderTimeSection() {
     const eph = this.ephemerisData;
     const s = this.t('labels.secondsShort', 's');
+    
+    // Get conjunction info from parent result if available
+    const conjInfo = this.conjunctionInfo;
+    
+    // Format JD to date/time string helper
+    const formatJD = (jd) => {
+      if (!jd || !isFinite(jd)) return 'N/A';
+      const jd0 = 2451545.0;
+      const daysSinceJ2000 = jd - jd0;
+      const date = new Date(2000, 0, 1, 12, 0, 0);
+      date.setTime(date.getTime() + daysSinceJ2000 * 24 * 60 * 60 * 1000);
+      return date.toLocaleString('id-ID', { 
+        day: '2-digit', 
+        month: 'short', 
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    };
+    
+    // Format time difference
+    const formatDiff = (hours) => {
+      const sign = hours >= 0 ? '+' : '-';
+      const absHours = Math.abs(hours);
+      const h = Math.floor(absHours);
+      const m = Math.floor((absHours - h) * 60);
+      const s = Math.floor(((absHours - h) * 60 - m) * 60);
+      return `${sign}${h}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
+    };
+    
     return `
       <div class="card bg-base-100 border border-base-300">
         <div class="card-body p-0">
@@ -258,15 +290,28 @@ export class DetailedEphemerisDisplay extends HTMLElement {
               <thead>
                 <tr>
                   <th>${this.t('ephemeris.parameter', 'Parameter')}</th>
-                  <th class="text-right">${this.t('ephemeris.value', 'Value')}</th>
+                  ${conjInfo ? `
+                  <th class="text-right">${this.t('ephemeris.geocentric', 'Geocentric')}</th>
+                  <th class="text-right">${this.t('ephemeris.topocentric', 'Topocentric')}</th>
+                  <th class="text-right">${this.t('ephemeris.difference', 'Difference')}</th>
+                  ` : `<th class="text-right">${this.t('ephemeris.value', 'Value')}</th>`}
                 </tr>
               </thead>
               <tbody>
+                ${conjInfo ? `
+                <tr class="bg-primary/5">
+                  <td class="font-bold">${this.t('results.conjunction', 'Conjunction (Ijtima\'')}</td>
+                  <td class="text-right font-mono">${formatJD(conjInfo.geocentric.jd_utc)}</td>
+                  <td class="text-right font-mono">${formatJD(conjInfo.topocentric.jd_utc)}</td>
+                  <td class="text-right font-mono text-accent">${formatDiff(conjInfo.time_difference_hours)}</td>
+                </tr>
+                ` : `
                 <tr><td>${this.t('results.conjunction', 'Conjunction (Ijtima\'')}</td><td class="text-right font-mono">${eph?.conjunction_date ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.sunsetTime', 'Sunset Time')}</td><td class="text-right font-mono text-primary font-bold">${eph?.sunset_time ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.moonsetTime', 'Moonset Time')}</td><td class="text-right font-mono">${eph?.moonset_time ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.lagTime', 'Lag Time')}</td><td class="text-right font-mono font-bold text-secondary">${eph?.lag_time ?? 'N/A'}</td></tr>
-                <tr><td>${this.t('results.deltaT', 'Delta T')}</td><td class="text-right font-mono">${eph?.delta_t?.toFixed(2) ?? 'N/A'}${s}</td></tr>
+                `}
+                <tr><td>${this.t('results.sunsetTime', 'Sunset Time')}</td><td class="text-right font-mono text-primary font-bold" ${conjInfo ? 'colspan="3"' : ''}>${eph?.sunset_time ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.moonsetTime', 'Moonset Time')}</td><td class="text-right font-mono" ${conjInfo ? 'colspan="3"' : ''}>${eph?.moonset_time ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.lagTime', 'Lag Time')}</td><td class="text-right font-mono font-bold text-secondary" ${conjInfo ? 'colspan="3"' : ''}>${eph?.lag_time ?? 'N/A'}</td></tr>
+                <tr><td>${this.t('results.deltaT', 'Delta T')}</td><td class="text-right font-mono" ${conjInfo ? 'colspan="3"' : ''}>${eph?.delta_t?.toFixed(2) ?? 'N/A'}${s}</td></tr>
               </tbody>
             </table>
           </div>

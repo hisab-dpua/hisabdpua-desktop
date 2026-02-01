@@ -41,5 +41,5 @@ pub use arcv::{calculate_arcv, calculate_arcv_yallop};
 // Re-export conjunction functions
 pub use conjunction::{
     find_conjunction, find_conjunction_after, find_conjunction_before, find_conjunction_for_month,
-    find_conjunction_with_config, Conjunction, RefinementConfig,
+    find_conjunction_with_config, Conjunction, ConjunctionInfo, RefinementConfig,
 };
