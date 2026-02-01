@@ -664,11 +664,12 @@ export class HilalApp {
     const eph = result.ephemeris;
     const stats = result.criteria_results ? result.criteria_results[this.selectedCriteria] : null;
 
-    // Update date conversion info
+    // Update date conversion info (DISABLED - set showDateConversion to true to enable)
+    const showDateConversion = false; // Set to true to enable date conversion display
     const dateConversionSection = document.getElementById('date-conversion-section');
     const dateConversionText = document.getElementById('date-conversion-text');
     
-    if (dateConversionSection && dateConversionText && result.converted_date_info) {
+    if (showDateConversion && dateConversionSection && dateConversionText && result.converted_date_info) {
       const { original, converted, type } = result.converted_date_info;
       const dayName = result.day_name || '';
       const bertepatanDengan = i18n.t('results.correspondsTo', 'bertepatan dengan');
