@@ -31,29 +31,25 @@ jobs:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
-            hisab-hilal-tauri/target
-          key: ${{ runner.os }}-vb6-validation-${{ hashFiles('hisab-hilal-tauri/src-tauri/Cargo.toml') }}
+            target
+          key: ${{ runner.os }}-vb6-validation-${{ hashFiles('src-tauri/Cargo.toml') }}
           restore-keys: |
             ${{ runner.os }}-vb6-validation-
 
       - name: Run VB6 comparison tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation::integration_tests -- --nocapture
 
       - name: Run tolerance validation tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation::vb6_comparison_tests -- --nocapture
 
       - name: Run test case database tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation::vb6_test_cases -- --nocapture
 
       - name: Run debugger tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation::debugger_tests -- --nocapture
 
   precision-validation:
@@ -73,12 +69,10 @@ jobs:
 
       - name: Run precision tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation::tolerances -- --nocapture
 
       - name: Run angular conversion tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation::angular_conversions -- --nocapture
 
   regression-detection:
@@ -98,7 +92,6 @@ jobs:
 
       - name: Run regression tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri ci_cd_tests::regression_detection_test -- --nocapture
 
       - name: Store test results
@@ -107,8 +100,8 @@ jobs:
         with:
           name: validation-results
           path: |
-            hisab-hilal-tauri/target/test-results/
-            hisab-hilal-tauri/target/debug/
+            target/test-results/
+            target/debug/
 
   performance-benchmark:
     name: Performance Benchmark
@@ -127,7 +120,6 @@ jobs:
 
       - name: Run performance benchmarks
         run: |
-          cd hisab-hilal-tauri
           cargo test --release --package hisab-hilal-tauri ci_cd_tests::performance_benchmark_smoke -- --nocapture
 
       - name: Report benchmark results
@@ -152,7 +144,6 @@ jobs:
 
       - name: Run export tests
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri ci_cd_tests::test_json_export -- --nocapture
           cargo test --package hisab-hilal-tauri ci_cd_tests::test_csv_export -- --nocapture
           cargo test --package hisab-hilal-tauri ci_cd_tests::test_debugger_log_export -- --nocapture
@@ -182,7 +173,6 @@ jobs:
 
       - name: Run full validation
         run: |
-          cd hisab-hilal-tauri
           cargo test --package hisab-hilal-tauri validation:: -- --test-threads=1
 
       - name: Generate validation report
@@ -218,7 +208,6 @@ jobs:
 
       - name: Run comprehensive validation
         run: |
-          cd hisab-hilal-tauri
           cargo test --release --package hisab-hilal-tauri -- --test-threads=1 2>&1 | tee validation.log
 
       - name: Parse validation results
