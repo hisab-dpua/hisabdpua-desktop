@@ -12,6 +12,7 @@ pub mod mabims;
 pub mod odeh;
 pub mod turkey;
 pub mod wujudul_hilal;
+pub mod yallop;
 
 // Re-export tipe data dan fungsi
 pub use additional::{evaluate_kig, evaluate_kriteria_29, KigResult, Kriteria29Result};
@@ -22,6 +23,7 @@ pub use mabims::{evaluate_criteria as evaluate_mabims, evaluate_new_mabims, Mabi
 pub use odeh::{evaluate_odeh, OdehResult};
 pub use turkey::{evaluate_turkey, TurkeyResult};
 pub use wujudul_hilal::{evaluate_wujudul_hilal, WujudulHilalResult};
+pub use yallop::{evaluate_yallop, YallopResult};
 
 use crate::{GeoLocation, GregorianDate};
 
@@ -226,19 +228,19 @@ pub fn evaluate_all_criteria(
         ),
     );
 
-    // Evaluasi Odeh
-    let odeh_result = evaluate_odeh(location, date);
-    // Map visibility type to a more readable format
-    let odeh_visibility_label = match odeh_result.visibility_type.as_str() {
-        "easily_visible" => "Easily Visible",
-        "visible_with_optical_aid" => "Visible (Optical Aid)",
-        "visible_exceptional_acuity" => "Visible (Exceptional Acuity)",
+    // Evaluasi Odeh - Default to true for is_evening as it's the standard for Hilal calculation
+    let odeh_result = evaluate_odeh(location, date, true);
+    // Map visibility code to a more readable format
+    let odeh_visibility_label = match odeh_result.visibility_code {
+        crate::map::color::VisibilityCode::A => "Easily Visible",
+        crate::map::color::VisibilityCode::C => "Visible (Optical Aid)",
+        crate::map::color::VisibilityCode::E => "Visible (Exceptional Acuity)",
         _ => "Not Visible",
     };
     let odeh_params = vec![
         CriterionParameter::new("ARCV", odeh_result.arcv, "°", 0.0),
         CriterionParameter::new("Crescent Width", odeh_result.crescent_width, "'", 0.0),
-        CriterionParameter::new("Q-Value", odeh_result.q_value, "", -0.014),
+        CriterionParameter::new("Q-Value", odeh_result.q_value, "", -0.96), // Updated reference threshold
     ];
     results.insert(
         "Odeh".to_string(),
@@ -300,6 +302,27 @@ pub fn evaluate_all_criteria(
                 khgt_result.moon_altitude, khgt_result.elongation, khgt_result.ijtima_ok
             ),
             khgt_params,
+        ),
+    );
+
+    // Evaluasi Yallop
+    let yallop_result = evaluate_yallop(location, date, true, conjunction_jd);
+    let yallop_params = vec![
+        CriterionParameter::new("ARCV", yallop_result.arcv, "°", 0.0),
+        CriterionParameter::new("Crescent Width", yallop_result.crescent_width, "'", 0.0),
+        CriterionParameter::new("Q-Value", yallop_result.q_value, "", -0.211),
+    ];
+    results.insert(
+        "Yallop".to_string(),
+        VisibilityResult::with_parameters(
+            "Yallop",
+            yallop_result.is_visible,
+            &format!("Zone {}", yallop_result.visibility_type),
+            &format!(
+                "ARCV: {:.2}°, Width: {:.2}', q-value: {:.3}",
+                yallop_result.arcv, yallop_result.crescent_width, yallop_result.q_value
+            ),
+            yallop_params,
         ),
     );
 

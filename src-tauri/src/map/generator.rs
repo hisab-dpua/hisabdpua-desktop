@@ -4,7 +4,9 @@ use crate::map::color::{VisibilityCode, VisibilityColors};
 use crate::map::renderer::MapRenderer;
 use crate::map::VisibilityMapType;
 use rayon::prelude::*;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 pub struct MapGenerator;
 
@@ -22,6 +24,16 @@ impl MapGenerator {
         map_type: VisibilityMapType,
         is_evening: bool,
     ) -> Result<crate::map::GenerateMapResult, String> {
+        let start_time = Instant::now();
+        println!("\n[MAP] Starting map generation...");
+        println!("[MAP] Date: {}-{:02}-{:02}", year, month, day);
+        println!(
+            "[MAP] Criteria: {}, Type: {:?}, Mode: {}",
+            criteria,
+            map_type,
+            if is_evening { "Evening" } else { "Morning" }
+        );
+
         let width = Self::WIDTH;
         let height = Self::HEIGHT;
         let colors = VisibilityColors::default();
@@ -32,18 +44,36 @@ impl MapGenerator {
             month: month as u8,
             day: day as f64,
         };
-        let observation_jd = crate::calendar::gregorian_to_jd(&eval_date);
-        let conj_jd = crate::astronomy::conjunction::find_conjunction(&eval_date).jd_utc;
+        let observation_jd = crate::calendar::gregorian_to_jd(&eval_date) + 0.5; // Noon UT
 
-        // Track markers by earliest sighting time (JD)
+        let conj_start = Instant::now();
+        let conj_jd = crate::astronomy::conjunction::find_conjunction(&eval_date).jd_utc;
+        println!(
+            "[MAP] Conjunction calc took: {:?}, JD: {:.4}",
+            conj_start.elapsed(),
+            conj_jd
+        );
+
+        // Track markers by earliest observation time (JD)
         let earliest_naked_eye = Arc::new(Mutex::new((f64::INFINITY, None, None))); // (JD, Lat, Lon)
         let earliest_telescope = Arc::new(Mutex::new((f64::INFINITY, None, None)));
+        let progress = Arc::new(AtomicUsize::new(0));
+
+        println!("[MAP] Starting parallel processing on {} columns...", width);
+        let grid_start = Instant::now();
+
+        // Single mapper instance for shared mapping logic
+        let mapper = MapRenderer::with_stretch(width, height, 1.5);
 
         (0..width).into_par_iter().for_each(|i| {
+            // Update progress
+            let current_count = progress.fetch_add(1, Ordering::SeqCst) + 1;
+            if current_count % (width as usize / 10).max(1) == 0 {
+                let percentage = (current_count as f64 / width as f64) * 100.0;
+                println!("[MAP] Progress: {:.0}% (column {})", percentage, i);
+            }
+
             for j in 0..height {
-                // Get pre-calculated lat/lon from renderer's mapping logic
-                // We use a temporary renderer just for mapping to avoid excessive locking
-                let mapper = MapRenderer::with_stretch(width, height, 1.5);
                 let lon = mapper.x_to_lon(i as i32);
                 let lat = mapper.y_to_lat(j as i32);
 
@@ -55,36 +85,39 @@ impl MapGenerator {
                     timezone: lon / 15.0,
                 };
 
-                let code = Self::calculate_visibility_code(
-                    &location,
-                    &eval_date,
-                    criteria,
-                    map_type,
-                    observation_jd,
-                    conj_jd,
-                );
+                // CRITICAL PERFORMANCE FIX: ONE evaluation call per pixel
+                // The new evaluate_* returns everything we need: code, obs_jd
+                let (code, obs_jd) = if criteria == "ODEH" {
+                    let res =
+                        crate::criteria::odeh::evaluate_odeh(&location, &eval_date, is_evening);
+                    (res.visibility_code, res.observation_jd)
+                } else {
+                    let res = crate::criteria::yallop::evaluate_yallop(
+                        &location, &eval_date, is_evening, conj_jd,
+                    );
+                    (res.visibility_code, res.observation_jd)
+                };
 
                 // 1. Set pixel color for visibility zone
+                let alpha = match code {
+                    VisibilityCode::F | VisibilityCode::H => 0,
+                    _ => 255, // Opaque for active zones (reference behavior)
+                };
                 let color = colors.get_color(code);
                 let mut r = renderer.lock().unwrap();
-                r.draw_pixel(i as i32, j as i32, color, 180);
+                r.draw_pixel(i as i32, j as i32, color, alpha);
 
-                // 2. Draw Moon Age lines (every 1 hour)
-                let obs_time_hour = if is_evening {
-                    crate::astronomy::calculate_sunset(&location, &eval_date)
-                } else {
-                    crate::astronomy::calculate_sunrise(&location, &eval_date)
-                };
-                let obs_jd = observation_jd + (obs_time_hour - location.timezone) / 24.0;
+                // 2. Draw Moon Age lines (Standard: exactly at 1-hour intervals)
+                // Match reference project logic: (moon_age * 24 * 20).round() % 20 == 0
                 let moon_age_hours = (obs_jd - conj_jd) * 24.0;
-
-                // Draw line if moon age is close to a whole number (hour)
-                // Threshold 0.05 hours is roughly 1-2 pixels at 1440 width
-                if (moon_age_hours - moon_age_hours.round()).abs() < 0.05 {
-                    r.draw_pixel(i as i32, j as i32, colors.moon_line, 255);
+                let rounded_age_20th = (moon_age_hours * 20.0).round() as i32;
+                if rounded_age_20th % 20 == 0 {
+                    r.draw_pixel(i as i32, j as i32, colors.moon_line, 140);
                 }
 
-                // 3. Track earliest points by comparing observation JD
+                // 3. Track earliest points using observation JD
+                // Naked eye: A or B (Yallop), A (Odeh)
+                // Telescope: C or D (Yallop), C (Odeh)
                 if matches!(code, VisibilityCode::A | VisibilityCode::B) {
                     let mut naked = earliest_naked_eye.lock().unwrap();
                     if obs_jd < naked.0 {
@@ -99,21 +132,38 @@ impl MapGenerator {
             }
         });
 
+        println!("[MAP] Grid processing took: {:?}", grid_start.elapsed());
+
         let mut final_renderer = Arc::try_unwrap(renderer).unwrap().into_inner().unwrap();
         let naked = earliest_naked_eye.lock().unwrap();
         let tele = earliest_telescope.lock().unwrap();
 
-        // Draw diamond marker for earliest naked-eye visible
+        // Marker size matches reference (DIAMOND_SIZE = 7)
+        // Draw diamond marker for earliest naked-eye visible (Zones A/B)
         if let (Some(lat), Some(lon)) = (naked.1, naked.2) {
+            println!(
+                "[MAP] Earliest Naked Eye visibility: {:.2}, {:.2}",
+                lat, lon
+            );
             final_renderer.draw_diamond(lon, lat, Self::DIAMOND_SIZE, colors.diamond);
         }
 
-        // Draw circle marker for earliest telescope visible
+        // Draw circle marker for earliest telescope visible (Zones C/D)
         if let (Some(lat), Some(lon)) = (tele.1, tele.2) {
+            println!(
+                "[MAP] Earliest Telescope visibility: {:.2}, {:.2}",
+                lat, lon
+            );
             final_renderer.draw_circle(lon, lat, Self::DIAMOND_SIZE, colors.telescope);
         }
 
+        let encode_start = Instant::now();
         let bytes = final_renderer.to_bytes().map_err(|e| e.to_string())?;
+        println!("[MAP] Image encoding took: {:?}", encode_start.elapsed());
+        println!(
+            "[MAP] Total map generation time: {:?}",
+            start_time.elapsed()
+        );
 
         Ok(crate::map::GenerateMapResult {
             success: true,
@@ -126,51 +176,5 @@ impl MapGenerator {
             telescope_longitude: tele.2,
             error: None,
         })
-    }
-
-    /// Helper to map the current project's visibility results to VisibilityCode
-    fn calculate_visibility_code(
-        location: &crate::GeoLocation,
-        date: &crate::GregorianDate,
-        criteria: &str,
-        map_type: VisibilityMapType,
-        observation_jd: f64,
-        conj_jd: f64,
-    ) -> VisibilityCode {
-        // 1. Check for geometric impossibility first
-        let is_impossible =
-            crate::map::check_impossible_sighting(location, date, map_type, conj_jd);
-
-        if is_impossible {
-            return VisibilityCode::I; // Using I (Moonset early) as a proxy for impossible for now
-        }
-
-        // 2. Evaluate criteria
-        match criteria {
-            "ODEH" => {
-                let res = crate::criteria::odeh::evaluate_odeh(location, date);
-                match res.visibility_type.as_str() {
-                    "easily_visible" => VisibilityCode::A,
-                    "visible_perfect_conditions" => VisibilityCode::B,
-                    "visible_with_optical_aid" => VisibilityCode::C,
-                    "visible_with_optical_aid_only" => VisibilityCode::D,
-                    "not_visible_with_telescope" => VisibilityCode::E,
-                    _ => VisibilityCode::F,
-                }
-            }
-            "MABIMS" => {
-                let res =
-                    crate::criteria::mabims::evaluate_new_mabims(location, conj_jd, observation_jd);
-                if res.is_visible {
-                    VisibilityCode::A
-                } else {
-                    VisibilityCode::F
-                }
-            }
-            _ => {
-                // Default fallback
-                VisibilityCode::F
-            }
-        }
     }
 }

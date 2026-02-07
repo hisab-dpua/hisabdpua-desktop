@@ -2,7 +2,6 @@
 
 Aplikasi Hisab Rukyat Hilal berbasis Tauri untuk perhitungan awal bulan Hijriah.
 
-
 ## Deskripsi
 
 Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari dan Bulan, serta menerapkan berbagai kriteria rukyat hilal untuk menentukan awal bulan Hijriah.
@@ -12,16 +11,16 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 Berikut adalah beberapa tangkapan layar dari aplikasi:
 
 ![Halaman Utama](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2011.48.38.png)
-*Halaman utama aplikasi dengan menu navigasi.*
+_Halaman utama aplikasi dengan menu navigasi._
 
 ![Multi Bahasa](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2011.49.09.png)
-*Interface bahasa arab.*
+_Interface bahasa arab._
 
 ![Hasil Perhitungan](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2012.45.32.png)
-*Hasil perhitungan kriteria rukyat hilal.*
+_Hasil perhitungan kriteria rukyat hilal._
 
 ![Pengaturan Mode](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2011.50.37.png)
-*Mode gelap.*
+_Mode gelap._
 
 [Lihat Dokumentasi Lengkap](./src/assets/Dokumentasi/)
 
@@ -45,7 +44,7 @@ Unduh versi terbaru aplikasi langsung dari folder `releases/` di repository ini:
 - Perhitungan posisi Matahari dan Bulan yang presisi.
 - Implementasi berbagai kriteria rukyat hilal (MABIMS, Wujudul Hilal, dll.).
 - **Dukungan Hari Pasaran Jawa** (Legi, Pahing, Pon, Wage, Kliwon) di seluruh output data.
-- **Konversi Kalender Hijriah Terpadu** menggunakan algoritma *Civil Hijri (Tabular)* yang robust.
+- **Konversi Kalender Hijriah Terpadu** menggunakan algoritma _Civil Hijri (Tabular)_ yang robust.
 - Visualisasi peta lokasi dan kurva visibilitas.
 - Dukungan multi-bahasa (Indonesia, English, Arabic).
 - Validasi ketat terhadap hasil referensi VB6.
@@ -59,45 +58,50 @@ Analisis ini membedah perbedaan fundamental antara aplikasi **Al Falak DPUA-taur
 
 ## 1. Perbedaan Fondasi Arsitektur
 
-| Aspek | Al Falak (VB6) | Al Falak DPUA (Tauri) |
-| :--- | :--- | :--- |
-| **Teknologi Frontend**| VB6 Form (Desktop) | Vanilla HTML/JS (WebView) |
-| **Backend Core** | Visual Basic 6.0 Runtime | Rust dengan Tauri 2.0 |
-| **Tipe Data Numerik** | `Double` (64-bit Float) | `f64` (64-bit IEEE 754) |
-| **Kalender & Pasaran** | Masehi & Hijriah | Masehi, Hijriah, & Pasaran Jawa |
-| **Algoritma Konjungsi**| Geosentrik (Meeus Series) | Toposentrik (Newton-Raphson Iteration) |
-| **Eksekusi & Modul** | Single-threaded (VB6) | Multi-threaded (Rust Modules) |
+| Aspek                   | Al Falak (VB6)            | Al Falak DPUA (Tauri)                  |
+| :---------------------- | :------------------------ | :------------------------------------- |
+| **Teknologi Frontend**  | VB6 Form (Desktop)        | Vanilla HTML/JS (WebView)              |
+| **Backend Core**        | Visual Basic 6.0 Runtime  | Rust dengan Tauri 2.0                  |
+| **Tipe Data Numerik**   | `Double` (64-bit Float)   | `f64` (64-bit IEEE 754)                |
+| **Kalender & Pasaran**  | Masehi & Hijriah          | Masehi, Hijriah, & Pasaran Jawa        |
+| **Algoritma Konjungsi** | Geosentrik (Meeus Series) | Toposentrik (Newton-Raphson Iteration) |
+| **Eksekusi & Modul**    | Single-threaded (VB6)     | Multi-threaded (Rust Modules)          |
 
 ---
 
 ## 2. Perbedaan Algoritma Utama
 
 ### 1. High-Fidelity VB6 Parity
+
 Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementasi backend Rust menggunakan mode kepatuhan logic yang ketat terhadap kode sumber VB6 asli:
+
 - **VSOP87 64-Term Truncation**: Menyamai presisi VB6 `JeanMeeus` yang membatasi suku perturbasi matahari untuk sinkronisasi hasil.
 - **Piecewise Delta T**: Mengimplementasikan formula Delta T bertahap dari Meeus (1991) sesuai logic VB6 `Astro` (mencakup rentang tahun <500 SM hingga >2000 M).
-- **Refraction-Parallax Sequence**: Mengikuti urutan koreksi di VB6 `Transformasi` (Refraksi Airy diterapkan pada *Apparent Altitude* sebelum koreksi Parallaks), berbeda dengan urutan standar IAU namun identik dengan referensi.
+- **Refraction-Parallax Sequence**: Mengikuti urutan koreksi di VB6 `Transformasi` (Refraksi Airy diterapkan pada _Apparent Altitude_ sebelum koreksi Parallaks), berbeda dengan urutan standar IAU namun identik dengan referensi.
 - **Moon scaling bug fix**: Menyamai perlakuan nilai `SigmaL` di VB6 `PosisiBulan` di mana pembagian konstanta (1.000.000) dilakukan pada nilai derajat sebelum konversi radian.
+- Sebelumnya sistem VB6 untuk kriteria Odeh menganggap jika Q-value di bawah -0.014 itu "Not Visible". Padahal menurut penelitian Mohamad Odeh (2004), hilal masih mungkin dilihat dengan alat bantu hingga nilai -0.96. Jadi, update ini akan menampilkan "Visible (Optical Aid)" pada kondisi yang sebelumnya dianggap "Not Visible".
 
 ### 2. Kalender Hijriah & Pasaran Jawa
+
 - **Penanggalan Hijriah**: Menggunakan algoritma aritmatik Civil Hijri (Kuwaiti) dengan konstanta hari `354.367056` yang identik dengan VB6 `Calendar_Conversion`.
 - **Siklus Pasaran**: Implementasi formula `(JD + 0.5) mod 5` untuk menentukan hari pasaran (Legi, Pahing, Pon, Wage, Kliwon) secara akurat sesuai tradisi Jawa.
 
 ### 3. Topocentric Conjunction & MABIMS
-- **Topocentric Iteration**: Peningkatan dari ijtima' geosentrik standar menjadi pencarian konjungsi berbasis pengamat lokal (*topocentric*) menggunakan iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi.
+
+- **Topocentric Iteration**: Peningkatan dari ijtima' geosentrik standar menjadi pencarian konjungsi berbasis pengamat lokal (_topocentric_) menggunakan iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi.
 - **Kriteria MABIMS Baru**: Implementasi kriteria MABIMS Baru (Tinggi 3°, Elongasi 6.4°) berbasis parameter toposentrik (Altitude & Elongation) yang telah divalidasi silang dengan subrutin `MabimsVisibility` pada VB6.
 
 ### 4. Metodologi Perhitungan Konjungsi (Ijtimak)
 
 #### 4.1 Pendekatan Numerik vs Tabular
 
-| Aspek | VB6 (Jean Meeus) | Tauri (Modern) |
-|-------|------------------|----------------|
-| **Metode** | Tabular/Analitik (Mean Motion) | Numerik (Ephemeris + Newton-Raphson) |
-| **Estimasi Awal** | `nilai_JDE()`: Rumus mean lunar motion | `estimate_conjunction_time()`: Fase bulan |
-| **Refinement** | Iterasi ±10 hari dengan koreksi tabular | Newton-Raphson pada posisi ephemeris |
-| **Target** | Pencarian bulan konjungsi | `Longitude Difference = 0` |
-| **Akurasi** | ±1-2 arcminute | Sub-arcsecond (dengan model akurat) |
+| Aspek             | VB6 (Jean Meeus)                        | Tauri (Modern)                            |
+| ----------------- | --------------------------------------- | ----------------------------------------- |
+| **Metode**        | Tabular/Analitik (Mean Motion)          | Numerik (Ephemeris + Newton-Raphson)      |
+| **Estimasi Awal** | `nilai_JDE()`: Rumus mean lunar motion  | `estimate_conjunction_time()`: Fase bulan |
+| **Refinement**    | Iterasi ±10 hari dengan koreksi tabular | Newton-Raphson pada posisi ephemeris      |
+| **Target**        | Pencarian bulan konjungsi               | `Longitude Difference = 0`                |
+| **Akurasi**       | ±1-2 arcminute                          | Sub-arcsecond (dengan model akurat)       |
 
 #### 4.2 Mengapa Newton-Raphson pada Longitude Difference?
 
@@ -106,6 +110,7 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 2. **Solusi Longitude Difference**: Dengan mencari saat ketika **selisih longitude** (L_bulan - L_matahari) = 0, kita menemukan titik konjungsi yang tepat.
 
 3. **Formulasi Matematis**:
+
    ```
    f(JD) = Longitude_Bulan(JD) - Longitude_Matahari(JD)
    Newton-Raphson: JD_new = JD_old - f(JD_old) / f'(JD_old)
@@ -114,6 +119,7 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 4. **Handling NaN**: Saat derivatif mendekati 0 (titik kritis), algoritma fallback menggunakan step ±0.01 hari untuk melewati area tersebut.
 
 #### 4.3 Validasi
+
 - 55 test cases lulus
 - Perbandingan VB6: Selisih Moon Altitude < 0.06°, Elongation < 0.05°
 
@@ -121,7 +127,6 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 
 > [!IMPORTANT]
 > **Kesimpulan:** Perbedaan utama bukan terletak pada "rumus mana yang dipakai" (karena keduanya berbasis Jean Meeus), melainkan pada **ketelitian eksekusi** (Numerics) dan **penanganan bug-paralaks** yang ada pada versi lama yang kini telah distandarisasi di versi Tauri.
-
 
 ## Setup Development
 

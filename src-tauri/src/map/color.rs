@@ -1,7 +1,7 @@
 //! Color definitions for visibility map
 
 /// Visibility result code based on Yallop/Odeh criteria
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum VisibilityCode {
     A, // Easily visible
     B, // Visible under perfect conditions
@@ -34,7 +34,7 @@ impl VisibilityCode {
 }
 
 /// RGB color structure
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RgbColor(pub u8, pub u8, pub u8);
 
 impl RgbColor {
@@ -50,7 +50,7 @@ impl RgbColor {
 }
 
 /// Color definitions for visibility map
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct VisibilityColors {
     pub a_easily: RgbColor,        // A - Easily visible (green)
     pub b_perfect: RgbColor,       // B - Perfect conditions (light green)

@@ -11,6 +11,7 @@
 // - -0.014 < q <= 0.216: Visible untuk observers dengan exceptional visual acuity (Zone C - Oranye)
 // - q <= -0.014: Not visible (Zone D - Pink)
 
+use crate::map::color::VisibilityCode;
 use crate::{GeoLocation, GregorianDate};
 
 /// Struktur hasil evaluasi Odeh criterion
@@ -22,30 +23,34 @@ pub struct OdehResult {
     pub arcv: f64,
     pub crescent_width: f64,
     pub q_value: f64,
-    pub visibility_type: String, // "easily_visible", "visible", "difficult", "not_visible"
+    pub visibility_code: VisibilityCode,
+    pub visibility_type: String, // String representation of the code
+    pub observation_jd: f64,
 }
 
 /// Evaluasi kriteria Odeh
-///
-/// Port dari: OdehVisibilityAtSunset di KumpulanFungsiAtSunset.bas
-pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate) -> OdehResult {
+pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate, is_evening: bool) -> OdehResult {
     // Hitung parameter hilal pada saat maghrib (TOPOCENTRIC)
-    let moon_altitude = crate::astronomy::altitude_at_sunset(location, date, true);
-    let _elongation = crate::astronomy::elongation_at_sunset(location, date, true);
-    let sun_altitude = calculate_sun_altitude_at_sunset(location, date);
-    let crescent_width = crate::astronomy::crescent_width_at_sunset(location, date, true);
+    let moon_altitude = crate::astronomy::altitude_at_sunset(location, date, is_evening);
+    let _elongation = crate::astronomy::elongation_at_sunset(location, date, is_evening);
+    let sun_altitude = calculate_sun_altitude_at_sunset(location, date, is_evening);
+    let crescent_width = crate::astronomy::crescent_width_at_sunset(location, date, is_evening);
 
-    // Hitung Julian Day dan time at sunset (UTC)
+    // Hitung Julian Day dan time at event (UTC)
     let jd = crate::calendar::gregorian_to_jd(date);
-    let sunset_hour = crate::astronomy::calculate_sunset(location, date);
-    let sunset_hour_ut = sunset_hour - location.timezone;
-    let sunset_jd = jd + (sunset_hour_ut / 24.0);
+    let event_hour = if is_evening {
+        crate::astronomy::calculate_sunset(location, date)
+    } else {
+        crate::astronomy::calculate_sunrise(location, date)
+    };
+    let event_hour_ut = event_hour - location.timezone;
+    let event_jd = jd + (event_hour_ut / 24.0);
 
     // Hitung horizontal parallax bulan
-    let moon_parallax = crate::astronomy::horizontal_moon_parallax(sunset_jd);
+    let moon_parallax = crate::astronomy::horizontal_moon_parallax(event_jd);
 
     // Hitung sun distance (dalam AU)
-    let (_, sun_distance) = astro::sun::geocent_ecl_pos(sunset_jd);
+    let (_, sun_distance) = astro::sun::geocent_ecl_pos(event_jd);
 
     // Hitung ARCV
     let arcv =
@@ -58,13 +63,13 @@ pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate) -> OdehResult
     // Hitung q value
     let q = arcv - threshold;
 
-    // Evaluasi visibilitas berdasarkan q value
-    let (is_visible, visibility_type) = evaluate_q_value(q);
+    // Evaluasi visibilitas berdasarkan q value (Match Reference Thresholds)
+    let (code, is_visible) = evaluate_q_value(q);
 
     // DEBUG: Log complete Odeh evaluation
     eprintln!(
-        "[ODEH DEBUG] ARCV: {:.6}, Threshold: {:.6}, q: {:.6}, Visibility: {}",
-        arcv, threshold, q, visibility_type
+        "[ODEH DEBUG] ARCV: {:.6}, Threshold: {:.6}, q: {:.6}, Visibility: {:?}",
+        arcv, threshold, q, code
     );
 
     OdehResult {
@@ -74,7 +79,9 @@ pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate) -> OdehResult
         arcv,
         crescent_width,
         q_value: q,
-        visibility_type,
+        visibility_code: code,
+        visibility_type: format!("{:?}", code),
+        observation_jd: event_jd,
     }
 }
 
@@ -100,37 +107,44 @@ fn calculate_odeh_threshold(w_arcmin: f64) -> f64 {
     threshold.clamp(0.5, 15.0)
 }
 
-/// Evaluasi q value untuk menentukan visibilitas
-/// Menggunakan batasan standar Odeh (2006):
+/// Evaluasi q value untuk menentukan visibilitas (Match Reference Project)
 /// - Zone A (Easily Visible): q >= 5.65
-/// - Zone B (Perfect Conditions): 2 <= q < 5.65
-/// - Zone C (Optical Aid): -0.96 <= q < 2
-/// - Zone D (Not Visible): q < -0.96
-fn evaluate_q_value(q: f64) -> (bool, String) {
+/// - Zone C (Optical Aid): 2 <= q < 5.65
+/// - Zone E (Not visible with telescope): -0.96 <= q < 2
+/// - Zone F (Not visible): q < -0.96
+fn evaluate_q_value(q: f64) -> (VisibilityCode, bool) {
     if q >= 5.65 {
-        (true, "easily_visible".to_string())
+        (VisibilityCode::A, true)
     } else if q >= 2.0 {
-        (true, "visible_perfect_conditions".to_string())
+        (VisibilityCode::C, true)
     } else if q >= -0.96 {
-        (true, "visible_with_optical_aid".to_string())
+        (VisibilityCode::E, false)
     } else {
-        (false, "not_visible".to_string())
+        (VisibilityCode::F, false)
     }
 }
 
 /// Helper: Hitung altitude matahari pada saat maghrib
-fn calculate_sun_altitude_at_sunset(location: &GeoLocation, date: &GregorianDate) -> f64 {
+fn calculate_sun_altitude_at_sunset(
+    location: &GeoLocation,
+    date: &GregorianDate,
+    is_evening: bool,
+) -> f64 {
     let jd = crate::calendar::gregorian_to_jd(date);
-    let sunset_hour = crate::astronomy::calculate_sunset(location, date);
-    let sunset_hour_ut = sunset_hour - location.timezone;
-    let sunset_jd = jd + (sunset_hour_ut / 24.0);
+    let event_hour = if is_evening {
+        crate::astronomy::calculate_sunset(location, date)
+    } else {
+        crate::astronomy::calculate_sunrise(location, date)
+    };
+    let event_hour_ut = event_hour - location.timezone;
+    let event_jd = jd + (event_hour_ut / 24.0);
 
     // Sun altitude pada sunset adalah approximately -0.833 degrees (accounting for refraction)
     // Untuk perhitungan lebih akurat, hitung dari sun position
-    let sun_pos = crate::astronomy::sun_position(sunset_jd);
+    let sun_pos = crate::astronomy::sun_position(event_jd);
 
     // Konversi dari ekliptika ke equatorial
-    let obliquity = astro::ecliptic::mn_oblq_laskar(astro::time::julian_cent(sunset_jd));
+    let obliquity = astro::ecliptic::mn_oblq_laskar(astro::time::julian_cent(event_jd));
 
     let ra = ((sun_pos.longitude.to_radians().sin() * obliquity.cos()
         - sun_pos.latitude.to_radians().tan() * obliquity.sin())
@@ -149,7 +163,7 @@ fn calculate_sun_altitude_at_sunset(location: &GeoLocation, date: &GregorianDate
     let dec_rad = dec.to_radians();
 
     // Local Sidereal Time
-    let lst = local_sidereal_time(location.longitude, sunset_jd);
+    let lst = local_sidereal_time(location.longitude, event_jd);
     let ha = (lst - ra).to_radians();
 
     let altitude = (lat.sin() * dec_rad.sin() + lat.cos() * dec_rad.cos() * ha.cos())
@@ -193,11 +207,12 @@ mod tests {
 
     #[test]
     fn test_q_value_evaluation() {
-        let (visible, type_str) = evaluate_q_value(10.0);
+        let (code, visible) = evaluate_q_value(10.0);
         assert!(visible);
-        assert_eq!(type_str, "easily_visible");
+        assert_eq!(code, VisibilityCode::A);
 
-        let (visible, _) = evaluate_q_value(-0.05);
+        let (code, visible) = evaluate_q_value(-5.0);
         assert!(!visible);
+        assert_eq!(code, VisibilityCode::F);
     }
 }

@@ -12,6 +12,7 @@ pub mod moon_phases_vb6;
 pub mod moon_phases_vb6_debug; // VB6-style moon phases calculation
 pub mod moonrise_moonset; // NEW: Corrected moonset calculation
 pub mod nutation;
+pub mod observer;
 pub mod parallax;
 pub mod prayer;
 pub mod sun;
@@ -56,3 +57,4 @@ pub use ephemeris_utils::{
     MoonPosData,
 };
 pub use moonrise_moonset::calculate_moonset_corrected;
+pub use observer::AstroObserver;

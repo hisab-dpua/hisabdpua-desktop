@@ -67,6 +67,7 @@ export class MapVisualization extends HTMLElement {
                         <option value="ODEH" ${this.currentCriteria === "ODEH" ? "selected" : ""}>Odeh (A-F)</option>
                         <option value="MABIMS" ${this.currentCriteria === "MABIMS" ? "selected" : ""}>MABIMS</option>
                         <option value="TURKEY" ${this.currentCriteria === "TURKEY" ? "selected" : ""}>Turkey</option>
+                        <option value="YALLOP" ${this.currentCriteria === "YALLOP" ? "selected" : ""}>Yallop</option>
                       </select>
                     </div>
                     
@@ -98,11 +99,11 @@ export class MapVisualization extends HTMLElement {
                 <div class="map-main-area relative w-full h-full flex items-center justify-center overflow-auto p-4">
                    <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden" id="map-proportional-wrapper" style="width: 100%; max-width: 100%; min-height: 800px; aspect-ratio: 4000 / 2156;">
                       <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-black/40">
-                        <!-- Background Map -->
-                        <img src="assets/world-map.png" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-90" />
-                        
-                        <!-- Visibility Overlay -->
+                        <!-- Visibility Overlay (Now Bottom Layer) -->
                         <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0" />
+
+                        <!-- Background Map (Now Top Overlay at 50% opacity for parity) -->
+                        <img src="assets/world-map.png" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-50 z-10" />
                         
                         <!-- Current Location Marker -->
                         <div id="current-location-marker" class="absolute w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow-xl pointer-events-none transition-all duration-300 opacity-0 z-20 -ml-2 -mt-2">
@@ -264,7 +265,7 @@ export class MapVisualization extends HTMLElement {
         day: date.getDate(),
         criteria: this.currentCriteria,
         mapType: this.currentMapType,
-        isEvening: true, // Defaulting to evening, can add toggle later
+        isEvening: this.currentMapType !== "OldCrescent", // Fixed: OldCrescent is morning
       });
 
       if (result.success && result.image_data) {
@@ -337,8 +338,11 @@ export class MapVisualization extends HTMLElement {
       { color: "rgb(109, 255, 62)", code: "B", label: "Perfect Conditions" },
       { color: "rgb(158, 255, 0)", code: "C", label: "Optical Aid" },
       { color: "rgb(250, 255, 0)", code: "D", label: "Optical Aid (Hard)" },
+      { color: "rgb(255, 0, 255)", code: "E", label: "Telescope Only" },
       { color: "rgb(0, 0, 0)", code: "F", label: "Not Visible" },
-      { color: "rgb(255, 0, 0)", code: "I", label: "Impossible" },
+      { color: "rgb(106, 13, 173)", code: "G", label: "Pre-Conjunction" },
+      { color: "rgb(255, 0, 0)", code: "I", label: "Moonset < Sunset" },
+      { color: "rgb(181, 7, 87)", code: "J", label: "Combined G+I" },
     ];
 
     legendContainer.innerHTML = items
