@@ -1,36 +1,39 @@
 // Main Application Entry Point
 // Hisab Hilal Calculator - Enhanced Frontend
 
-import '@fontsource/inter';
-import '@fontsource/montserrat';
-import '@fontsource/jetbrains-mono';
+import "@fontsource/inter";
+import "@fontsource/montserrat";
+import "@fontsource/jetbrains-mono";
 
-import { HilalApp } from './app.js';
-import { i18n } from './services/i18n.js';
-import { FormatUtils } from './utils/astro-utils.js';
-import './components/NavBar.js';
-import './components/TauriStatusBanner.js';
-import './components/MapVisualization.js';
-import './components/CriteriaPanel.js';
-import './components/ResultsDisplay.js';
-import './components/CriteriaResultsDisplay.js';
-import './components/ValidationPanel.js';
-import './components/DetailedEphemerisDisplay.js';
-import './components/PrayerTimesDisplay.js';
-import './components/CalculateButton.js';
-import './components/ModernCriteriaSelector.js';
-import './components/MoonPhaseVisualizer.js';
-import './components/LocationSelector.js';
-import './components/LanguageSwitcher.js';
-import './components/ThemeToggle.js';
-import './components/AboutModal.js';
-import './components/HijriDateInput.js';
-
+import { HilalApp } from "./app.js";
+import { i18n } from "./services/i18n.js";
+import { FormatUtils } from "./utils/astro-utils.js";
+import "./components/NavBar.js";
+import "./components/TauriStatusBanner.js";
+import "./components/MapVisualization.js";
+import "./components/CriteriaPanel.js";
+import "./components/ResultsDisplay.js";
+import "./components/CriteriaResultsDisplay.js";
+import "./components/ValidationPanel.js";
+import "./components/DetailedEphemerisDisplay.js";
+import "./components/PrayerTimesDisplay.js";
+import "./components/CalculateButton.js";
+import "./components/ModernCriteriaSelector.js";
+import "./components/MoonPhaseVisualizer.js";
+import "./components/LocationSelector.js";
+import "./components/LanguageSwitcher.js";
+import "./components/ThemeToggle.js";
+import "./components/AboutModal.js";
+import "./components/HijriDateInput.js";
 
 // Theme Management
 class ThemeManager {
   constructor() {
-    this.currentTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    this.currentTheme =
+      localStorage.getItem("theme") ||
+      (window.matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light");
     this.init();
   }
 
@@ -42,22 +45,24 @@ class ThemeManager {
   setupEventListeners() {
     // Listen for system theme changes
     if (window.matchMedia) {
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-        if (!localStorage.getItem('theme')) {
-          this.applyTheme(e.matches ? 'dark' : 'light');
-        }
-      });
+      window
+        .matchMedia("(prefers-color-scheme: dark)")
+        .addEventListener("change", (e) => {
+          if (!localStorage.getItem("theme")) {
+            this.applyTheme(e.matches ? "dark" : "light");
+          }
+        });
     }
-    
+
     // Listen for theme-changed event from ThemeToggle component
-    window.addEventListener('theme-changed', (e) => {
+    window.addEventListener("theme-changed", (e) => {
       this.currentTheme = e.detail.theme;
       this.applyTheme(this.currentTheme);
     });
   }
 
   applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute("data-theme", theme);
   }
 }
 
@@ -65,24 +70,24 @@ class ThemeManager {
 class ExportManager {
   constructor() {
     this.currentData = null;
-  this.setupEventListeners();
+    this.setupEventListeners();
   }
 
   setupEventListeners() {
-    const exportBtn = document.getElementById('export-btn');
+    const exportBtn = document.getElementById("export-btn");
     if (exportBtn) {
-      exportBtn.addEventListener('click', () => this.showExportModal());
+      exportBtn.addEventListener("click", () => this.showExportModal());
     }
   }
 
   showExportModal() {
     if (!this.currentData) {
-      this.showToast('No data to export. Please calculate first.', 'warning');
+      this.showToast("No data to export. Please calculate first.", "warning");
       return;
     }
 
-    const modal = document.createElement('div');
-    modal.className = 'export-modal';
+    const modal = document.createElement("div");
+    modal.className = "export-modal";
     modal.innerHTML = `
       <div class="export-modal-content">
         <div class="export-modal-header">
@@ -113,9 +118,13 @@ class ExportManager {
     document.body.appendChild(modal);
 
     // Setup event listeners
-    document.getElementById('confirm-export').addEventListener('click', () => this.exportData());
-    document.getElementById('cancel-export').addEventListener('click', () => this.closeModal(modal));
-    modal.addEventListener('click', (e) => {
+    document
+      .getElementById("confirm-export")
+      .addEventListener("click", () => this.exportData());
+    document
+      .getElementById("cancel-export")
+      .addEventListener("click", () => this.closeModal(modal));
+    modal.addEventListener("click", (e) => {
       if (e.target === modal) {
         this.closeModal(modal);
       }
@@ -123,7 +132,7 @@ class ExportManager {
   }
 
   closeModal(modal) {
-    modal.style.animation = 'toastFadeOut 0.3s ease-out';
+    modal.style.animation = "toastFadeOut 0.3s ease-out";
     setTimeout(() => {
       if (modal.parentNode) {
         modal.parentNode.removeChild(modal);
@@ -132,106 +141,108 @@ class ExportManager {
   }
 
   exportData() {
-    const format = document.querySelector('input[name="export-format"]:checked').value;
-    const filename = `hisab-hilal-${new Date().toISOString().split('T')[0]}`;
+    const format = document.querySelector(
+      'input[name="export-format"]:checked',
+    ).value;
+    const filename = `hisab-hilal-${new Date().toISOString().split("T")[0]}`;
 
     switch (format) {
-      case 'csv':
+      case "csv":
         this.exportCSV(filename);
         break;
-      case 'txt':
+      case "txt":
         this.exportTXT(filename);
         break;
-      case 'pdf':
+      case "pdf":
         this.exportPDF(filename);
         break;
     }
 
-    this.closeModal(document.querySelector('.export-modal'));
+    this.closeModal(document.querySelector(".export-modal"));
   }
 
   async exportCSV(filename) {
     const csv = this.convertToCSV(this.currentData);
-    
+
     if (window.__TAURI__) {
       try {
-        const { save } = await import('@tauri-apps/plugin-dialog');
-        const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-        
+        const { save } = await import("@tauri-apps/plugin-dialog");
+        const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+
         const filePath = await save({
-          filters: [{ name: 'CSV', extensions: ['csv'] }],
-          defaultPath: `${filename}.csv`
+          filters: [{ name: "CSV", extensions: ["csv"] }],
+          defaultPath: `${filename}.csv`,
         });
 
         if (filePath) {
           await writeTextFile(filePath, csv);
-          this.showToast('CSV exported via Tauri.', 'success');
+          this.showToast("CSV exported via Tauri.", "success");
         }
       } catch (error) {
-        console.error('Tauri CSV export failed:', error);
-        this.downloadFile(csv, `${filename}.csv`, 'text/csv');
+        console.error("Tauri CSV export failed:", error);
+        this.downloadFile(csv, `${filename}.csv`, "text/csv");
       }
     } else {
-      this.downloadFile(csv, `${filename}.csv`, 'text/csv');
-      this.showToast('CSV downloaded via browser.', 'success');
+      this.downloadFile(csv, `${filename}.csv`, "text/csv");
+      this.showToast("CSV downloaded via browser.", "success");
     }
   }
 
   async exportTXT(filename) {
     const txt = this.convertToTXT(this.currentData);
-    
+
     if (window.__TAURI__) {
       try {
-        const { save } = await import('@tauri-apps/plugin-dialog');
-        const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-        
+        const { save } = await import("@tauri-apps/plugin-dialog");
+        const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+
         const filePath = await save({
-          filters: [{ name: 'Text Files', extensions: ['txt'] }],
-          defaultPath: `${filename}.txt`
+          filters: [{ name: "Text Files", extensions: ["txt"] }],
+          defaultPath: `${filename}.txt`,
         });
 
         if (filePath) {
           await writeTextFile(filePath, txt);
-          this.showToast('TXT exported via Tauri.', 'success');
+          this.showToast("TXT exported via Tauri.", "success");
         }
       } catch (error) {
-        console.error('Tauri TXT export failed:', error);
-        this.downloadFile(txt, `${filename}.txt`, 'text/plain');
+        console.error("Tauri TXT export failed:", error);
+        this.downloadFile(txt, `${filename}.txt`, "text/plain");
       }
     } else {
-      this.downloadFile(txt, `${filename}.txt`, 'text/plain');
-      this.showToast('TXT downloaded via browser.', 'success');
+      this.downloadFile(txt, `${filename}.txt`, "text/plain");
+      this.showToast("TXT downloaded via browser.", "success");
     }
   }
 
   exportPDF(filename) {
     // Create a simple HTML-based PDF
     const content = this.generatePDFContent(this.currentData);
-    const printWindow = window.open('', '_blank');
+    const printWindow = window.open("", "_blank");
     if (printWindow) {
       printWindow.document.write(content);
       printWindow.document.close();
-      this.showToast('Print dialog opened.', 'info');
+      this.showToast("Print dialog opened.", "info");
     } else {
-      this.showToast('Popup blocked. Please allow popups to print.', 'error');
+      this.showToast("Popup blocked. Please allow popups to print.", "error");
     }
   }
 
   convertToCSV(data) {
-    if (!data) return '';
+    if (!data) return "";
 
     let csv = '"HISAB HILAL CALCULATION REPORT"\n';
     csv += `"Date","${data.observation_date?.day}/${data.observation_date?.month}/${data.observation_date?.year}"\n`;
     csv += `"Location","${data.location?.latitude?.toFixed(6)}","${data.location?.longitude?.toFixed(6)}"\n`;
-    csv += `"Timezone","GMT${data.location?.timezone >= 0 ? '+' : ''}${data.location?.timezone}"\n\n`;
+    csv += `"Timezone","GMT${data.location?.timezone >= 0 ? "+" : ""}${data.location?.timezone}"\n\n`;
 
     csv += '"VISIBILITY CRITERIA RESULTS"\n';
     csv += '"Criteria","Status","Method Type","Technical Details"\n';
 
     if (data.criteria_results) {
       Object.entries(data.criteria_results).forEach(([key, result]) => {
-        const visibility = result.is_visible ? 'VISIBLE' : 'NOT VISIBLE';
-        csv += `"${result.criteria_name}","${visibility}","${result.visibility_type}","${(result.additional_info || '').replace(/"/g, '""')}"\n`;
+        const visibility = result.is_visible ? "VISIBLE" : "NOT VISIBLE";
+        csv += `"${result.criteria_name}","${visibility}","${result.visibility_type}","${(result.additional_info || "").replace(/"/g, '""')}"\n`;
       });
     }
 
@@ -240,8 +251,8 @@ class ExportManager {
 
     if (data.ephemeris) {
       Object.entries(data.ephemeris).forEach(([key, value]) => {
-        if (typeof value !== 'object' && value !== null) {
-           csv += `"${this.formatLabel(key)}","${value}"\n`;
+        if (typeof value !== "object" && value !== null) {
+          csv += `"${this.formatLabel(key)}","${value}"\n`;
         }
       });
     }
@@ -250,44 +261,44 @@ class ExportManager {
   }
 
   convertToTXT(data) {
-    if (!data) return '';
+    if (!data) return "";
 
-    let txt = '==================================================\n';
-    txt += '         AL FALAK DPUA - HISAB HILAL REPORT        \n';
-    txt += '==================================================\n\n';
-    
+    let txt = "==================================================\n";
+    txt += "         AL FALAK DPUA - HISAB HILAL REPORT        \n";
+    txt += "==================================================\n\n";
+
     txt += `Observation Date : ${data.observation_date?.day}/${data.observation_date?.month}/${data.observation_date?.year}\n`;
     txt += `Location         : ${data.location?.latitude?.toFixed(6)}, ${data.location?.longitude?.toFixed(6)}\n`;
     txt += `Elevation        : ${data.location?.elevation}m\n`;
-    txt += `Timezone         : GMT${data.location?.timezone >= 0 ? '+' : ''}${data.location?.timezone}\n`;
+    txt += `Timezone         : GMT${data.location?.timezone >= 0 ? "+" : ""}${data.location?.timezone}\n`;
     txt += `Generated at     : ${new Date().toLocaleString()}\n\n`;
 
-    txt += '--- VISIBILITY CRITERIA RESULTS ---\n';
-    txt += ''.padEnd(50, '-') + '\n';
+    txt += "--- VISIBILITY CRITERIA RESULTS ---\n";
+    txt += "".padEnd(50, "-") + "\n";
     if (data.criteria_results) {
       Object.entries(data.criteria_results).forEach(([key, result]) => {
-        const visibility = result.is_visible ? '[YES]' : '[NO ]';
+        const visibility = result.is_visible ? "[YES]" : "[NO ]";
         txt += `${visibility} ${result.criteria_name.padEnd(25)} | ${result.visibility_type}\n`;
         if (result.additional_info) {
           txt += `      Info: ${result.additional_info}\n`;
         }
       });
     }
-    txt += '\n';
+    txt += "\n";
 
-    txt += '--- DETAILED EPHEMERIS DATA ---\n';
-    txt += ''.padEnd(50, '-') + '\n';
+    txt += "--- DETAILED EPHEMERIS DATA ---\n";
+    txt += "".padEnd(50, "-") + "\n";
     if (data.ephemeris) {
       Object.entries(data.ephemeris).forEach(([key, value]) => {
-        if (typeof value !== 'object' && value !== null) {
-           txt += `${this.formatLabel(key).padEnd(30)}: ${value}\n`;
+        if (typeof value !== "object" && value !== null) {
+          txt += `${this.formatLabel(key).padEnd(30)}: ${value}\n`;
         }
       });
     }
 
-    txt += '\n==================================================\n';
-    txt += '      © 2026 Al Falak DPUA - Hisab Hilal          \n';
-    txt += '==================================================\n';
+    txt += "\n==================================================\n";
+    txt += "      © 2026 Al Falak DPUA - Hisab Hilal          \n";
+    txt += "==================================================\n";
 
     return txt;
   }
@@ -359,50 +370,57 @@ class ExportManager {
   }
 
   generatePDFCriteriaRows(data) {
-    if (!data.criteria_results) return '';
+    if (!data.criteria_results) return "";
 
-    return Object.entries(data.criteria_results).map(([criteria, result]) => {
-      const statusClass = result.is_visible ? 'visible' : 'not-visible';
-      const statusText = result.is_visible ? 'VISIBLE' : 'NOT VISIBLE';
-      
-      return `
+    return Object.entries(data.criteria_results)
+      .map(([criteria, result]) => {
+        const statusClass = result.is_visible ? "visible" : "not-visible";
+        const statusText = result.is_visible ? "VISIBLE" : "NOT VISIBLE";
+
+        return `
         <tr>
           <td>${criteria}</td>
           <td class="${statusClass}">${statusText}</td>
-          <td>${result.additional_info || 'N/A'}</td>
+          <td>${result.additional_info || "N/A"}</td>
         </tr>
       `;
-    }).join('');
+      })
+      .join("");
   }
 
   generatePDFEphemerisRows(data) {
-      if (!data.ephemeris) return '';
-      
-      return Object.entries(data.ephemeris)
-        .filter(([_, value]) => typeof value !== 'object' && value !== null)
-        .map(([key, value]) => `
+    if (!data.ephemeris) return "";
+
+    return Object.entries(data.ephemeris)
+      .filter(([_, value]) => typeof value !== "object" && value !== null)
+      .map(
+        ([key, value]) => `
             <tr>
                 <td>${this.formatLabel(key)}</td>
                 <td style="font-family: monospace;">${value}</td>
             </tr>
-        `).join('');
+        `,
+      )
+      .join("");
   }
 
   formatLabel(key) {
     return key
-        .replace(/_/g, ' ')
-        .replace(/([A-Z])/g, ' $1') // Add space before camelCase text if any
-        .replace(/\b\w/g, l => l.toUpperCase()); // Capitalize first letter
+      .replace(/_/g, " ")
+      .replace(/([A-Z])/g, " $1") // Add space before camelCase text if any
+      .replace(/\b\w/g, (l) => l.toUpperCase()); // Capitalize first letter
   }
 
   formatValue(val) {
-      return (val !== undefined && val !== null && typeof val === 'number') ? val.toFixed(4) : (val || 'N/A');
+    return val !== undefined && val !== null && typeof val === "number"
+      ? val.toFixed(4)
+      : val || "N/A";
   }
 
   downloadFile(content, filename, mimeType) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = filename;
     document.body.appendChild(link);
@@ -411,16 +429,19 @@ class ExportManager {
     URL.revokeObjectURL(url);
   }
 
-  showToast(message, type = 'info') {
-    const toast = document.createElement('div');
+  showToast(message, type = "info") {
+    const toast = document.createElement("div");
     toast.className = `toast toast-${type}`;
     const iconHtml = {
-      'success': '<svg class="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
-      'error': '<svg class="w-5 h-5 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
-      'warning': '<svg class="w-5 h-5 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>',
-      'info': '<svg class="w-5 h-5 text-info" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+      success:
+        '<svg class="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+      error:
+        '<svg class="w-5 h-5 text-error" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+      warning:
+        '<svg class="w-5 h-5 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>',
+      info: '<svg class="w-5 h-5 text-info" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
     };
-    
+
     toast.innerHTML = `
       <span class="toast-icon">${iconHtml[type] || iconHtml.info}</span>
       <span class="toast-message">${message}</span>
@@ -429,7 +450,7 @@ class ExportManager {
     document.body.appendChild(toast);
 
     setTimeout(() => {
-      toast.style.animation = 'toastFadeOut 0.3s ease-out';
+      toast.style.animation = "toastFadeOut 0.3s ease-out";
       setTimeout(() => {
         if (toast.parentNode) {
           toast.parentNode.removeChild(toast);
@@ -446,40 +467,136 @@ class ExportManager {
 // Tab Manager
 class TabManager {
   constructor() {
+    // Expose switchTab to global window object for navbar buttons
+    window.switchTab = this.switchTab.bind(this);
     this.init();
   }
 
   init() {
-    const tabButtons = document.querySelectorAll('.tab-button');
-    const tabContents = document.querySelectorAll('.tab-content');
+    const tabButtons = document.querySelectorAll(".tab-button");
+    const tabContents = document.querySelectorAll(".tab-content");
 
-    tabButtons.forEach(button => {
-      button.addEventListener('click', () => {
-        const tabId = button.getAttribute('data-tab');
+    tabButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const tabId = button.getAttribute("data-tab");
         this.switchTab(tabId);
       });
     });
   }
 
   switchTab(tabId) {
+    // Handle Map page navigation (page-level, not tab)
+    const tabsSection = document.querySelector("#tabs-section");
+    const pageMap = document.getElementById("page-map");
+    const heroSection = document.getElementById("main-content");
+    const dateConversionSection = document.getElementById(
+      "date-conversion-section",
+    );
+    const statsSection = document.getElementById("stats-section");
+    const footer = document.querySelector("footer");
+    const floatingCalcBtn = document.querySelector("calculate-button");
+    const aboutModal = document.querySelector("about-modal");
+
+    if (tabId === "map") {
+      // Hide calculation sections, show Map page
+      if (heroSection) heroSection.style.display = "none";
+      if (tabsSection) tabsSection.style.display = "none";
+      if (dateConversionSection) dateConversionSection.style.display = "none";
+      if (statsSection) statsSection.style.display = "none";
+      if (footer) footer.style.display = "none";
+      if (floatingCalcBtn) floatingCalcBtn.style.display = "none";
+      if (aboutModal) aboutModal.style.display = "none";
+      if (pageMap) pageMap.classList.remove("hidden");
+      // Scroll to top
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    // Show calculation sections, hide Map page
+    if (heroSection) heroSection.style.display = "";
+    if (tabsSection) tabsSection.style.display = "block";
+    // Don't change dateConversionSection - controlled by showDateConversion flag
+    // Restore stats section visibility based on calculation result
+    if (window.app && typeof window.app.restoreStatsVisibility === "function") {
+      window.app.restoreStatsVisibility();
+    } else {
+      // Fallback: always show stats section (will show empty data if no calculation yet)
+      const statsSectionFallback = document.getElementById("stats-section");
+      if (statsSectionFallback) statsSectionFallback.style.display = "block";
+    }
+    if (footer) footer.style.display = "block";
+    if (floatingCalcBtn) floatingCalcBtn.style.display = "block";
+    if (aboutModal) aboutModal.style.display = "block";
+    if (pageMap) pageMap.classList.add("hidden");
+
     // Remove active class from all buttons and contents
-    document.querySelectorAll('.tab-button').forEach(btn => {
-      btn.classList.remove('active');
+    document.querySelectorAll('[role="tab"]').forEach((btn) => {
+      btn.classList.remove("tab-active");
+      btn.classList.add(
+        "h-12",
+        "rounded-xl",
+        "font-bold",
+        "uppercase",
+        "text-xs",
+        "tracking-widest",
+        "transition-all",
+        "duration-200",
+        "hover:bg-base-200",
+      );
+      btn.classList.remove(
+        "tab-active",
+        "!bg-primary",
+        "!text-primary-content",
+        "shadow-sm",
+      );
     });
-    document.querySelectorAll('.tab-content').forEach(content => {
-      content.classList.remove('active');
+    document.querySelectorAll(".tab-content").forEach((content) => {
+      content.classList.remove("active");
+      content.classList.add("hidden");
     });
 
     // Add active class to selected button and content
-    const activeButton = document.querySelector(`.tab-button[data-tab="${tabId}"]`);
-    const activeContent = document.getElementById(tabId);
-    
+    const activeButton = document.querySelector(
+      `[role="tab"][data-tab="${tabId}"]`,
+    );
+    const activeContent = document.getElementById(`tab-${tabId}`);
+
     if (activeButton) {
-      activeButton.classList.add('active');
+      activeButton.classList.add("tab-active");
+      activeButton.classList.remove(
+        "h-12",
+        "rounded-xl",
+        "font-bold",
+        "uppercase",
+        "text-xs",
+        "tracking-widest",
+        "transition-all",
+        "duration-200",
+        "hover:bg-base-200",
+      );
+      activeButton.classList.add(
+        "h-12",
+        "rounded-xl",
+        "font-extrabold",
+        "uppercase",
+        "text-xs",
+        "tracking-widest",
+        "transition-all",
+        "duration-300",
+        "!bg-primary",
+        "!text-primary-content",
+        "shadow-sm",
+      );
     }
     if (activeContent) {
-      activeContent.classList.add('active');
+      activeContent.classList.add("active");
+      activeContent.classList.remove("hidden");
     }
+
+    // Scroll to main content
+    document
+      .getElementById("main-content")
+      ?.scrollIntoView({ behavior: "smooth" });
   }
 }
 
@@ -494,18 +611,18 @@ class MapControlsManager {
   }
 
   setupEventListeners() {
-    const zoomInBtn = document.getElementById('map-zoom-in');
-    const zoomOutBtn = document.getElementById('map-zoom-out');
-    const resetBtn = document.getElementById('map-reset');
+    const zoomInBtn = document.getElementById("map-zoom-in");
+    const zoomOutBtn = document.getElementById("map-zoom-out");
+    const resetBtn = document.getElementById("map-reset");
 
     if (zoomInBtn) {
-      zoomInBtn.addEventListener('click', () => this.zoomIn());
+      zoomInBtn.addEventListener("click", () => this.zoomIn());
     }
     if (zoomOutBtn) {
-      zoomOutBtn.addEventListener('click', () => this.zoomOut());
+      zoomOutBtn.addEventListener("click", () => this.zoomOut());
     }
     if (resetBtn) {
-      resetBtn.addEventListener('click', () => this.resetView());
+      resetBtn.addEventListener("click", () => this.resetView());
     }
   }
 
@@ -532,15 +649,15 @@ class MapControlsManager {
 }
 
 // Initialize Application
-document.addEventListener('DOMContentLoaded', async () => {
-  console.log('Initializing Enhanced Hisab Hilal Application...');
+document.addEventListener("DOMContentLoaded", async () => {
+  console.log("Initializing Enhanced Hisab Hilal Application...");
 
   // Initialize i18n first
   await i18n.init();
   console.log(`i18n initialized (language: ${i18n.getLanguage()})`);
 
   // Listen for language changes
-  window.addEventListener('language-changed', (event) => {
+  window.addEventListener("language-changed", (event) => {
     console.log(`Language changed event received: ${event.detail.language}`);
   });
 
@@ -552,104 +669,124 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Initialize main app
   const app = new HilalApp();
-  
+
   // CRITICAL: Initialize the app to attach event listeners
-  app.init().then(() => {
-    console.log('HilalApp initialized successfully');
-  }).catch(error => {
-    console.error('Failed to initialize HilalApp:', error);
-  });
-  
+  app
+    .init()
+    .then(() => {
+      console.log("HilalApp initialized successfully");
+    })
+    .catch((error) => {
+      console.error("Failed to initialize HilalApp:", error);
+    });
+
   // Make app available globally for hero button
   window.app = app;
-  
+
   // Make export manager available globally
   window.exportManager = exportManager;
 
   // Listen for calculation results to update export data
-  document.addEventListener('calculation-complete', (event) => {
+  document.addEventListener("calculation-complete", (event) => {
     exportManager.setData(event.detail);
-    console.log('Export data updated');
+    console.log("Export data updated");
   });
 
   // Listen for export requests from components
-  document.addEventListener('export-click', () => {
-    console.log('Export event received');
+  document.addEventListener("export-click", () => {
+    console.log("Export event received");
     exportManager.showExportModal();
   });
 
-  document.addEventListener('print-click', () => {
-    console.log('Print event received');
-    const filename = `hisab-hilal-${new Date().toISOString().split('T')[0]}`;
+  document.addEventListener("print-click", () => {
+    console.log("Print event received");
+    const filename = `hisab-hilal-${new Date().toISOString().split("T")[0]}`;
     exportManager.exportPDF(filename);
   });
 
   // Handle About Page trigger
-  const aboutBtn = document.getElementById('about-nav-btn');
-  const aboutModal = document.querySelector('about-modal');
+  const aboutBtn = document.getElementById("about-nav-btn");
+  const aboutModal = document.querySelector("about-modal");
   if (aboutBtn && aboutModal) {
-    aboutBtn.addEventListener('click', (e) => {
+    aboutBtn.addEventListener("click", (e) => {
       e.preventDefault();
       aboutModal.open();
     });
   }
 
   // Map toggle functionality
-  const mapToggleBtn = document.getElementById('map-toggle');
-  const bottomRow = document.querySelector('.bottom-row');
-  const mapToggleText = document.getElementById('map-toggle-text');
-  const mapToggleIcon = document.getElementById('map-toggle-icon');
-  
+  const mapToggleBtn = document.getElementById("map-toggle");
+  const bottomRow = document.querySelector(".bottom-row");
+  const mapToggleText = document.getElementById("map-toggle-text");
+  const mapToggleIcon = document.getElementById("map-toggle-icon");
+
   if (mapToggleBtn && bottomRow) {
-    mapToggleBtn.addEventListener('click', () => {
-      bottomRow.classList.toggle('collapsed');
-      const isCollapsed = bottomRow.classList.contains('collapsed');
-      
-      mapToggleText.textContent = isCollapsed ? 'Show Map' : 'Hide Map';
-      mapToggleIcon.style.transform = isCollapsed ? 'rotate(180deg)' : 'rotate(0deg)';
+    mapToggleBtn.addEventListener("click", () => {
+      bottomRow.classList.toggle("collapsed");
+      const isCollapsed = bottomRow.classList.contains("collapsed");
+
+      mapToggleText.textContent = isCollapsed ? "Show Map" : "Hide Map";
+      mapToggleIcon.style.transform = isCollapsed
+        ? "rotate(180deg)"
+        : "rotate(0deg)";
     });
   }
 
   // Tab switching functionality
-  const tabs = document.querySelectorAll('.tab');
-  const tabContents = document.querySelectorAll('.tab-content');
-  
+  const tabs = document.querySelectorAll(".tab");
+  const tabContents = document.querySelectorAll(".tab-content");
+
   // Initialize ARIA states
-  tabs.forEach(tab => {
+  tabs.forEach((tab) => {
     const tabId = tab.dataset.tab;
-    tab.setAttribute('aria-controls', `tab-${tabId}`);
-    tab.setAttribute('aria-selected', tab.classList.contains('tab-active') ? 'true' : 'false');
+    tab.setAttribute("aria-controls", `tab-${tabId}`);
+    tab.setAttribute(
+      "aria-selected",
+      tab.classList.contains("tab-active") ? "true" : "false",
+    );
   });
 
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
       // 1. Reset all tabs to inactive state
-      tabs.forEach(t => {
-        t.classList.remove('tab-active', '!bg-primary', '!text-primary-content', 'shadow-sm', 'font-extrabold');
-        t.classList.add('font-bold'); // Default weight
-        t.setAttribute('aria-selected', 'false');
+      tabs.forEach((t) => {
+        t.classList.remove(
+          "tab-active",
+          "!bg-primary",
+          "!text-primary-content",
+          "shadow-sm",
+          "font-extrabold",
+        );
+        t.classList.add("font-bold"); // Default weight
+        t.setAttribute("aria-selected", "false");
       });
 
       // 2. Apply active state to clicked tab
-      tab.classList.add('tab-active', '!bg-primary', '!text-primary-content', 'shadow-sm', 'font-extrabold');
-      tab.classList.remove('font-bold');
-      tab.setAttribute('aria-selected', 'true');
-      
+      tab.classList.add(
+        "tab-active",
+        "!bg-primary",
+        "!text-primary-content",
+        "shadow-sm",
+        "font-extrabold",
+      );
+      tab.classList.remove("font-bold");
+      tab.setAttribute("aria-selected", "true");
+
       // 3. Toggle content visibility
-      tabContents.forEach(content => {
-        content.classList.remove('active');
-        content.classList.add('hidden');
+      tabContents.forEach((content) => {
+        content.classList.remove("active");
+        content.classList.add("hidden");
       });
-      
+
       const tabName = tab.dataset.tab;
       const targetContent = document.getElementById(`tab-${tabName}`);
       if (targetContent) {
-        targetContent.classList.add('active');
-        targetContent.classList.remove('hidden');
-        
+        targetContent.classList.add("active");
+        targetContent.classList.remove("hidden");
+
         // 4. Handle map rendering when tab becomes visible
-        if (tabName === 'map') {
-          const mapComp = document.querySelector('map-visualization');
+        if (tabName === "map") {
+          const mapComp = document.querySelector("map-visualization");
           if (mapComp) {
             setTimeout(() => {
               mapComp.invalidateSize();
@@ -661,21 +798,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Hero Calculate Button
-  const heroCalculateBtn = document.getElementById('hero-calculate-btn');
-  const heroLoading = document.getElementById('hero-loading');
-  
+  const heroCalculateBtn = document.getElementById("hero-calculate-btn");
+  const heroLoading = document.getElementById("hero-loading");
+
   if (heroCalculateBtn) {
-    heroCalculateBtn.addEventListener('click', async () => {
-      console.log('Hero Calculate clicked');
-      
+    heroCalculateBtn.addEventListener("click", async () => {
+      console.log("Hero Calculate clicked");
+
       // Show loading
-      heroCalculateBtn.classList.add('btn-disabled');
-      heroLoading.classList.remove('hidden');
-      
+      heroCalculateBtn.classList.add("btn-disabled");
+      heroLoading.classList.remove("hidden");
+
       try {
         // Show skeleton loader
-        const resultsDisplay = document.querySelector('results-display');
-        if (resultsDisplay && typeof resultsDisplay.showSkeleton === 'function') {
+        const resultsDisplay = document.querySelector("results-display");
+        if (
+          resultsDisplay &&
+          typeof resultsDisplay.showSkeleton === "function"
+        ) {
           resultsDisplay.showSkeleton();
         }
 
@@ -683,27 +823,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (window.app) {
           await window.app.updateVisibilityZones();
           await window.app.updateCalculations();
-          
+
           // Trigger rolling numbers animation
           const stats = [
-            { id: 'stat-altitude', suffix: '°', useDMS: true },
-            { id: 'stat-elongation', suffix: '°', useDMS: true },
-            { id: 'stat-age', suffix: 'm', useDMS: false, convert: (v) => v * 60 } // Convert hours to minutes
+            { id: "stat-altitude", suffix: "°", useDMS: true },
+            { id: "stat-elongation", suffix: "°", useDMS: true },
+            {
+              id: "stat-age",
+              suffix: "m",
+              useDMS: false,
+              convert: (v) => v * 60,
+            }, // Convert hours to minutes
           ];
 
           // Get the actual values from the ephemeris data before animation overwrites them
           const eph = window.app?.currentCalculation?.ephemeris;
           const statValues = {
-            'stat-altitude': eph?.moon_altitude_airy_topo,
-            'stat-elongation': eph?.elongation_topo,
-            'stat-age': eph?.moon_age_hours_topo ? eph.moon_age_hours_topo * 60 : null // Convert to minutes
+            "stat-altitude": eph?.moon_altitude_airy_topo,
+            "stat-elongation": eph?.elongation_topo,
+            "stat-age": eph?.moon_age_hours_topo
+              ? eph.moon_age_hours_topo * 60
+              : null, // Convert to minutes
           };
 
-          stats.forEach(stat => {
+          stats.forEach((stat) => {
             const el = document.getElementById(stat.id);
             if (el) {
               const finalValue = statValues[stat.id];
-              if (typeof finalValue === 'number' && !isNaN(finalValue)) {
+              if (typeof finalValue === "number" && !isNaN(finalValue)) {
                 animateValue(el, 0, finalValue, 1500, stat.suffix, stat.useDMS);
               }
             }
@@ -711,30 +858,69 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       } finally {
         // Hide loading
-        heroCalculateBtn.classList.remove('btn-disabled');
-        heroLoading.classList.add('hidden');
+        heroCalculateBtn.classList.remove("btn-disabled");
+        heroLoading.classList.add("hidden");
+      }
+    });
+  }
+
+  // Map Calculate Button
+  const mapCalculateBtn = document.getElementById("map-calculate-btn");
+  const mapLoading = document.getElementById("map-loading");
+
+  if (mapCalculateBtn) {
+    mapCalculateBtn.addEventListener("click", async () => {
+      console.log("Map Calculate clicked");
+
+      // Show loading
+      mapCalculateBtn.classList.add("btn-disabled");
+      mapLoading.classList.remove("hidden");
+
+      try {
+        // Trigger calculation (reuse existing app logic)
+        if (window.app) {
+          await window.app.updateVisibilityZones();
+          await window.app.updateCalculations();
+
+          // Refresh map visualization
+          const mapViz = document.getElementById("map-visualization");
+          if (mapViz && typeof mapViz.refresh === "function") {
+            mapViz.refresh();
+          }
+        }
+      } finally {
+        // Hide loading
+        mapCalculateBtn.classList.remove("btn-disabled");
+        mapLoading.classList.add("hidden");
       }
     });
   }
 
   // Rolling Number Animation Utility
-  function animateValue(obj, start, end, duration, suffix = '', useDMS = false) {
+  function animateValue(
+    obj,
+    start,
+    end,
+    duration,
+    suffix = "",
+    useDMS = false,
+  ) {
     let startTimestamp = null;
     const step = (timestamp) => {
       if (!startTimestamp) startTimestamp = timestamp;
       const progress = Math.min((timestamp - startTimestamp) / duration, 1);
       // Ease-out cubic function for smooth roll
       const easeOut = 1 - Math.pow(1 - progress, 3);
-      
+
       const current = progress * (end - start) + start;
-      
+
       if (useDMS) {
         // For DMS format, show decimal during animation, then final DMS
         obj.innerHTML = current.toFixed(2) + suffix;
       } else {
         obj.innerHTML = current.toFixed(2) + suffix;
       }
-      
+
       if (progress < 1) {
         window.requestAnimationFrame(step);
       } else {
@@ -749,5 +935,5 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.requestAnimationFrame(step);
   }
 
-  console.log('Application initialized successfully');
+  console.log("Application initialized successfully");
 });

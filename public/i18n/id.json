@@ -1,11 +1,12 @@
 {
   "app": {
     "title": "Al Falak DPUA - Kalkulator Hisab Hilal",
-    "subtitle": "Perhitungan astronomis untuk visibilitas bulan sabit",
-    "tagline": "Alat perhitungan astronomis modern untuk prediksi ketampakan hilal"
+    "subtitle": "Perhitungan astronomis untuk visibilitas bulan sabit"
   },
   "navigation": {
     "home": "Beranda",
+    "calculation": "Perhitungan",
+    "map": "Peta",
     "hilal": "Visibilitas Hilal",
     "prayerTimes": "Jadwal Shalat",
     "calendar": "Konversi Kalender",

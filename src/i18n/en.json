@@ -1,11 +1,12 @@
 {
   "app": {
     "title": "Al Falak DPUA - Hisab Hilal Calculator",
-    "subtitle": "Astronomical calculation for crescent moon visibility",
-    "tagline": "Modern astronomical calculation tool for crescent moon visibility"
+    "subtitle": "Astronomical calculation for crescent moon visibility"
   },
   "navigation": {
     "home": "Home",
+    "calculation": "Calculation",
+    "map": "Map",
     "hilal": "Hilal Visibility",
     "prayerTimes": "Prayer Times",
     "calendar": "Calendar Conversion",

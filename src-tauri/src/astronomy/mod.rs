@@ -8,6 +8,9 @@ pub mod hilal;
 pub mod lunar_position;
 pub mod moon;
 pub mod moon_phases;
+pub mod moon_phases_vb6;
+pub mod moon_phases_vb6_debug; // VB6-style moon phases calculation
+pub mod moonrise_moonset; // NEW: Corrected moonset calculation
 pub mod nutation;
 pub mod parallax;
 pub mod prayer;
@@ -46,6 +49,10 @@ pub use conjunction::{
 
 // Re-export ephemeris_utils functions for debugging
 pub use ephemeris_utils::{
-    calculate_lag_time, calculate_moonrise, calculate_moonset, get_moon_position_data, modulus,
-    refraction_apparent_altitude, ymd_to_jd, MoonPosData,
+    calculate_arah_hilal, calculate_crescent_direction, calculate_crescent_width,
+    calculate_delta_t, calculate_illumination, calculate_kedudukan_hilal, calculate_lag_time,
+    calculate_moonrise, calculate_moonset, calculate_phase_angle, format_jd_to_datetime,
+    get_moon_position_data, modulus, modulus_vb6, refraction_apparent_altitude, ymd_to_jd,
+    MoonPosData,
 };
+pub use moonrise_moonset::calculate_moonset_corrected;

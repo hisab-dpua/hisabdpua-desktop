@@ -12,8 +12,12 @@
 
   --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
 }
 
 /* Global Font Application */
@@ -69,12 +73,16 @@ body {
 
 /* Smooth transitions for theme switching */
 html {
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
 }
 
 /* Theme Toggle Animation */
 .theme-toggle-btn svg {
-  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+  transition:
+    transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.3s ease;
 }
 
 .theme-toggle-btn:hover svg {
@@ -96,7 +104,9 @@ html {
 /* Dark Mode Specific Overrides */
 [data-theme="dark"] .card {
   border-color: #1e293b;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
+  box-shadow:
+    0 10px 15px -3px rgba(0, 0, 0, 0.5),
+    0 4px 6px -2px rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="dark"] .leaflet-container {
@@ -104,7 +114,8 @@ html {
 }
 
 [data-theme="dark"] .leaflet-tile-pane {
-  filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.7);
+  filter: brightness(0.6) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3)
+    brightness(0.7);
 }
 
 [data-theme="dark"] .navbar {
@@ -122,8 +133,21 @@ html {
 }
 
 /* Apply transitions only to interactive elements that need them (better performance) */
-button, a, input, textarea, select, .card, .btn, .tab, .badge, .stat {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+button,
+a,
+input,
+textarea,
+select,
+.card,
+.btn,
+.tab,
+.badge,
+.stat {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
 }
 
 /* Star-field Background Animation */
@@ -176,7 +200,9 @@ button, a, input, textarea, select, .card, .btn, .tab, .badge, .stat {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(0, 0, 0, 0.1);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="dark"] .glass-panel {
@@ -192,7 +218,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Montserrat', var(--font-sans);
+  font-family: "Montserrat", var(--font-sans);
   letter-spacing: -0.025em;
 }
 
@@ -233,7 +259,6 @@ h6 {
 }
 
 @keyframes skeleton-pulse {
-
   0%,
   100% {
     opacity: 1;
@@ -250,12 +275,16 @@ h6 {
 
 /* Custom transitions and utility classes */
 .hover-lift {
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  transition:
+    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s ease;
 }
 
 .hover-lift:hover {
   transform: translateY(-4px);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  box-shadow:
+    0 10px 25px -5px rgba(0, 0, 0, 0.1),
+    0 8px 10px -6px rgba(0, 0, 0, 0.1);
 }
 
 .btn-hover-scale {
@@ -267,9 +296,10 @@ h6 {
 }
 
 .card {
-  transition: border-color 0.3s ease, transform 0.3s ease;
+  transition:
+    border-color 0.3s ease,
+    transform 0.3s ease;
 }
-
 
 /* Custom Astronomical Visualization Styles */
 /* These are specific to map and chart rendering that DaisyUI doesn't cover */
@@ -292,6 +322,12 @@ map-visualization {
   width: 100%;
   height: 100%;
   min-height: 400px;
+  position: relative;
+}
+
+/* Map Visualization Card - ensure proper height */
+.map-card-container {
+  min-height: 500px;
   position: relative;
 }
 
@@ -595,7 +631,9 @@ select:focus {
   background: var(--fallback-b1, oklch(var(--b1)));
   color: var(--fallback-bc, oklch(var(--bc)));
   border-radius: 12px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
   max-width: 500px;
   width: 90%;
   animation: slideUp 0.3s ease-out;
@@ -723,7 +761,9 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow:
+    0 10px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
   animation: slideUp 0.3s ease-out;
   z-index: 999;
   max-width: 400px;

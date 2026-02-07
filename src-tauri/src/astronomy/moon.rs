@@ -4,12 +4,21 @@ use super::lunar_position;
 use crate::{CelestialPosition, JulianDay}; // Use our VB6-compatible implementation
 
 /// Hitung posisi bulan geosentris menggunakan VB6-compatible Jean Meeus
+/// Hitung posisi bulan geosentris menggunakan VB6-compatible Jean Meeus
 pub fn geocentric_position(jd: JulianDay) -> CelestialPosition {
-    // Menggunakan implementasi lokal yang match VB6 EXACTLY
-    let moon_ecl = lunar_position::geocent_ecl_pos(jd);
+    // Calculate Delta T to convert JD (UT) to JDE (TT)
+    // Jean Meeus algorithms require Dynamical Time (JDE)
+    let date = crate::calendar::jd_to_gregorian(jd);
+    let dt_sec = super::sun_vb6::delta_t(date.year, date.month, date.day);
+    let jde = jd + dt_sec / 86400.0;
+
+    // Menggunakan implementasi lokal yang match VB6 EXACTLY with JDE
+    let moon_ecl = lunar_position::geocent_ecl_pos(jde);
 
     // Konversi dari ekliptika ke equatorial
-    let obliquity = crate::astronomy::coordinates::true_obliquity(jd);
+    // Note: Obliquity also needs JDE ideally, but difference is negligible for nutation
+    // Using jde for consistency
+    let obliquity = crate::astronomy::coordinates::true_obliquity(jde);
     let (ra, decl) = crate::astronomy::coordinates::ecliptic_to_equatorial(
         moon_ecl.longitude,
         moon_ecl.latitude,
