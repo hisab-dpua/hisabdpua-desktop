@@ -149,7 +149,7 @@ jobs:
         uses: actions-rs/toolchain@v1
         with:
           toolchain: stable
-          profile: release
+          profile: minimal
           override: true
 
       - name: Run performance benchmarks
