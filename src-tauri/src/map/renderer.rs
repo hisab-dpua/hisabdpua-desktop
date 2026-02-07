@@ -41,17 +41,23 @@ impl MapRenderer {
         self.height
     }
 
-    /// Convert longitude to x coordinate
+    /// Convert longitude (-180 to +180) to x pixel coordinate
     pub fn lon_to_x(&self, lon: f64) -> i32 {
-        // Longitude: -180 to 180 -> 0 to width
-        let x = (lon + 180.0) * (self.width as f64 / 360.0);
-        x.round() as i32
+        let normalized = (lon + 180.0) % 360.0;
+        let normalized = if normalized < 0.0 {
+            normalized + 360.0
+        } else {
+            normalized
+        };
+        let scale = self.width as f64 / 360.0;
+        (normalized * scale) as i32
     }
 
-    /// Convert latitude to y coordinate
+    /// Convert latitude (-90 to +90) to y pixel coordinate
+    /// Same as world-map-outline.png: PNG TOP = North = lat=+90
     pub fn lat_to_y(&self, lat: f64) -> i32 {
-        // Latitude: 90 to -90 -> 0 to height
-        // Applied vertical stretch
+        // Center lat=0 at y=height/2
+        // Stretching factor applied to dy
         let center_y = self.height as f64 / 2.0;
         let scale = (self.height as f64 / 180.0) * self.vertical_stretch;
         let y = center_y - (lat * scale);
@@ -100,10 +106,19 @@ impl MapRenderer {
         }
     }
 
-    // Convert x coordinate to longitude
+    /// Convert x pixel coordinate to longitude
     pub fn x_to_lon(&self, x: i32) -> f64 {
         let scale = self.width as f64 / 360.0;
-        (x as f64 / scale) - 180.0
+        let mut lon = (x as f64 / scale) - 180.0;
+
+        // Normalize to [-180, 180)
+        while lon >= 180.0 {
+            lon -= 360.0;
+        }
+        while lon < -180.0 {
+            lon += 360.0;
+        }
+        lon
     }
 
     /// Export image as PNG bytes

@@ -13,6 +13,7 @@ pub mod odeh;
 pub mod turkey;
 pub mod wujudul_hilal;
 pub mod yallop;
+pub mod yallop_map; // Map-specific Yallop (uses longitude offset, no timezone)
 
 // Re-export tipe data dan fungsi
 pub use additional::{evaluate_kig, evaluate_kriteria_29, KigResult, Kriteria29Result};

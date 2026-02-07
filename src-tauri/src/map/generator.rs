@@ -87,15 +87,58 @@ impl MapGenerator {
 
                 // CRITICAL PERFORMANCE FIX: ONE evaluation call per pixel
                 // The new evaluate_* returns everything we need: code, obs_jd
-                let (code, obs_jd) = if criteria == "ODEH" {
+                let criteria_upper = criteria.to_uppercase();
+                let (code, obs_jd) = if criteria_upper == "ODEH" {
                     let res =
                         crate::criteria::odeh::evaluate_odeh(&location, &eval_date, is_evening);
                     (res.visibility_code, res.observation_jd)
-                } else {
-                    let res = crate::criteria::yallop::evaluate_yallop(
-                        &location, &eval_date, is_evening, conj_jd,
+                } else if criteria_upper == "MABIMS" {
+                    // MABIMS is binary: A (Visible) or F (NotVisible)
+                    let jd = crate::calendar::gregorian_to_jd(&eval_date);
+                    let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
+                    let sunset_hour_ut = sunset_hour - location.timezone;
+                    let sunset_jd = jd + (sunset_hour_ut / 24.0);
+
+                    let res =
+                        crate::criteria::mabims::evaluate_new_mabims(&location, conj_jd, sunset_jd);
+                    let code = if res.is_visible {
+                        VisibilityCode::A
+                    } else {
+                        VisibilityCode::F
+                    };
+                    (code, sunset_jd)
+                } else if criteria_upper == "TURKEY" || criteria_upper == "KHGT" {
+                    // Turkey and KHGT use fixed thresholds (Diyanet style)
+                    let res = crate::criteria::turkey::evaluate_turkey(&location, &eval_date, true);
+                    let code = if res.is_visible {
+                        VisibilityCode::A
+                    } else {
+                        VisibilityCode::F
+                    };
+                    let jd = crate::calendar::gregorian_to_jd(&eval_date);
+                    let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
+                    let sunset_hour_ut = sunset_hour - location.timezone;
+                    let sunset_jd = jd + (sunset_hour_ut / 24.0);
+                    (code, sunset_jd)
+                } else if criteria_upper == "WUJUDULHILAL" || criteria_upper == "WUJUDUL HILAL" {
+                    let res = crate::criteria::wujudul_hilal::evaluate_wujudul_hilal(
+                        &location, &eval_date, conj_jd,
                     );
-                    (res.visibility_code, res.observation_jd)
+                    let code = if res.is_visible {
+                        VisibilityCode::A
+                    } else {
+                        VisibilityCode::F
+                    };
+                    let jd = crate::calendar::gregorian_to_jd(&eval_date);
+                    let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
+                    let sunset_hour_ut = sunset_hour - location.timezone;
+                    let sunset_jd = jd + (sunset_hour_ut / 24.0);
+                    (code, sunset_jd)
+                } else {
+                    // Use map-specific Yallop (timezone=0, longitude offset)
+                    crate::criteria::yallop_map::evaluate_yallop_for_map(
+                        &location, &eval_date, is_evening, conj_jd,
+                    )
                 };
 
                 // 1. Set pixel color for visibility zone

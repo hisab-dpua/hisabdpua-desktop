@@ -7,8 +7,20 @@ export class MapVisualization extends HTMLElement {
     this.api = new HilalAPI();
     this.i18n = i18n;
     this.currentMapType = "NewCrescent"; // Alignment with Rust enum
-    this.currentCriteria = "ODEH";
+    this._currentCriteria = "ODEH";
     this.isLoading = false;
+  }
+
+  get currentCriteria() {
+    return this._currentCriteria;
+  }
+
+  set currentCriteria(value) {
+    if (this._currentCriteria === value) return;
+    this._currentCriteria = value;
+    const select = this.querySelector("#map-criteria-select");
+    if (select) select.value = value;
+    console.log(`[MAP] currentCriteria set to: ${value}`);
   }
 
   t(key, defaultValue = key) {
@@ -172,6 +184,12 @@ export class MapVisualization extends HTMLElement {
 
     selectCriteria?.addEventListener("change", (e) => {
       this.currentCriteria = e.target.value;
+      this.dispatchEvent(
+        new CustomEvent("criteria-changed", {
+          detail: { criteria: e.target.value },
+          bubbles: true,
+        }),
+      );
     });
 
     // No longer listening to global date updates for independence

@@ -256,8 +256,23 @@ export class HilalApp {
 
     // Listen for criteria changes
     document.addEventListener("criteria-changed", (event) => {
-      this.selectedCriteria = event.detail.criteria;
-      console.log("Criteria changed to:", this.selectedCriteria);
+      const { criteria } = event.detail;
+      if (this.selectedCriteria === criteria) return;
+
+      this.selectedCriteria = criteria;
+      console.log("Global criteria synchronized to:", this.selectedCriteria);
+
+      // Update UI components to stay in sync
+      if (
+        this.criteriaPanel &&
+        typeof this.criteriaPanel.setSelectedCriteria === "function"
+      ) {
+        this.criteriaPanel.setSelectedCriteria(this.selectedCriteria);
+      }
+      if (this.mapVisualization) {
+        this.mapVisualization.currentCriteria = this.selectedCriteria;
+      }
+
       // Update visibility zones with new criteria
       this.updateVisibilityZones();
     });
