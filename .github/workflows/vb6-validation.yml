@@ -238,7 +238,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: validation-report
-          path: validation_report.md
+          path: src-tauri/validation_report.md
 
   nightly-validation:
     name: Nightly Validation (Main branch only)
@@ -261,7 +261,7 @@ jobs:
         uses: actions-rs/toolchain@v1
         with:
           toolchain: stable
-          profile: release
+          profile: minimal
           override: true
 
       - name: Run comprehensive validation
@@ -287,4 +287,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: nightly-validation-report
-          path: nightly_report.md
+          path: src-tauri/nightly_report.md
