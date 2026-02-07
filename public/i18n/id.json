@@ -161,5 +161,12 @@
   "ephemeris": {
     "arahHilal": "Arah Hilal",
     "kedudukanHilal": "Kedudukan Hilal"
+  },
+  "map": {
+    "title": "Peta Visibilitas Global",
+    "calculate": "Hitung Peta",
+    "generating": "Menghitung Visibilitas Global...",
+    "new": "Hilal Awal Bulan",
+    "old": "Hilal Akhir Bulan"
   }
 }

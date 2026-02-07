@@ -313,121 +313,12 @@
         class="container mx-auto px-4 pb-12 animate-fade-in-up delay-50 hidden"
         id="page-map"
       >
-        <!-- Title -->
-        <h2 class="text-2xl font-bold mb-4 px-4" data-i18n="navigation.map">
-          Map
-        </h2>
-
-        <!-- Simple Calculation Form Card -->
-        <div class="card glass-panel shadow-xl hover-lift mb-6">
-          <div class="card-body p-4">
-            <div class="flex flex-wrap items-end gap-4">
-              <div class="flex-1 min-w-[200px]">
-                <label class="label">
-                  <span
-                    class="label-text font-semibold flex items-center gap-2"
-                  >
-                    <svg
-                      class="w-4 h-4 text-primary"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                      />
-                    </svg>
-                    <span data-i18n="labels.date">Calculation Date</span>
-                  </span>
-                </label>
-                <hijri-date-input id="map-date-input"></hijri-date-input>
-              </div>
-              <div class="min-w-[200px]">
-                <label class="label">
-                  <span
-                    class="label-text font-semibold flex items-center gap-2"
-                  >
-                    <svg
-                      class="w-4 h-4 text-primary"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                      />
-                    </svg>
-                    <span data-i18n="labels.criteria">Criteria</span>
-                  </span>
-                </label>
-                <modern-criteria-selector
-                  id="map-criteria-selector"
-                ></modern-criteria-selector>
-              </div>
-              <div>
-                <button
-                  class="btn btn-primary"
-                  id="map-calculate-btn"
-                  aria-label="Calculate hilal visibility for map"
-                >
-                  <svg
-                    class="w-5 h-5 mr-1"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path
-                      d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"
-                    />
-                  </svg>
-                  <span data-i18n="buttons.calculate">CALCULATE</span>
-                  <span
-                    class="loading loading-spinner loading-md hidden"
-                    id="map-loading"
-                  ></span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <!-- Map Visualization Card -->
-        <div class="card glass-panel shadow-xl hover-lift mb-6">
-          <div class="p-4 map-card-container">
+        <div
+          class="card glass-panel shadow-2xl hover-lift mb-6 overflow-hidden"
+        >
+          <div class="p-0 map-card-container min-h-[85vh]">
             <map-visualization id="map-visualization"></map-visualization>
-          </div>
-        </div>
-
-        <!-- Expanded Map Legend Card -->
-        <div class="card glass-panel shadow-xl hover-lift mb-6">
-          <div class="card-body p-4">
-            <h4 class="font-bold text-sm mb-3 flex items-center gap-2">
-              <svg
-                class="w-5 h-5 text-primary"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
-                />
-              </svg>
-              <span data-i18n="visibilityLevels.title">Visibility Legend</span>
-            </h4>
-            <div
-              id="map-legend-list"
-              class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3"
-            >
-              <!-- Dynamic legend items from MapVisualization.js -->
-            </div>
           </div>
         </div>
       </div>

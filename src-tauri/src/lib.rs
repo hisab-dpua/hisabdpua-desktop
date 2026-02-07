@@ -1,5 +1,3 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-
 use chrono::{Datelike, Timelike};
 
 // Tipe data fundamental
@@ -92,7 +90,7 @@ pub mod calendar;
 pub mod commands;
 pub mod criteria;
 pub mod map;
-pub mod server; // Add server module
+pub mod server;
 pub mod validation;
 
 #[tauri::command]
@@ -394,6 +392,7 @@ pub fn run() {
             crate::commands::validation::run_validation_tests_command,
             calculate_visibility_zones,
             calculate_visibility_zones_hijri,
+            crate::commands::map::generate_map_image,
             get_detailed_hilal_data,
             get_detailed_hilal_data_hijri,
             get_ephemeris_data,

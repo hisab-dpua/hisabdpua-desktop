@@ -278,7 +278,22 @@ export class HilalApp {
           };
           console.log("Date changed (Hijri):", this.currentHijriDate);
         }
-        // Don't auto-update, wait for user to click Calculate
+
+        // Sync to localStorage for Map independently
+        const dateToStore =
+          this.dateMode === "gregorian" ? this.currentDate : new Date(); // Fallback date if hijri
+        localStorage.setItem("selected_date", dateToStore.toISOString());
+
+        // Dispatch event for other components (like Map)
+        window.dispatchEvent(
+          new CustomEvent("date-updated", {
+            detail: {
+              date: this.currentDate,
+              hijriDate: this.currentHijriDate,
+              mode: this.dateMode,
+            },
+          }),
+        );
       });
 
       // Listen for date mode changes
@@ -318,43 +333,19 @@ export class HilalApp {
 
   async updateVisibilityZones() {
     try {
-      console.log("Updating visibility zones...");
-      return; // Map disabled temporarily by user request
-
-      // Always use Gregorian date for visibility zones
-      // If in Hijri mode, get the converted Gregorian date
-      const calculationDate = this.hijriDateInput
-        ? this.hijriDateInput.getGregorianDateForCalculation()
-        : this.currentDate;
-
-      // Get current map type from map visualization component
-      const mapType = this.mapVisualization
-        ? this.mapVisualization.getMapType()
-        : "new";
-
-      const params = {
-        date: calculationDate,
-        criteria: this.selectedCriteria,
-        step_degrees: 2.0,
-        map_type: mapType,
-      };
-      console.log(
-        "Sending Gregorian params for visibility zones:",
-        JSON.stringify(params, null, 2),
-      );
-
-      const visibilityData = await this.api.getVisibilityZones(params);
+      console.log("Updating visibility zones (triggered from main app)...");
 
       if (this.mapVisualization) {
-        // Await the chunked rendering process
-        await this.mapVisualization.renderVisibilityZones(visibilityData);
-      }
+        // Just trigger the map to recalculate using the shared date
+        // if the user wants simultaneous updates. Or we can keep it independent.
+        // For now, let's just make sure it's aware of the criteria.
+        this.mapVisualization.currentCriteria = this.selectedCriteria;
 
-      // Store in data store
-      this.dataStore.setVisibilityData(visibilityData);
+        // If we want it to auto-update when main Calculate is pressed:
+        // await this.mapVisualization.generateMap();
+      }
     } catch (error) {
       console.error("Error updating visibility zones:", error);
-      this.showError("Failed to update visibility zones");
     }
   }
 

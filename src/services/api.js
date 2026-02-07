@@ -9,118 +9,133 @@ async function getInvoke() {
   if (cachedInvoke) return cachedInvoke;
 
   // Log current environment for debugging
-  console.log('Detecting Tauri context...');
-  console.log('  window.__TAURI__ exists:', typeof window !== 'undefined' && !!window.__TAURI__);
-  console.log('  window.__TAURI__.core:', window?.__TAURI__?.core);
-  console.log('  window.__TAURI__.invoke:', window?.__TAURI__?.invoke);
+  console.log("Detecting Tauri context...");
+  console.log(
+    "  window.__TAURI__ exists:",
+    typeof window !== "undefined" && !!window.__TAURI__,
+  );
+  console.log("  window.__TAURI__.core:", window?.__TAURI__?.core);
+  console.log("  window.__TAURI__.invoke:", window?.__TAURI__?.invoke);
 
   // Check if running in Tauri context
-  if (typeof window !== 'undefined' && window.__TAURI__) {
+  if (typeof window !== "undefined" && window.__TAURI__) {
     // Tauri 2.x API structure
     if (window.__TAURI__.core?.invoke) {
       cachedInvoke = window.__TAURI__.core.invoke.bind(window.__TAURI__.core);
       isTauriContext = true;
-      console.log('Tauri invoke loaded from window.__TAURI__.core');
+      console.log("Tauri invoke loaded from window.__TAURI__.core");
       return cachedInvoke;
     }
-    
+
     // Fallback for older Tauri API structure
     if (window.__TAURI__.invoke) {
       cachedInvoke = window.__TAURI__.invoke.bind(window.__TAURI__);
       isTauriContext = true;
-      console.log('Tauri invoke loaded from window.__TAURI__');
+      console.log("Tauri invoke loaded from window.__TAURI__");
       return cachedInvoke;
     }
   }
 
   // Try dynamic import as fallback
   try {
-    const tauriApi = await import('@tauri-apps/api/core');
+    const tauriApi = await import("@tauri-apps/api/core");
     // Only use Tauri invoke if we're actually in a Tauri context
     // (window.__TAURI__ exists AND we're not in a plain browser)
-    if (tauriApi?.invoke && typeof window !== 'undefined' && window.__TAURI__) {
+    if (tauriApi?.invoke && typeof window !== "undefined" && window.__TAURI__) {
       cachedInvoke = tauriApi.invoke;
       isTauriContext = true;
-      console.log('Tauri invoke loaded via dynamic import');
+      console.log("Tauri invoke loaded via dynamic import");
       return cachedInvoke;
     }
   } catch (err) {
-    console.warn('Tauri core import failed:', err.message);
+    console.warn("Tauri core import failed:", err.message);
   }
 
   // If still not available, fallback to HTTP (Sidecar Server)
-  console.warn('Tauri invoke not available. Falling back to HTTP (Sidecar Server)...');
+  console.warn(
+    "Tauri invoke not available. Falling back to HTTP (Sidecar Server)...",
+  );
   isTauriContext = false;
-  
+
   // Return a wrapper that mimics the invoke function but uses fetch
   cachedInvoke = async (command, args) => {
     // Map command names to API endpoints if necessary
     // For now, we assume endpoints match command names like /api/command_name
     let endpoint = `/api/${command}`;
-    
+
     // Commands that have explicit routes in server.rs
     const explicitRoutes = [
-      'calculate_hilal_visibility_command', 
-      'calculate_hilal_visibility_hijri_command',
-      'validate_location_command',
-      'gregorian_to_hijri_command',
-      'hijri_to_gregorian_command',
-      'get_prayer_times'
+      "calculate_hilal_visibility_command",
+      "calculate_hilal_visibility_hijri_command",
+      "validate_location_command",
+      "gregorian_to_hijri_command",
+      "hijri_to_gregorian_command",
+      "get_prayer_times",
     ];
 
     // Special mapping for commands with shortened route names (optional, implemented 1:1 in server.rs for now)
-    if (command === 'calculate_hilal_visibility_command') endpoint = '/api/calculate_hilal';
-    if (command === 'calculate_hilal_visibility_hijri_command') endpoint = '/api/calculate_hilal_hijri';
-    if (command === 'validate_location_command') endpoint = '/api/validate_location';
-    if (command === 'gregorian_to_hijri_command') endpoint = '/api/gregorian_to_hijri';
-    if (command === 'hijri_to_gregorian_command') endpoint = '/api/hijri_to_gregorian';
-    if (command === 'get_prayer_times') endpoint = '/api/get_prayer_times';
+    if (command === "calculate_hilal_visibility_command")
+      endpoint = "/api/calculate_hilal";
+    if (command === "calculate_hilal_visibility_hijri_command")
+      endpoint = "/api/calculate_hilal_hijri";
+    if (command === "validate_location_command")
+      endpoint = "/api/validate_location";
+    if (command === "gregorian_to_hijri_command")
+      endpoint = "/api/gregorian_to_hijri";
+    if (command === "hijri_to_gregorian_command")
+      endpoint = "/api/hijri_to_gregorian";
+    if (command === "get_prayer_times") endpoint = "/api/get_prayer_times";
 
-    if (!explicitRoutes.includes(command) && !endpoint.startsWith('/api/calculate_hilal')) {
-        console.warn(`Command '${command}' is not yet supported via HTTP sidecar.`);
-        throw new Error(`Command '${command}' not supported in browser mode.`);
+    if (
+      !explicitRoutes.includes(command) &&
+      !endpoint.startsWith("/api/calculate_hilal")
+    ) {
+      console.warn(
+        `Command '${command}' is not yet supported via HTTP sidecar.`,
+      );
+      throw new Error(`Command '${command}' not supported in browser mode.`);
     }
 
     // Convert array args to object with correct parameter names based on command
     let requestBody = {};
-    
+
     // Handle both object and array arguments
     if (Array.isArray(args)) {
       // Array arguments: convert to object with named parameters
-      if (command === 'calculate_hilal_visibility_command') {
+      if (command === "calculate_hilal_visibility_command") {
         requestBody = {
           location: args[0],
           year: args[1],
           month: args[2],
-          day: args[3]
+          day: args[3],
         };
-      } else if (command === 'calculate_hilal_visibility_hijri_command') {
+      } else if (command === "calculate_hilal_visibility_hijri_command") {
         requestBody = {
           location: args[0],
           hijri_year: args[1],
           hijri_month: args[2],
-          hijri_day: args[3]
+          hijri_day: args[3],
         };
-      } else if (command === 'validate_location_command') {
-        requestBody = {
-          location: args[0]
-        };
-      } else if (command === 'gregorian_to_hijri_command') {
-        requestBody = {
-          year: args[0],
-          month: args[1],
-          day: args[2]
-        };
-      } else if (command === 'hijri_to_gregorian_command') {
-        requestBody = {
-          year: args[0],
-          month: args[1],
-          day: args[2]
-        };
-      } else if (command === 'get_prayer_times') {
+      } else if (command === "validate_location_command") {
         requestBody = {
           location: args[0],
-          date: args[1]
+        };
+      } else if (command === "gregorian_to_hijri_command") {
+        requestBody = {
+          year: args[0],
+          month: args[1],
+          day: args[2],
+        };
+      } else if (command === "hijri_to_gregorian_command") {
+        requestBody = {
+          year: args[0],
+          month: args[1],
+          day: args[2],
+        };
+      } else if (command === "get_prayer_times") {
+        requestBody = {
+          location: args[0],
+          date: args[1],
         };
       } else {
         // For unsupported commands, pass args as-is
@@ -132,16 +147,16 @@ async function getInvoke() {
     }
 
     // Determine host: use window.location.hostname to support access via IP
-    const host = window.location.hostname; 
+    const host = window.location.hostname;
     const port = 3000; // Sidecar server port
     const url = `http://${host}:${port}${endpoint}`;
 
     console.log(`📡 HTTP Fallback: POST ${url}`, requestBody);
 
     const response = await fetch(url, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
       },
       body: JSON.stringify(requestBody),
     });
@@ -153,13 +168,15 @@ async function getInvoke() {
 
     return await response.json();
   };
-  
+
   return cachedInvoke;
 }
 
 // Check if we're in Tauri context
 export function isTauri() {
-  return isTauriContext || (typeof window !== 'undefined' && !!window.__TAURI__);
+  return (
+    isTauriContext || (typeof window !== "undefined" && !!window.__TAURI__)
+  );
 }
 
 export class HilalAPI {
@@ -178,20 +195,22 @@ export class HilalAPI {
    */
   async calculateHilalAllCriteria(params) {
     try {
-      console.log('API Call - calculateHilalAllCriteria:', params);
+      console.log("API Call - calculateHilalAllCriteria:", params);
       const invoke = await getInvoke();
-      const result = await invoke('calculate_hilal_visibility_command', {
+      const result = await invoke("calculate_hilal_visibility_command", {
         location: params.location,
         year: params.year,
         month: params.month,
-        day: params.day
+        day: params.day,
       });
 
-      console.log('API Response - calculateHilalAllCriteria:', result);
+      console.log("API Response - calculateHilalAllCriteria:", result);
       return result;
     } catch (error) {
-      console.error('API Error - calculateHilalAllCriteria:', error);
-      throw new Error(`Failed to calculate hilal for all criteria: ${error.message}`);
+      console.error("API Error - calculateHilalAllCriteria:", error);
+      throw new Error(
+        `Failed to calculate hilal for all criteria: ${error.message}`,
+      );
     }
   }
 
@@ -206,24 +225,33 @@ export class HilalAPI {
    */
   async getVisibilityZones(params) {
     try {
-      console.log('API Call - getVisibilityZones:', params);
-      console.log('🔍 DEBUG: Criteria being sent:', params.criteria);
+      console.log("API Call - getVisibilityZones:", params);
+      console.log("🔍 DEBUG: Criteria being sent:", params.criteria);
       const invoke = await getInvoke();
-      const result = await invoke('calculate_visibility_zones', {
+      const result = await invoke("calculate_visibility_zones", {
         date: params.date.toISOString(),
         criteria: params.criteria,
         stepDegrees: params.step_degrees || 2.0,
-        mapType: params.map_type || 'new'
+        mapType: params.map_type || "new",
       });
 
-      console.log('API Response - getVisibilityZones: received', result ? result.length : 0, 'zones');
+      console.log(
+        "API Response - getVisibilityZones: received",
+        result ? result.length : 0,
+        "zones",
+      );
       // DEBUG: Log first zone to verify criteria used
       if (result && result.length > 0) {
-        console.log('🔍 DEBUG: First zone criteria:', result[0].criteria, 'level:', result[0].visibility_level);
+        console.log(
+          "🔍 DEBUG: First zone criteria:",
+          result[0].criteria,
+          "level:",
+          result[0].visibility_level,
+        );
       }
       return result;
     } catch (error) {
-      console.error('API Error - getVisibilityZones:', error);
+      console.error("API Error - getVisibilityZones:", error);
       throw new Error(`Failed to get visibility zones: ${error.message}`);
     }
   }
@@ -238,18 +266,18 @@ export class HilalAPI {
    */
   async getEphemeris(params) {
     try {
-      console.log('API Call - getEphemeris:', params);
+      console.log("API Call - getEphemeris:", params);
       const invoke = await getInvoke();
-      const result = await invoke('get_ephemeris_data', {
+      const result = await invoke("get_ephemeris_data", {
         location: params.location,
         start_date: params.start_date.toISOString(),
-        end_date: params.end_date.toISOString()
+        end_date: params.end_date.toISOString(),
       });
 
-      console.log('API Response - getEphemeris:', result);
+      console.log("API Response - getEphemeris:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getEphemeris:', error);
+      console.error("API Error - getEphemeris:", error);
       throw new Error(`Failed to get ephemeris data: ${error.message}`);
     }
   }
@@ -262,16 +290,16 @@ export class HilalAPI {
    */
   async calculateQibla(params) {
     try {
-      console.log('API Call - calculateQibla:', params);
+      console.log("API Call - calculateQibla:", params);
       const invoke = await getInvoke();
-      const result = await invoke('calculate_qibla_direction', {
-        location: params.location
+      const result = await invoke("calculate_qibla_direction", {
+        location: params.location,
       });
 
-      console.log('API Response - calculateQibla:', result);
+      console.log("API Response - calculateQibla:", result);
       return result;
     } catch (error) {
-      console.error('API Error - calculateQibla:', error);
+      console.error("API Error - calculateQibla:", error);
       throw new Error(`Failed to calculate Qibla: ${error.message}`);
     }
   }
@@ -285,17 +313,17 @@ export class HilalAPI {
    */
   async getPrayerTimes(params) {
     try {
-      console.log('API Call - getPrayerTimes:', params);
+      console.log("API Call - getPrayerTimes:", params);
       const invoke = await getInvoke();
-      const result = await invoke('get_prayer_times', {
+      const result = await invoke("get_prayer_times", {
         location: params.location,
-        date: params.date.toISOString()
+        date: params.date.toISOString(),
       });
 
-      console.log('API Response - getPrayerTimes:', result);
+      console.log("API Response - getPrayerTimes:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getPrayerTimes:', error);
+      console.error("API Error - getPrayerTimes:", error);
       throw new Error(`Failed to get prayer times: ${error.message}`);
     }
   }
@@ -311,19 +339,19 @@ export class HilalAPI {
    */
   async getDetailedHilalData(params) {
     try {
-      console.log('API Call - getDetailedHilalData:', params);
+      console.log("API Call - getDetailedHilalData:", params);
       const invoke = await getInvoke();
-      const result = await invoke('get_detailed_hilal_data', {
+      const result = await invoke("get_detailed_hilal_data", {
         location: params.location,
         year: params.year,
         month: params.month,
-        day: params.day
+        day: params.day,
       });
 
-      console.log('API Response - getDetailedHilalData:', result);
+      console.log("API Response - getDetailedHilalData:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getDetailedHilalData:', error);
+      console.error("API Error - getDetailedHilalData:", error);
       throw new Error(`Failed to get detailed hilal data: ${error.message}`);
     }
   }
@@ -341,21 +369,21 @@ export class HilalAPI {
    */
   async getAstronomicalDataNew(params) {
     try {
-      console.log('API Call - getAstronomicalDataNew:', params);
+      console.log("API Call - getAstronomicalDataNew:", params);
       const invoke = await getInvoke();
-      const result = await invoke('get_astronomical_data_command', {
+      const result = await invoke("get_astronomical_data_command", {
         location: params.location,
         year: params.year,
         month: params.month,
         day: params.day,
         hour: params.hour || 12,
-        minute: params.minute || 0
+        minute: params.minute || 0,
       });
 
-      console.log('API Response - getAstronomicalDataNew:', result);
+      console.log("API Response - getAstronomicalDataNew:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getAstronomicalDataNew:', error);
+      console.error("API Error - getAstronomicalDataNew:", error);
       throw new Error(`Failed to get astronomical data: ${error.message}`);
     }
   }
@@ -367,14 +395,14 @@ export class HilalAPI {
    */
   async validateLocation(location) {
     try {
-      console.log('API Call - validateLocation:', location);
+      console.log("API Call - validateLocation:", location);
       const invoke = await getInvoke();
-      const result = await invoke('validate_location_command', { location });
+      const result = await invoke("validate_location_command", { location });
 
-      console.log('API Response - validateLocation:', result);
+      console.log("API Response - validateLocation:", result);
       return result;
     } catch (error) {
-      console.error('API Error - validateLocation:', error);
+      console.error("API Error - validateLocation:", error);
       throw new Error(`Failed to validate location: ${error.message}`);
     }
   }
@@ -386,20 +414,20 @@ export class HilalAPI {
    * @param {number} day - Gregorian day (1-31)
    * @returns {Promise<Object>} Hijri date {year, month, day}
    */
-  async gregorianToHijri(year, month, day) {
+  async gregorianToHijriOld(year, month, day) {
     try {
-      console.log('API Call - gregorianToHijri:', { year, month, day });
+      console.log("API Call - gregorianToHijriOld:", { year, month, day });
       const invoke = await getInvoke();
-      const result = await invoke('gregorian_to_hijri_command', {
+      const result = await invoke("gregorian_to_hijri_command", {
         year,
         month,
-        day
+        day,
       });
 
-      console.log('API Response - gregorianToHijri:', result);
+      console.log("API Response - gregorianToHijriOld:", result);
       return result;
     } catch (error) {
-      console.error('API Error - gregorianToHijri:', error);
+      console.error("API Error - gregorianToHijriOld:", error);
       throw new Error(`Failed to convert to Hijri: ${error.message}`);
     }
   }
@@ -411,20 +439,20 @@ export class HilalAPI {
    * @param {number} day - Hijri day (1-30)
    * @returns {Promise<Object>} Gregorian date {year, month, day}
    */
-  async hijriToGregorian(year, month, day) {
+  async hijriToGregorianOld(year, month, day) {
     try {
-      console.log('API Call - hijriToGregorian:', { year, month, day });
+      console.log("API Call - hijriToGregorianOld:", { year, month, day });
       const invoke = await getInvoke();
-      const result = await invoke('hijri_to_gregorian_command', {
+      const result = await invoke("hijri_to_gregorian_command", {
         year,
         month,
-        day
+        day,
       });
 
-      console.log('API Response - hijriToGregorian:', result);
+      console.log("API Response - hijriToGregorianOld:", result);
       return result;
     } catch (error) {
-      console.error('API Error - hijriToGregorian:', error);
+      console.error("API Error - hijriToGregorianOld:", error);
       throw new Error(`Failed to convert to Gregorian: ${error.message}`);
     }
   }
@@ -435,14 +463,14 @@ export class HilalAPI {
    */
   async runValidationTests() {
     try {
-      console.log('API Call - runValidationTests');
+      console.log("API Call - runValidationTests");
       const invoke = await getInvoke();
-      const result = await invoke('run_validation_tests_command');
+      const result = await invoke("run_validation_tests_command");
 
-      console.log('API Response - runValidationTests:', result);
+      console.log("API Response - runValidationTests:", result);
       return result;
     } catch (error) {
-      console.error('API Error - runValidationTests:', error);
+      console.error("API Error - runValidationTests:", error);
       throw new Error(`Failed to run validation tests: ${error.message}`);
     }
   }
@@ -458,20 +486,22 @@ export class HilalAPI {
    */
   async getPrayerTimesHijri(params) {
     try {
-      console.log('API Call - getPrayerTimesHijri:', params);
+      console.log("API Call - getPrayerTimesHijri:", params);
       const invoke = await getInvoke();
-      const result = await invoke('get_prayer_times_hijri', {
+      const result = await invoke("get_prayer_times_hijri", {
         location: params.location,
         hijri_year: params.hijri_year,
         hijri_month: params.hijri_month,
-        hijri_day: params.hijri_day
+        hijri_day: params.hijri_day,
       });
 
-      console.log('API Response - getPrayerTimesHijri:', result);
+      console.log("API Response - getPrayerTimesHijri:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getPrayerTimesHijri:', error);
-      throw new Error(`Failed to get prayer times for Hijri date: ${error.message}`);
+      console.error("API Error - getPrayerTimesHijri:", error);
+      throw new Error(
+        `Failed to get prayer times for Hijri date: ${error.message}`,
+      );
     }
   }
 
@@ -488,22 +518,24 @@ export class HilalAPI {
    */
   async getVisibilityZonesHijri(params) {
     try {
-      console.log('API Call - getVisibilityZonesHijri:', params);
+      console.log("API Call - getVisibilityZonesHijri:", params);
       const invoke = await getInvoke();
-      const result = await invoke('calculate_visibility_zones_hijri', {
+      const result = await invoke("calculate_visibility_zones_hijri", {
         hijri_year: params.hijri_year,
         hijri_month: params.hijri_month,
         hijri_day: params.hijri_day,
         criteria: params.criteria,
         step_degrees: params.step_degrees || 2.0,
-        mapType: params.map_type || 'new'
+        mapType: params.map_type || "new",
       });
 
-      console.log('API Response - getVisibilityZonesHijri:', result);
+      console.log("API Response - getVisibilityZonesHijri:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getVisibilityZonesHijri:', error);
-      throw new Error(`Failed to get visibility zones for Hijri date: ${error.message}`);
+      console.error("API Error - getVisibilityZonesHijri:", error);
+      throw new Error(
+        `Failed to get visibility zones for Hijri date: ${error.message}`,
+      );
     }
   }
 
@@ -518,20 +550,22 @@ export class HilalAPI {
    */
   async getDetailedHilalDataHijri(params) {
     try {
-      console.log('API Call - getDetailedHilalDataHijri:', params);
+      console.log("API Call - getDetailedHilalDataHijri:", params);
       const invoke = await getInvoke();
-      const result = await invoke('get_detailed_hilal_data_hijri', {
+      const result = await invoke("get_detailed_hilal_data_hijri", {
         location: params.location,
         hijri_year: params.hijri_year,
         hijri_month: params.hijri_month,
-        hijri_day: params.hijri_day
+        hijri_day: params.hijri_day,
       });
 
-      console.log('API Response - getDetailedHilalDataHijri:', result);
+      console.log("API Response - getDetailedHilalDataHijri:", result);
       return result;
     } catch (error) {
-      console.error('API Error - getDetailedHilalDataHijri:', error);
-      throw new Error(`Failed to get detailed hilal data for Hijri date: ${error.message}`);
+      console.error("API Error - getDetailedHilalDataHijri:", error);
+      throw new Error(
+        `Failed to get detailed hilal data for Hijri date: ${error.message}`,
+      );
     }
   }
 
@@ -546,20 +580,22 @@ export class HilalAPI {
    */
   async calculateHilalAllCriteriaHijri(params) {
     try {
-      console.log('API Call - calculateHilalAllCriteriaHijri:', params);
+      console.log("API Call - calculateHilalAllCriteriaHijri:", params);
       const invoke = await getInvoke();
-      const result = await invoke('calculate_hilal_visibility_hijri_command', {
+      const result = await invoke("calculate_hilal_visibility_hijri_command", {
         location: params.location,
         hijri_year: params.hijri_year,
         hijri_month: params.hijri_month,
-        hijri_day: params.hijri_day
+        hijri_day: params.hijri_day,
       });
 
-      console.log('API Response - calculateHilalAllCriteriaHijri:', result);
+      console.log("API Response - calculateHilalAllCriteriaHijri:", result);
       return result;
     } catch (error) {
-      console.error('API Error - calculateHilalAllCriteriaHijri:', error);
-      throw new Error(`Failed to calculate hilal for Hijri date: ${error.message}`);
+      console.error("API Error - calculateHilalAllCriteriaHijri:", error);
+      throw new Error(
+        `Failed to calculate hilal for Hijri date: ${error.message}`,
+      );
     }
   }
 
@@ -573,17 +609,17 @@ export class HilalAPI {
    */
   async gregorianToHijri(params) {
     try {
-      console.log('API Call - gregorianToHijri:', params);
+      console.log("API Call - gregorianToHijri:", params);
       const invoke = await getInvoke();
-      const result = await invoke('gregorian_to_hijri_command', {
+      const result = await invoke("gregorian_to_hijri_command", {
         year: params.year,
         month: params.month,
-        day: params.day
+        day: params.day,
       });
-      console.log('API Response - gregorianToHijri:', result);
+      console.log("API Response - gregorianToHijri:", result);
       return result;
     } catch (error) {
-      console.error('API Error - gregorianToHijri:', error);
+      console.error("API Error - gregorianToHijri:", error);
       throw new Error(`Failed to convert Gregorian to Hijri: ${error.message}`);
     }
   }
@@ -598,18 +634,45 @@ export class HilalAPI {
    */
   async hijriToGregorian(params) {
     try {
-      console.log('API Call - hijriToGregorian:', params);
+      console.log("API Call - hijriToGregorian:", params);
       const invoke = await getInvoke();
-      const result = await invoke('hijri_to_gregorian_command', {
+      const result = await invoke("hijri_to_gregorian_command", {
         year: params.year,
         month: params.month,
-        day: params.day
+        day: params.day,
       });
-      console.log('API Response - hijriToGregorian:', result);
+      console.log("API Response - hijriToGregorian:", result);
       return result;
     } catch (error) {
-      console.error('API Error - hijriToGregorian:', error);
+      console.error("API Error - hijriToGregorian:", error);
       throw new Error(`Failed to convert Hijri to Gregorian: ${error.message}`);
+    }
+  }
+
+  /**
+   * Generate map visibility image
+   * @param {Object} params - Parameters
+   * @returns {Promise<Object>} Map image data
+   */
+  async generateMapImage(params) {
+    try {
+      console.log("API Call - generateMapImage:", params);
+      const invoke = await getInvoke();
+      const result = await invoke("generate_map_image", {
+        year: params.year,
+        month: params.month,
+        day: params.day,
+        criteria: params.criteria,
+        mapType: params.mapType,
+        isEvening: params.isEvening,
+      });
+      return result;
+    } catch (error) {
+      console.error("API Error - generateMapImage:", error);
+      const message =
+        error.message ||
+        (typeof error === "string" ? error : JSON.stringify(error));
+      throw new Error(`Failed to generate map image: ${message}`);
     }
   }
 }
