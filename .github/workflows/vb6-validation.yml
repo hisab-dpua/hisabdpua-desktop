@@ -13,10 +13,15 @@ jobs:
   vb6-comparison:
     name: VB6 Comparison Tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: .
 
       - name: Install Rust
         uses: actions-rs/toolchain@v1
@@ -38,23 +43,26 @@ jobs:
 
       - name: Run VB6 comparison tests
         run: |
-          cargo test --package hisab-hilal-tauri validation::integration_tests -- --nocapture
+          cargo test --package tauri-app validation::integration_tests -- --nocapture
 
       - name: Run tolerance validation tests
         run: |
-          cargo test --package hisab-hilal-tauri validation::vb6_comparison_tests -- --nocapture
+          cargo test --package tauri-app validation::vb6_comparison_tests -- --nocapture
 
       - name: Run test case database tests
         run: |
-          cargo test --package hisab-hilal-tauri validation::vb6_test_cases -- --nocapture
+          cargo test --package tauri-app validation::vb6_test_cases -- --nocapture
 
       - name: Run debugger tests
         run: |
-          cargo test --package hisab-hilal-tauri validation::debugger_tests -- --nocapture
+          cargo test --package tauri-app validation::debugger_tests -- --nocapture
 
   precision-validation:
     name: Precision & Tolerance Validation
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
@@ -69,15 +77,18 @@ jobs:
 
       - name: Run precision tests
         run: |
-          cargo test --package hisab-hilal-tauri validation::tolerances -- --nocapture
+          cargo test --package tauri-app validation::tolerances -- --nocapture
 
       - name: Run angular conversion tests
         run: |
-          cargo test --package hisab-hilal-tauri validation::angular_conversions -- --nocapture
+          cargo test --package tauri-app validation::angular_conversions -- --nocapture
 
   regression-detection:
     name: Regression Detection
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
@@ -92,7 +103,7 @@ jobs:
 
       - name: Run regression tests
         run: |
-          cargo test --package hisab-hilal-tauri ci_cd_tests::regression_detection_test -- --nocapture
+          cargo test --package tauri-app ci_cd_tests::regression_detection_test -- --nocapture
 
       - name: Store test results
         uses: actions/upload-artifact@v4
@@ -106,6 +117,9 @@ jobs:
   performance-benchmark:
     name: Performance Benchmark
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
@@ -120,7 +134,7 @@ jobs:
 
       - name: Run performance benchmarks
         run: |
-          cargo test --release --package hisab-hilal-tauri ci_cd_tests::performance_benchmark_smoke -- --nocapture
+          cargo test --release --package tauri-app ci_cd_tests::performance_benchmark_smoke -- --nocapture
 
       - name: Report benchmark results
         run: |
@@ -130,6 +144,9 @@ jobs:
   export-tests:
     name: Export Functionality Tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
@@ -144,9 +161,9 @@ jobs:
 
       - name: Run export tests
         run: |
-          cargo test --package hisab-hilal-tauri ci_cd_tests::test_json_export -- --nocapture
-          cargo test --package hisab-hilal-tauri ci_cd_tests::test_csv_export -- --nocapture
-          cargo test --package hisab-hilal-tauri ci_cd_tests::test_debugger_log_export -- --nocapture
+          cargo test --package tauri-app ci_cd_tests::test_json_export -- --nocapture
+          cargo test --package tauri-app ci_cd_tests::test_csv_export -- --nocapture
+          cargo test --package tauri-app ci_cd_tests::test_debugger_log_export -- --nocapture
 
   full-validation-suite:
     name: Full Validation Suite
@@ -159,6 +176,9 @@ jobs:
         performance-benchmark,
         export-tests,
       ]
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
@@ -173,7 +193,7 @@ jobs:
 
       - name: Run full validation
         run: |
-          cargo test --package hisab-hilal-tauri validation:: -- --test-threads=1
+          cargo test --package tauri-app validation:: -- --test-threads=1
 
       - name: Generate validation report
         run: |
@@ -194,6 +214,9 @@ jobs:
     name: Nightly Validation (Main branch only)
     if: github.ref == 'refs/heads/main' && github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src-tauri
 
     steps:
       - name: Checkout repository
@@ -208,7 +231,7 @@ jobs:
 
       - name: Run comprehensive validation
         run: |
-          cargo test --release --package hisab-hilal-tauri -- --test-threads=1 2>&1 | tee validation.log
+          cargo test --release --package tauri-app -- --test-threads=1 2>&1 | tee validation.log
 
       - name: Parse validation results
         run: |
