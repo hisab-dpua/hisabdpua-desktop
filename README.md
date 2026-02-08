@@ -42,7 +42,8 @@ Unduh versi terbaru aplikasi langsung dari folder `releases/` di repository ini:
 ## Fitur
 
 - Perhitungan posisi Matahari dan Bulan yang presisi.
-- Implementasi berbagai kriteria rukyat hilal (MABIMS, Wujudul Hilal, dll.).
+- Implementasi berbagai kriteria rukyat hilal (MABIMS 2021, Odeh, Turki/Diyanet, Wujudul Hilal, dll.).
+- **MABIMS 2021 Compliance**: Perhitungan ketinggian hilal menyertakan koreksi refraksi atmosfer untuk akurasi maksimal sesuai standar terbaru.
 - **Dukungan Hari Pasaran Jawa** (Legi, Pahing, Pon, Wage, Kliwon) di seluruh output data.
 - **Konversi Kalender Hijriah Terpadu** menggunakan algoritma _Civil Hijri (Tabular)_ yang robust.
 - Visualisasi peta lokasi dan kurva visibilitas.
@@ -89,7 +90,7 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 ### 3. Topocentric Conjunction & MABIMS
 
 - **Topocentric Iteration**: Peningkatan dari ijtima' geosentrik standar menjadi pencarian konjungsi berbasis pengamat lokal (_topocentric_) menggunakan iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi.
-- **Kriteria MABIMS Baru**: Implementasi kriteria MABIMS Baru (Tinggi 3°, Elongasi 6.4°) berbasis parameter toposentrik (Altitude & Elongation) yang telah divalidasi silang dengan subrutin `MabimsVisibility` pada VB6.
+- **Kriteria MABIMS 2021**: Implementasi kriteria MABIMS terbaru (Tinggi 3°, Elongasi 6.4°) dengan dukungan koreksi refraksi Saemundsson untuk perhitungan ketinggian hilal mar'i (apparent).
 
 ### 4. Metodologi Perhitungan Konjungsi (Ijtimak)
 
