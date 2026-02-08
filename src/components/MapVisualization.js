@@ -353,7 +353,12 @@ export class MapVisualization extends HTMLElement {
       }
     } catch (error) {
       console.error("[MAP] Failed to save image:", error);
-      alert(this.t("map.save_error", "Failed to save map image."));
+      const errorMsg =
+        error.message ||
+        (typeof error === "string" ? error : JSON.stringify(error));
+      alert(
+        `${this.t("map.save_error", "Failed to save map image.")} (${errorMsg})`,
+      );
     }
   }
 
