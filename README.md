@@ -28,10 +28,10 @@ _Mode gelap._
 
 Unduh versi terbaru aplikasi langsung dari folder `releases/` di repository ini:
 
-- **macOS (Universal)**: [Al.Falak.DPUA_2.0.0_universal.dmg](./releases/Al.Falak.DPUA_2.0.0_universal.dmg)
-- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.0.0_aarch64.dmg](./releases/Al%20Falak%20DPUA_2.0.0_aarch64.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.0.0_x64-setup.exe](./releases/Al.Falak.DPUA_2.0.0_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.0.0_x64_en-US.msi](./releases/Al.Falak.DPUA_2.0.0_x64_en-US.msi)
+- **macOS (Universal)**: [Al.Falak.DPUA_2.1.1_universal.dmg](./releases/Al.Falak.DPUA_2.1.1_universal.dmg)
+- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.1.1_aarch64.dmg](./releases/Al%20Falak%20DPUA_2.1.1_aarch64.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.1_x64-setup.exe](./releases/Al.Falak.DPUA_2.1.1_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.1_x64_en-US.msi](./releases/Al.Falak.DPUA_2.1.1_x64_en-US.msi)
 
 ## Teknologi
 

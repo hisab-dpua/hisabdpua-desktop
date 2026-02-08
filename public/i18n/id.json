@@ -119,7 +119,7 @@
   "aboutDetails": {
     "title": "Tentang Al Falak DPUA",
     "description": "Al Falak DPUA adalah alat perhitungan astronomi presisi tinggi yang dikembangkan untuk membantu komunitas Muslim dalam prediksi ketampakan hilal dan jadwal waktu shalat.",
-    "version": "Versi 2.0.0",
+    "version": "Versi 2.1.1",
     "developedBy": "Dikembangkan oleh Tim Riset DPUA",
     "coreFeatures": "Fitur Utama",
     "feature1": "Penilaian visibilitas Hilal multi-kriteria (MABIMS, Odeh, dll.)",

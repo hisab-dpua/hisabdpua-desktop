@@ -11,8 +11,8 @@ class AboutModal extends HTMLElement {
   }
 
   setupLanguageChangeListener() {
-    window.addEventListener('language-changed', () => {
-      console.log('🔄 AboutModal: Language changed, re-rendering');
+    window.addEventListener("language-changed", () => {
+      console.log("🔄 AboutModal: Language changed, re-rendering");
       this.render();
       // Re-attach listeners after re-render
       this.setupEventListeners();
@@ -21,42 +21,45 @@ class AboutModal extends HTMLElement {
 
   open() {
     this.isOpen = true;
-    const overlay = this.querySelector('.modal-overlay');
-    overlay.classList.remove('hidden');
-    overlay.classList.add('flex');
-    document.body.style.overflow = 'hidden';
-    
+    const overlay = this.querySelector(".modal-overlay");
+    overlay.classList.remove("hidden");
+    overlay.classList.add("flex");
+    document.body.style.overflow = "hidden";
+
     // Animate content
-    const content = this.querySelector('.modal-content');
-    content.classList.remove('scale-95', 'opacity-0');
-    content.classList.add('scale-100', 'opacity-100');
+    const content = this.querySelector(".modal-content");
+    content.classList.remove("scale-95", "opacity-0");
+    content.classList.add("scale-100", "opacity-100");
   }
 
   close() {
     this.isOpen = false;
-    const overlay = this.querySelector('.modal-overlay');
-    const content = this.querySelector('.modal-content');
-    
-    content.classList.remove('scale-100', 'opacity-100');
-    content.classList.add('scale-95', 'opacity-0');
-    
+    const overlay = this.querySelector(".modal-overlay");
+    const content = this.querySelector(".modal-content");
+
+    content.classList.remove("scale-100", "opacity-100");
+    content.classList.add("scale-95", "opacity-0");
+
     setTimeout(() => {
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-      document.body.style.overflow = '';
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+      document.body.style.overflow = "";
     }, 200);
   }
 
   setupEventListeners() {
-    this.addEventListener('click', (e) => {
-      if (e.target.classList.contains('modal-overlay') || e.target.closest('.close-btn')) {
+    this.addEventListener("click", (e) => {
+      if (
+        e.target.classList.contains("modal-overlay") ||
+        e.target.closest(".close-btn")
+      ) {
         this.close();
       }
     });
 
     // Close on Escape key
-    document.addEventListener('keydown', (e) => {
-      if (this.isOpen && e.key === 'Escape') {
+    document.addEventListener("keydown", (e) => {
+      if (this.isOpen && e.key === "Escape") {
         this.close();
       }
     });
@@ -81,7 +84,7 @@ class AboutModal extends HTMLElement {
                  <div>
                     <h2 class="text-3xl font-black tracking-tight text-base-content" data-i18n="aboutDetails.title">About Al Falak DPUA</h2>
                     <div class="flex items-center justify-center gap-2 mt-1">
-                      <span class="badge badge-primary badge-sm font-bold" data-i18n="aboutDetails.version">Version 2.0.0</span>
+                      <span class="badge badge-primary badge-sm font-bold" data-i18n="aboutDetails.version">Version 2.1.1</span>
                       <span class="badge badge-ghost badge-sm opacity-50">STABLE</span>
                     </div>
                  </div>
@@ -250,4 +253,4 @@ class AboutModal extends HTMLElement {
   }
 }
 
-customElements.define('about-modal', AboutModal);
+customElements.define("about-modal", AboutModal);
