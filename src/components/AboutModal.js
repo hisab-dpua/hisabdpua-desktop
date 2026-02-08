@@ -1,3 +1,5 @@
+import { i18n } from "../services/i18n.js";
+
 class AboutModal extends HTMLElement {
   constructor() {
     super();
@@ -11,9 +13,11 @@ class AboutModal extends HTMLElement {
   }
 
   setupLanguageChangeListener() {
-    window.addEventListener("language-changed", () => {
+    window.addEventListener("language-changed", (e) => {
       console.log("🔄 AboutModal: Language changed, re-rendering");
+      const lang = e.detail?.language || i18n.getLanguage();
       this.render();
+      i18n.applyLanguageToDOM(lang);
       // Re-attach listeners after re-render
       this.setupEventListeners();
     });
@@ -68,7 +72,7 @@ class AboutModal extends HTMLElement {
   render() {
     this.innerHTML = `
       <div class="modal-overlay fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden transition-all duration-300">
-        <div class="modal-content glass-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl transition-all duration-300 transform scale-95 opacity-0 border border-base-content/10 bg-base-100/95">
+        <div class="modal-content glass-panel w-full max-w-4xl w-[95vw] md:w-full max-h-[92vh] overflow-y-auto rounded-3xl shadow-2xl transition-all duration-300 transform scale-95 opacity-0 border border-base-content/10 bg-base-100/95">
           <div class="relative">
             <!-- Header with Gradient Area -->
             <div class="bg-gradient-to-br from-primary/10 via-base-100 to-secondary/10 p-8 pt-10 border-b border-base-content/5">
@@ -92,8 +96,8 @@ class AboutModal extends HTMLElement {
             </div>
 
             <!-- Main Content Body -->
-            <div class="p-8 pt-6">
-              <p class="text-base leading-relaxed text-base-content/80 mb-10 text-center max-w-lg mx-auto" data-i18n="aboutDetails.description">
+            <div class="p-8 pt-6 pb-20">
+              <p class="text-base leading-relaxed text-base-content/80 mb-10 text-center px-4 mx-auto" data-i18n="aboutDetails.description">
                 Al Falak DPUA is a high-precision astronomical calculation tool developed to assist the Islamic community in hilal visibility prediction and prayer time scheduling.
               </p>
 
@@ -161,22 +165,26 @@ class AboutModal extends HTMLElement {
                   <div class="space-y-4">
                     <h4 class="text-[10px] font-black tracking-widest text-secondary/70 uppercase pl-1" data-i18n="aboutDetails.refModern">Modern Standards & Data</h4>
                     <div class="bg-base-200/30 rounded-2xl p-6 border border-base-content/5">
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="flex items-center gap-3 group">
-                          <div class="w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors"></div>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
                           <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern1">Ephemeris Hisab Rukyat</span>
                         </div>
-                        <div class="flex items-center gap-3 group">
-                          <div class="w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors"></div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
                           <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern2">MABIMS 2021 Criteria</span>
                         </div>
-                        <div class="flex items-center gap-3 group">
-                          <div class="w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors"></div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
                           <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern3">Jean Meeus - Astronomical Algorithms</span>
                         </div>
-                        <div class="flex items-center gap-3 group">
-                          <div class="w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors"></div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
                           <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern4">IMCCE - Institut de Mécanique Céleste</span>
+                        </div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
+                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern5">Turkey/Diyanet Criteria</span>
                         </div>
                       </div>
                     </div>
@@ -222,13 +230,13 @@ class AboutModal extends HTMLElement {
               </div>
 
               <!-- Philosophy & Quote Section -->
-              <div class="relative py-12 px-8 mb-10 overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary/5 via-base-200/50 to-secondary/5 border border-base-content/5 text-center">
+              <div class="relative py-12 px-8 mb-10 rounded-[2.5rem] bg-gradient-to-br from-primary/5 via-base-200/50 to-secondary/5 border border-base-content/5 text-center">
                  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-1 bg-gradient-to-r from-transparent via-primary/20 to-transparent"></div>
                  
                  <h3 class="text-xl font-black tracking-tight text-base-content mb-6" data-i18n="aboutDetails.philosophyTitle">Philosophy & Endeavor</h3>
                  
-                 <div class="max-w-lg mx-auto space-y-8">
-                    <p class="text-sm font-medium leading-relaxed text-base-content/70" data-i18n="aboutDetails.philosophyContent">
+                 <div class="mx-auto space-y-8 px-6">
+                    <p class="text-sm font-medium leading-relaxed text-base-content/70 break-words" data-i18n="aboutDetails.philosophyContent">
                       Al Falak DPUA is more than just lines of code and mathematical calculations. It is an endeavor to unveil the mysteries of the sky, bringing certainty to the horizon, and serving as a faithful companion for every soul yearning for precision in worship.
                     </p>
                     
@@ -249,7 +257,7 @@ class AboutModal extends HTMLElement {
                  <h3 class="text-lg font-black mb-3 text-base-content flex items-center justify-center gap-2" data-i18n="aboutDetails.thanksTitle">
                    Special Thanks
                  </h3>
-                 <p class="text-base-content/70 italic text-sm leading-relaxed max-w-md mx-auto" data-i18n="aboutDetails.thanksContent">
+                 <p class="text-base-content/70 italic text-sm leading-relaxed mx-auto" data-i18n="aboutDetails.thanksContent">
                    Special thanks to all astronomical researchers and organizations providing the mathematical models and datasets used in this application.
                  </p>
               </div>
@@ -257,7 +265,7 @@ class AboutModal extends HTMLElement {
               <!-- Footer info -->
               <div class="text-center pt-6 border-t border-base-content/5">
                 <p class="text-[10px] font-black tracking-[0.3em] text-primary/60 uppercase mb-2" data-i18n="aboutDetails.developedBy">Developed by DPUA Research Team</p>
-                <div class="flex items-center justify-center gap-4 text-[9px] text-base-content/30 tracking-widest font-bold">
+                <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[9px] text-base-content/30 tracking-widest font-bold">
                    <span>INDONESIA 2026</span>
                    <span>•</span>
                    <span>LICENSE: PROPRIETARY</span>
@@ -273,4 +281,6 @@ class AboutModal extends HTMLElement {
   }
 }
 
-customElements.define("about-modal", AboutModal);
+if (!customElements.get("about-modal")) {
+  customElements.define("about-modal", AboutModal);
+}
