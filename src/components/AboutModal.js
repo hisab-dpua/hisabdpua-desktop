@@ -221,6 +221,26 @@ class AboutModal extends HTMLElement {
                 </div>
               </div>
 
+              <!-- Philosophy & Quote Section -->
+              <div class="relative py-12 px-8 mb-10 overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary/5 via-base-200/50 to-secondary/5 border border-base-content/5 text-center">
+                 <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-1 bg-gradient-to-r from-transparent via-primary/20 to-transparent"></div>
+                 
+                 <h3 class="text-xl font-black tracking-tight text-base-content mb-6" data-i18n="aboutDetails.philosophyTitle">Philosophy & Endeavor</h3>
+                 
+                 <div class="max-w-lg mx-auto space-y-8">
+                    <p class="text-sm font-medium leading-relaxed text-base-content/70" data-i18n="aboutDetails.philosophyContent">
+                      Al Falak DPUA is more than just lines of code and mathematical calculations. It is an endeavor to unveil the mysteries of the sky, bringing certainty to the horizon, and serving as a faithful companion for every soul yearning for precision in worship.
+                    </p>
+                    
+                    <div class="relative pt-4">
+                       <div class="absolute top-0 left-1/2 -translate-x-1/2 w-12 h-0.5 bg-primary/10"></div>
+                       <p class="relative text-sm leading-relaxed font-bold text-primary italic px-4" data-i18n="aboutDetails.quranQuote">
+                         "Dan Dialah yang menjadikan matahari bersinar..."
+                       </p>
+                    </div>
+                 </div>
+              </div>
+
               <!-- Special Thanks Section -->
               <div class="relative overflow-hidden bg-gradient-to-br from-base-200 to-base-300/50 p-8 rounded-[2rem] border border-base-content/5 mb-10 text-center">
                  <div class="absolute -top-10 -right-10 opacity-5">

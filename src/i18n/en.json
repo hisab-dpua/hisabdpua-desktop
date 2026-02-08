@@ -358,6 +358,9 @@
     "algo4": "Delta T (ΔT) Models",
     "thanksTitle": "Special Thanks",
     "thanksContent": "Special thanks to all astronomical researchers and organizations providing the mathematical models and datasets used in this application.",
+    "philosophyTitle": "Philosophy & Endeavor",
+    "philosophyContent": "**Al Falak DPUA** is more than just lines of code and mathematical calculations. It is an endeavor to unveil the mysteries of the sky, bringing certainty to the horizon, and serving as a faithful companion for every soul yearning for precision in worship. May every calculation born from here be a light that guides the Ummah towards His pleasure.",
+    "quranQuote": "\"It is He who made the sun a shining light and the moon a derived light and determined for it phases - that you may know the number of years and account [of time].\" (QS. Yunus: 5)",
     "developedBy": "Developed by DPUA Research Team"
   }
 }
