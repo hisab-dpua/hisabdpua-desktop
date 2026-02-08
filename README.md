@@ -59,14 +59,14 @@ Analisis ini membedah perbedaan fundamental antara aplikasi **Al Falak DPUA-taur
 
 ## 1. Perbedaan Fondasi Arsitektur
 
-| Aspek                   | Al Falak (VB6)            | Al Falak DPUA (Tauri)                  |
-| :---------------------- | :------------------------ | :------------------------------------- |
-| **Teknologi Frontend**  | VB6 Form (Desktop)        | Vanilla HTML/JS (WebView)              |
-| **Backend Core**        | Visual Basic 6.0 Runtime  | Rust dengan Tauri 2.0                  |
-| **Tipe Data Numerik**   | `Double` (64-bit Float)   | `f64` (64-bit IEEE 754)                |
-| **Kalender & Pasaran**  | Masehi & Hijriah          | Masehi, Hijriah, & Pasaran Jawa        |
-| **Algoritma Konjungsi** | Geosentrik (Meeus Series) | Toposentrik (Newton-Raphson Iteration) |
-| **Eksekusi & Modul**    | Single-threaded (VB6)     | Multi-threaded (Rust Modules)          |
+| Aspek                   | Al Falak (VB6)            | Al Falak DPUA (Tauri)           |
+| :---------------------- | :------------------------ | :------------------------------ |
+| **Teknologi Frontend**  | VB6 Form (Desktop)        | Vanilla HTML/JS (WebView)       |
+| **Backend Core**        | Visual Basic 6.0 Runtime  | Rust dengan Tauri 2.0           |
+| **Tipe Data Numerik**   | `Double` (64-bit Float)   | `f64` (64-bit IEEE 754)         |
+| **Kalender & Pasaran**  | Masehi & Hijriah          | Masehi, Hijriah, & Pasaran Jawa |
+| **Algoritma Konjungsi** | Geosentrik (Meeus Series) | Geosentrik (Newton-Raphson)     |
+| **Eksekusi & Modul**    | Single-threaded (VB6)     | Multi-threaded (Rust Modules)   |
 
 ---
 
@@ -87,9 +87,9 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 - **Penanggalan Hijriah**: Menggunakan algoritma aritmatik Civil Hijri (Kuwaiti) dengan konstanta hari `354.367056` yang identik dengan VB6 `Calendar_Conversion`.
 - **Siklus Pasaran**: Implementasi formula `(JD + 0.5) mod 5` untuk menentukan hari pasaran (Legi, Pahing, Pon, Wage, Kliwon) secara akurat sesuai tradisi Jawa.
 
-### 3. Topocentric Conjunction & MABIMS
+### 3. High-Precision Conjunction & MABIMS 2021
 
-- **Topocentric Iteration**: Peningkatan dari ijtima' geosentrik standar menjadi pencarian konjungsi berbasis pengamat lokal (_topocentric_) menggunakan iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi.
+- **Newton-Raphson Iteration**: Peningkatan dari ijtima' geosentrik standar menggunakan pencarian konjungsi berbasis iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi (sub-detik).
 - **Kriteria MABIMS 2021**: Implementasi kriteria MABIMS terbaru (Tinggi 3°, Elongasi 6.4°) dengan dukungan koreksi refraksi Saemundsson untuk perhitungan ketinggian hilal mar'i (apparent).
 
 ### 4. Metodologi Perhitungan Konjungsi (Ijtimak)
