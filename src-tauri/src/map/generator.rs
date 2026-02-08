@@ -44,20 +44,25 @@ impl MapGenerator {
             month: month as u8,
             day: day as f64,
         };
-        let observation_jd = crate::calendar::gregorian_to_jd(&eval_date) + 0.5; // Noon UT
+        // Pre-calculate conjunction JDs ONCE per map (Previous, Current, Next)
+        let conj_current = crate::astronomy::conjunction::find_conjunction(&eval_date).jd_utc;
 
-        let conj_start = Instant::now();
-        let conj_jd = crate::astronomy::conjunction::find_conjunction(&eval_date).jd_utc;
+        let date_prev = crate::calendar::jd_to_gregorian(conj_current - 2.0);
+        let conj_prev = crate::astronomy::conjunction::find_conjunction_before(&date_prev).jd_utc;
+
+        let date_next = crate::calendar::jd_to_gregorian(conj_current + 2.0);
+        let conj_next = crate::astronomy::conjunction::find_conjunction_after(&date_next).jd_utc;
+
         println!(
-            "[MAP] Conjunction calc took: {:?}, JD: {:.4}",
-            conj_start.elapsed(),
-            conj_jd
+            "[MAP] Conjunctions: Prev={:.4}, Curr={:.4}, Next={:.4}",
+            conj_prev, conj_current, conj_next
         );
 
         // Track markers by earliest observation time (JD)
         let earliest_naked_eye = Arc::new(Mutex::new((f64::INFINITY, None, None))); // (JD, Lat, Lon)
         let earliest_telescope = Arc::new(Mutex::new((f64::INFINITY, None, None)));
         let progress = Arc::new(AtomicUsize::new(0));
+        let colors = VisibilityColors::default();
 
         println!("[MAP] Starting parallel processing on {} columns...", width);
         let grid_start = Instant::now();
@@ -66,6 +71,9 @@ impl MapGenerator {
         let mapper = MapRenderer::with_stretch(width, height, 1.5);
 
         (0..width).into_par_iter().for_each(|i| {
+            // Local buffer for one column to minimize locking
+            let mut column_results = Vec::with_capacity(height as usize);
+
             // Update progress
             let current_count = progress.fetch_add(1, Ordering::SeqCst) + 1;
             if current_count % (width as usize / 10).max(1) == 0 {
@@ -82,94 +90,50 @@ impl MapGenerator {
                     latitude: lat,
                     longitude: lon,
                     elevation: 0.0,
-                    timezone: lon / 15.0,
+                    timezone: 0.0,
                 };
 
-                // CRITICAL PERFORMANCE FIX: ONE evaluation call per pixel
-                // The new evaluate_* returns everything we need: code, obs_jd
-                let criteria_upper = criteria.to_uppercase();
-                let (code, obs_jd) = if criteria_upper == "ODEH" {
+                let (code, obs_jd) = if criteria.to_uppercase() == "ODEH" {
                     let res =
                         crate::criteria::odeh::evaluate_odeh(&location, &eval_date, is_evening);
                     (res.visibility_code, res.observation_jd)
-                } else if criteria_upper == "MABIMS" {
-                    // MABIMS is binary: A (Visible) or F (NotVisible)
-                    let jd = crate::calendar::gregorian_to_jd(&eval_date);
-                    let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
-                    let sunset_hour_ut = sunset_hour - location.timezone;
-                    let sunset_jd = jd + (sunset_hour_ut / 24.0);
-
-                    let res =
-                        crate::criteria::mabims::evaluate_new_mabims(&location, conj_jd, sunset_jd);
-                    let code = if res.is_visible {
-                        VisibilityCode::A
-                    } else {
-                        VisibilityCode::F
-                    };
-                    (code, sunset_jd)
-                } else if criteria_upper == "TURKEY" || criteria_upper == "KHGT" {
-                    // Turkey and KHGT use fixed thresholds (Diyanet style)
-                    let res = crate::criteria::turkey::evaluate_turkey(&location, &eval_date, true);
-                    let code = if res.is_visible {
-                        VisibilityCode::A
-                    } else {
-                        VisibilityCode::F
-                    };
-                    let jd = crate::calendar::gregorian_to_jd(&eval_date);
-                    let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
-                    let sunset_hour_ut = sunset_hour - location.timezone;
-                    let sunset_jd = jd + (sunset_hour_ut / 24.0);
-                    (code, sunset_jd)
-                } else if criteria_upper == "WUJUDULHILAL" || criteria_upper == "WUJUDUL HILAL" {
-                    let res = crate::criteria::wujudul_hilal::evaluate_wujudul_hilal(
-                        &location, &eval_date, conj_jd,
-                    );
-                    let code = if res.is_visible {
-                        VisibilityCode::A
-                    } else {
-                        VisibilityCode::F
-                    };
-                    let jd = crate::calendar::gregorian_to_jd(&eval_date);
-                    let sunset_hour = crate::astronomy::calculate_sunset(&location, &eval_date);
-                    let sunset_hour_ut = sunset_hour - location.timezone;
-                    let sunset_jd = jd + (sunset_hour_ut / 24.0);
-                    (code, sunset_jd)
                 } else {
-                    // Use map-specific Yallop (timezone=0, longitude offset)
+                    // Default to Yallop Map strict parity
                     crate::criteria::yallop_map::evaluate_yallop_for_map(
-                        &location, &eval_date, is_evening, conj_jd,
+                        &location, &eval_date, is_evening, conj_prev, conj_next,
                     )
                 };
 
-                // 1. Set pixel color for visibility zone
+                column_results.push((j, code, obs_jd, lon, lat));
+            }
+
+            // Lock and update the image once per column
+            let mut r = renderer.lock().unwrap();
+            for (j, code, obs_jd, lon, lat) in column_results {
+                let color = colors.get_color(code);
                 let alpha = match code {
                     VisibilityCode::F | VisibilityCode::H => 0,
-                    _ => 255, // Opaque for active zones (reference behavior)
+                    _ => 255,
                 };
-                let color = colors.get_color(code);
-                let mut r = renderer.lock().unwrap();
+
                 r.draw_pixel(i as i32, j as i32, color, alpha);
 
-                // 2. Draw Moon Age lines (Standard: exactly at 1-hour intervals)
-                // Match reference project logic: (moon_age * 24 * 20).round() % 20 == 0
-                let moon_age_hours = (obs_jd - conj_jd) * 24.0;
-                let rounded_age_20th = (moon_age_hours * 20.0).round() as i32;
-                if rounded_age_20th % 20 == 0 {
+                // Moon age line
+                let moon_age = (obs_jd - conj_current) * 24.0;
+                if (moon_age * 20.0).round() as i32 % 20 == 0 {
                     r.draw_pixel(i as i32, j as i32, colors.moon_line, 140);
                 }
 
-                // 3. Track earliest points using observation JD
-                // Naked eye: A or B (Yallop), A (Odeh)
-                // Telescope: C or D (Yallop), C (Odeh)
-                if matches!(code, VisibilityCode::A | VisibilityCode::B) {
-                    let mut naked = earliest_naked_eye.lock().unwrap();
-                    if obs_jd < naked.0 {
-                        *naked = (obs_jd, Some(lat), Some(lon));
+                // Track markers
+                if code == VisibilityCode::A || code == VisibilityCode::B {
+                    let mut ene = earliest_naked_eye.lock().unwrap();
+                    if obs_jd < ene.0 {
+                        *ene = (obs_jd, Some(lat), Some(lon));
                     }
-                } else if matches!(code, VisibilityCode::C | VisibilityCode::D) {
-                    let mut tele = earliest_telescope.lock().unwrap();
-                    if obs_jd < tele.0 {
-                        *tele = (obs_jd, Some(lat), Some(lon));
+                } else if code == VisibilityCode::C || code == VisibilityCode::D {
+                    let mut et = earliest_telescope.lock().unwrap();
+                    if obs_jd < et.0 {
+                        *et = (obs_jd, Some(lat), Some(lon));
                     }
                 }
             }

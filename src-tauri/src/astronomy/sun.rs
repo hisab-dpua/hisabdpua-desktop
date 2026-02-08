@@ -130,7 +130,7 @@ pub fn calculate_sunset(
     let date_only = crate::GregorianDate {
         year: date.year,
         month: date.month,
-        day: date.day.floor(),
+        day: date.day,
     };
     let jd = crate::calendar::gregorian_to_jd(&date_only);
 
@@ -209,7 +209,7 @@ pub fn calculate_sunrise(
     let date_only = crate::GregorianDate {
         year: date.year,
         month: date.month,
-        day: date.day.floor(),
+        day: date.day,
     };
     let jd = crate::calendar::gregorian_to_jd(&date_only);
 
