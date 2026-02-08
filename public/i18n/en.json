@@ -167,6 +167,10 @@
     "calculate": "Calculate Map",
     "generating": "Calculating Global Visibility...",
     "new": "New Crescent",
-    "old": "Old Crescent"
+    "old": "Old Crescent",
+    "save": "Save as Image",
+    "error_no_image": "Generate the map first before saving.",
+    "save_success": "Map saved successfully!",
+    "save_error": "Failed to save map image."
   }
 }

@@ -10,6 +10,13 @@ export class MapVisualization extends HTMLElement {
     this.currentMapType = "NewCrescent"; // Alignment with Rust enum
     this._currentCriteria = "ODEH";
     this.isLoading = false;
+    // Zoom and Pan State
+    this.zoom = 1;
+    this.offsetX = 0;
+    this.offsetY = 0;
+    this.isDragging = false;
+    this.lastMouseX = 0;
+    this.lastMouseY = 0;
   }
 
   get currentCriteria() {
@@ -99,26 +106,33 @@ export class MapVisualization extends HTMLElement {
         <!-- Section 2: Map Result (Proportional) -->
         <section class="w-full flex-grow min-h-0">
           <div class="card glass-panel shadow-2xl border border-white/5 overflow-hidden flex flex-col h-full uppercase tracking-tighter">
-            <div class="bg-base-200/50 px-6 py-3 border-b border-white/5 flex justify-between items-center">
+            <div class="bg-base-200/50 px-6 py-3 border-b border-white/5 flex justify-between items-center z-50">
               <span class="text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Map Result</span>
               <div class="flex gap-2">
-                 <button class="btn btn-ghost btn-xs">🔍 Zoom</button>
-                 <button class="btn btn-ghost btn-xs">💾 Save</button>
+                 <div class="join bg-base-300/50 p-0.5 rounded-lg border border-white/10">
+                   <button id="btn-zoom-in" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Zoom In">+</button>
+                   <button id="btn-zoom-reset" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Reset">⟲</button>
+                   <button id="btn-zoom-out" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Zoom Out">-</button>
+                 </div>
+                 <button id="btn-save-map" class="btn btn-primary btn-xs h-8 px-4 gap-2 shadow-lg shadow-primary/20">
+                    <span>💾</span>
+                    <span>${this.t("map.save", "Save as Image")}</span>
+                 </button>
               </div>
             </div>
             
-            <div class="card-body p-0 relative flex-grow overflow-hidden bg-black/20">
+            <div class="card-body p-0 relative flex-grow overflow-hidden bg-black/20 cursor-grab active:cursor-grabbing" id="map-interaction-area">
                 <!-- Proportional Container (2000:1000) -->
-                <div class="map-main-area relative w-full h-full flex items-center justify-center overflow-auto p-4">
-                   <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden" id="map-proportional-wrapper" style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 2000 / 1000;">
+                <div class="map-main-area relative w-full h-full flex items-center justify-center overflow-hidden p-4">
+                   <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden transition-transform duration-75 ease-out" 
+                        id="map-proportional-wrapper" 
+                        style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 2000 / 1000; transform: scale(${this.zoom}) translate(${this.offsetX}px, ${this.offsetY}px); transform-origin: center;">
                       <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-black/40">
                         <!-- Visibility Overlay (Now Bottom Layer) -->
                         <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0" />
 
                         <!-- Background Map (Now Top Overlay at 50% opacity for parity) -->
                         <img src="${worldMapUrl}" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-50 z-10" />
-                        
-
                         
                         <!-- Loading Indicator Overlay -->
                         <div id="map-overlay-loader" class="absolute inset-0 bg-base-300/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 opacity-0 pointer-events-none transition-opacity z-30">
@@ -129,12 +143,17 @@ export class MapVisualization extends HTMLElement {
                  </div>
               </div>
               
-              <!-- Map Metadata Overlay -->
-              <div id="map-metadata" class="absolute bottom-6 left-6 p-4 bg-base-300/90 backdrop-blur-md rounded-xl border border-white/10 shadow-2xl transition-all translate-y-20 opacity-0 z-40 max-w-xs">
+              <!-- Map Metadata Overlay (Fixed outside zoom) -->
+              <div id="map-metadata" class="absolute bottom-6 left-6 p-4 bg-base-300/90 backdrop-blur-md rounded-xl border border-white/10 shadow-2xl transition-all translate-y-20 opacity-0 z-40 max-w-xs pointer-events-none">
                 <div class="text-[10px] uppercase tracking-widest text-primary font-bold mb-2">Sighting Info</div>
                 <div id="earliest-info" class="text-xs space-y-1">
                   <p class="opacity-70">Calculating metadata...</p>
                 </div>
+              </div>
+
+              <!-- Zoom Indicator -->
+              <div class="absolute top-6 right-6 px-3 py-1 bg-black/60 backdrop-blur-md rounded-full text-[10px] font-bold text-white/50 border border-white/10 z-40 pointer-events-none">
+                ${(this.zoom * 100).toFixed(0)}%
               </div>
             </div>
 
@@ -190,6 +209,53 @@ export class MapVisualization extends HTMLElement {
       );
     });
 
+    // Zoom and Pan Handlers
+    const interactionArea = this.querySelector("#map-interaction-area");
+    const btnZoomIn = this.querySelector("#btn-zoom-in");
+    const btnZoomOut = this.querySelector("#btn-zoom-out");
+    const btnZoomReset = this.querySelector("#btn-zoom-reset");
+    const btnSaveMap = this.querySelector("#btn-save-map");
+
+    btnZoomIn?.addEventListener("click", () => this.adjustZoom(0.2));
+    btnZoomOut?.addEventListener("click", () => this.adjustZoom(-0.2));
+    btnZoomReset?.addEventListener("click", () => this.resetZoom());
+    btnSaveMap?.addEventListener("click", () => this.handleSaveImage());
+
+    interactionArea?.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        this.adjustZoom(delta);
+      },
+      { passive: false },
+    );
+
+    interactionArea?.addEventListener("mousedown", (e) => {
+      this.isDragging = true;
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!this.isDragging) return;
+
+      const dx = e.clientX - this.lastMouseX;
+      const dy = e.clientY - this.lastMouseY;
+
+      this.offsetX += dx / this.zoom;
+      this.offsetY += dy / this.zoom;
+
+      this.lastMouseX = e.clientX;
+      this.lastMouseY = e.clientY;
+
+      this.updateTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      this.isDragging = false;
+    });
+
     // No longer listening to global date updates for independence
   }
 
@@ -207,6 +273,87 @@ export class MapVisualization extends HTMLElement {
       btnOld?.classList.remove("btn-ghost");
       btnNew?.classList.add("btn-ghost");
       btnNew?.classList.remove("btn-primary");
+    }
+  }
+
+  adjustZoom(delta) {
+    const prevZoom = this.zoom;
+    this.zoom = Math.min(Math.max(this.zoom + delta, 0.5), 10);
+    this.updateTransform();
+
+    // Update zoom percentage indicator
+    const indicator = this.querySelector(".absolute.top-6.right-6");
+    if (indicator) {
+      indicator.textContent = `${(this.zoom * 100).toFixed(0)}%`;
+    }
+  }
+
+  resetZoom() {
+    this.zoom = 1;
+    this.offsetX = 0;
+    this.offsetY = 0;
+    this.updateTransform();
+
+    const indicator = this.querySelector(".absolute.top-6.right-6");
+    if (indicator) {
+      indicator.textContent = `100%`;
+    }
+  }
+
+  updateTransform() {
+    const wrapper = this.querySelector("#map-proportional-wrapper");
+    if (wrapper) {
+      wrapper.style.transform = `scale(${this.zoom}) translate(${this.offsetX}px, ${this.offsetY}px)`;
+    }
+  }
+
+  async handleSaveImage() {
+    const overlay = this.querySelector("#visibility-overlay");
+    if (!overlay || !overlay.src || overlay.src === "") {
+      alert(
+        this.t("map.error_no_image", "Generate the map first before saving."),
+      );
+      return;
+    }
+
+    try {
+      // Import Tauri plugins dynamically
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      const { writeFile } = await import("@tauri-apps/plugin-fs");
+
+      // Get filename based on current criteria and date
+      const dateInput = this.querySelector("#map-date-input");
+      const filename = `HilalMap_${this.currentCriteria}_${new Date().getTime()}.png`;
+
+      // Open save dialog
+      const filePath = await save({
+        filters: [
+          {
+            name: "Image",
+            extensions: ["png"],
+          },
+        ],
+        defaultPath: filename,
+      });
+
+      if (filePath) {
+        // Extract base64 data
+        const base64Data = overlay.src.split(",")[1];
+        const binaryData = Uint8Array.from(atob(base64Data), (c) =>
+          c.charCodeAt(0),
+        );
+
+        await writeFile(filePath, binaryData);
+        console.log(`[MAP] Image saved to: ${filePath}`);
+
+        // Show success notification (simplified for now)
+        alert(
+          this.t("map.save_success", `Map saved successfully to ${filePath}`),
+        );
+      }
+    } catch (error) {
+      console.error("[MAP] Failed to save image:", error);
+      alert(this.t("map.save_error", "Failed to save map image."));
     }
   }
 

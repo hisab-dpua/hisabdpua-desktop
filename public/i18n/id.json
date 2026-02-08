@@ -167,6 +167,10 @@
     "calculate": "Hitung Peta",
     "generating": "Menghitung Visibilitas Global...",
     "new": "Hilal Awal Bulan",
-    "old": "Hilal Akhir Bulan"
+    "old": "Hilal Akhir Bulan",
+    "save": "Simpan Gambar",
+    "error_no_image": "Buat peta terlebih dahulu sebelum menyimpan.",
+    "save_success": "Peta berhasil disimpan!",
+    "save_error": "Gagal menyimpan gambar peta."
   }
 }

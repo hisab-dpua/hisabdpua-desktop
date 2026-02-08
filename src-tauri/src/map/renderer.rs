@@ -1,6 +1,6 @@
 //! Map renderer - Handle image generation and drawing
 
-use crate::map::color::{RgbColor, VisibilityColors};
+use crate::map::color::RgbColor;
 use image::{ImageBuffer, Rgba};
 use std::io::Cursor;
 
