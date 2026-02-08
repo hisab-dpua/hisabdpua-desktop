@@ -42,8 +42,7 @@ Unduh versi terbaru aplikasi langsung dari folder `releases/` di repository ini:
 ## Fitur
 
 - Perhitungan posisi Matahari dan Bulan yang presisi.
-- Implementasi berbagai kriteria rukyat hilal (MABIMS 2021, Odeh, Turki/Diyanet, Wujudul Hilal, dll.).
-- **MABIMS 2021 Compliance**: Perhitungan ketinggian hilal menyertakan koreksi refraksi atmosfer untuk akurasi maksimal sesuai standar terbaru.
+- Implementasi berbagai kriteria rukyat hilal (MABIMS, Wujudul Hilal, dll.).
 - **Dukungan Hari Pasaran Jawa** (Legi, Pahing, Pon, Wage, Kliwon) di seluruh output data.
 - **Konversi Kalender Hijriah Terpadu** menggunakan algoritma _Civil Hijri (Tabular)_ yang robust.
 - Visualisasi peta lokasi dan kurva visibilitas.
@@ -59,14 +58,14 @@ Analisis ini membedah perbedaan fundamental antara aplikasi **Al Falak DPUA-taur
 
 ## 1. Perbedaan Fondasi Arsitektur
 
-| Aspek                   | Al Falak (VB6)            | Al Falak DPUA (Tauri)           |
-| :---------------------- | :------------------------ | :------------------------------ |
-| **Teknologi Frontend**  | VB6 Form (Desktop)        | Vanilla HTML/JS (WebView)       |
-| **Backend Core**        | Visual Basic 6.0 Runtime  | Rust dengan Tauri 2.0           |
-| **Tipe Data Numerik**   | `Double` (64-bit Float)   | `f64` (64-bit IEEE 754)         |
-| **Kalender & Pasaran**  | Masehi & Hijriah          | Masehi, Hijriah, & Pasaran Jawa |
-| **Algoritma Konjungsi** | Geosentrik (Meeus Series) | Geosentrik (Newton-Raphson)     |
-| **Eksekusi & Modul**    | Single-threaded (VB6)     | Multi-threaded (Rust Modules)   |
+| Aspek                   | Al Falak (VB6)            | Al Falak DPUA (Tauri)                  |
+| :---------------------- | :------------------------ | :------------------------------------- |
+| **Teknologi Frontend**  | VB6 Form (Desktop)        | Vanilla HTML/JS (WebView)              |
+| **Backend Core**        | Visual Basic 6.0 Runtime  | Rust dengan Tauri 2.0                  |
+| **Tipe Data Numerik**   | `Double` (64-bit Float)   | `f64` (64-bit IEEE 754)                |
+| **Kalender & Pasaran**  | Masehi & Hijriah          | Masehi, Hijriah, & Pasaran Jawa        |
+| **Algoritma Konjungsi** | Geosentrik (Meeus Series) | Toposentrik (Newton-Raphson Iteration) |
+| **Eksekusi & Modul**    | Single-threaded (VB6)     | Multi-threaded (Rust Modules)          |
 
 ---
 
@@ -87,10 +86,10 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 - **Penanggalan Hijriah**: Menggunakan algoritma aritmatik Civil Hijri (Kuwaiti) dengan konstanta hari `354.367056` yang identik dengan VB6 `Calendar_Conversion`.
 - **Siklus Pasaran**: Implementasi formula `(JD + 0.5) mod 5` untuk menentukan hari pasaran (Legi, Pahing, Pon, Wage, Kliwon) secara akurat sesuai tradisi Jawa.
 
-### 3. High-Precision Conjunction & MABIMS 2021
+### 3. Topocentric Conjunction & MABIMS
 
-- **Newton-Raphson Iteration**: Peningkatan dari ijtima' geosentrik standar menggunakan pencarian konjungsi berbasis iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi (sub-detik).
-- **Kriteria MABIMS 2021**: Implementasi kriteria MABIMS terbaru (Tinggi 3°, Elongasi 6.4°) dengan dukungan koreksi refraksi Saemundsson untuk perhitungan ketinggian hilal mar'i (apparent).
+- **Topocentric Iteration**: Peningkatan dari ijtima' geosentrik standar menjadi pencarian konjungsi berbasis pengamat lokal (_topocentric_) menggunakan iterasi Newton-Raphson untuk akurasi konvergensi waktu yang lebih tinggi.
+- **Kriteria MABIMS Baru**: Implementasi kriteria MABIMS Baru (Tinggi 3°, Elongasi 6.4°) berbasis parameter toposentrik (Altitude & Elongation) yang telah divalidasi silang dengan subrutin `MabimsVisibility` pada VB6.
 
 ### 4. Metodologi Perhitungan Konjungsi (Ijtimak)
 
@@ -104,7 +103,7 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 | **Target**        | Pencarian bulan konjungsi               | `Longitude Difference = 0`                |
 | **Akurasi**       | ±1-2 arcminute                          | Sub-arcsecond (dengan model akurat)       |
 
-#### 4.2 Mengapa Newton-Raphson pada Longitude Difference?
+#### 4.2 Mengapa Newton-Raphson pada perbedaan Longitude?
 
 1. **Masalah Elongasi**: Elongasi (jarak sudut) jarang mencapai tepat 0° karena Bulan memiliki latitude ekliptik non-nol. Minimum elongasi adalah sudut inklinasi orbit (~5°), bukan 0°.
 
@@ -129,32 +128,11 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 > [!IMPORTANT]
 > **Kesimpulan:** Perbedaan utama bukan terletak pada "rumus mana yang dipakai" (karena keduanya berbasis Jean Meeus), melainkan pada **ketelitian eksekusi** (Numerics) dan **penanganan bug-paralaks** yang ada pada versi lama yang kini telah distandarisasi di versi Tauri.
 
-## Setup Development
+---
 
-### Prerequisites
+**Al Falak DPUA** bukan sekadar baris kode dan kalkulasi matematis. Ia adalah wujud ikhtiar untuk menyingkap tabir langit, membawa kepastian di cakrawala, dan menjadi pendamping setia bagi setiap jiwa yang rindu akan ketepatan dalam beribadah.
 
-- [Node.js](https://nodejs.org/)
-- [Rust](https://rustup.rs/)
-- [Tauri CLI](https://tauri.app/v1/guides/getting-started/prerequisites)
+Semoga setiap perhitungan yang terlahir dari sini menjadi cahaya yang membimbing umat menuju rida-Nya.
 
-### Install Dependencies
-
-```bash
-npm install
-```
-
-### Run Development
-
-```bash
-npm run tauri dev
-```
-
-### Build
-
-```bash
-npm run tauri build
-```
-
-## Recommended IDE Setup
-
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+> _"Dan Dialah yang menjadikan matahari bersinar dan bulan bercahaya, dan Dialah yang menetapkan tempat-tempat orbitnya, agar kamu mengetahui bilangan tahun dan perhitungan (waktu)."_
+> — **(QS. Yunus: 5)**
