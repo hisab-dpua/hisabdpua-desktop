@@ -79,11 +79,15 @@ impl MapRenderer {
         }
     }
 
-    /// Draw a marker (diamond for naked eye)
+    /// Draw a marker (diamond for naked eye) using Lat/Lon
     pub fn draw_diamond(&mut self, lon: f64, lat: f64, size: i32, color: RgbColor) {
         let xc = self.lon_to_x(lon);
         let yc = self.lat_to_y(lat);
+        self.draw_diamond_pixel(xc, yc, size, color);
+    }
 
+    /// Draw a marker (diamond) at specific pixel coordinates
+    pub fn draw_diamond_pixel(&mut self, xc: i32, yc: i32, size: i32, color: RgbColor) {
         for dy in -size..=size {
             let width = size - dy.abs();
             for dx in -width..=width {
@@ -92,11 +96,15 @@ impl MapRenderer {
         }
     }
 
-    /// Draw a marker (circle for telescope)
+    /// Draw a marker (circle for telescope) using Lat/Lon
     pub fn draw_circle(&mut self, lon: f64, lat: f64, radius: i32, color: RgbColor) {
         let xc = self.lon_to_x(lon);
         let yc = self.lat_to_y(lat);
+        self.draw_circle_pixel(xc, yc, radius, color);
+    }
 
+    /// Draw a marker (circle) at specific pixel coordinates
+    pub fn draw_circle_pixel(&mut self, xc: i32, yc: i32, radius: i32, color: RgbColor) {
         for dy in -radius..=radius {
             for dx in -radius..=radius {
                 if dx * dx + dy * dy <= radius * radius {

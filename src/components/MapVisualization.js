@@ -1,5 +1,6 @@
 import { i18n } from "../services/i18n.js";
 import { HilalAPI } from "../services/api.js";
+import worldMapUrl from "../assets/world-map.png";
 
 export class MapVisualization extends HTMLElement {
   constructor() {
@@ -107,20 +108,17 @@ export class MapVisualization extends HTMLElement {
             </div>
             
             <div class="card-body p-0 relative flex-grow overflow-hidden bg-black/20">
-                <!-- Proportional Container (4000:2156) -->
+                <!-- Proportional Container (2000:1000) -->
                 <div class="map-main-area relative w-full h-full flex items-center justify-center overflow-auto p-4">
-                   <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden" id="map-proportional-wrapper" style="width: 100%; max-width: 100%; min-height: 800px; aspect-ratio: 4000 / 2156;">
+                   <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden" id="map-proportional-wrapper" style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 2000 / 1000;">
                       <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-black/40">
                         <!-- Visibility Overlay (Now Bottom Layer) -->
                         <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0" />
 
                         <!-- Background Map (Now Top Overlay at 50% opacity for parity) -->
-                        <img src="assets/world-map.png" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-50 z-10" />
+                        <img src="${worldMapUrl}" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-50 z-10" />
                         
-                        <!-- Current Location Marker -->
-                        <div id="current-location-marker" class="absolute w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow-xl pointer-events-none transition-all duration-300 opacity-0 z-20 -ml-2 -mt-2">
-                           <div class="absolute inset-0 animate-ping bg-red-400 rounded-full opacity-75"></div>
-                        </div>
+
                         
                         <!-- Loading Indicator Overlay -->
                         <div id="map-overlay-loader" class="absolute inset-0 bg-base-300/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 opacity-0 pointer-events-none transition-opacity z-30">
@@ -217,31 +215,12 @@ export class MapVisualization extends HTMLElement {
    */
 
   setCenter(lat, lon) {
-    console.log(`[MAP] setCenter called: ${lat}, ${lon}`);
-    this.updateCurrentLocationMarker({ latitude: lat, longitude: lon });
+    console.log(`[MAP] setCenter called: ${lat}, ${lon} (Marker removed)`);
+    // Marker removed per user request
   }
 
   updateCurrentLocationMarker(location) {
-    if (!location) return;
-    console.log(
-      `[MAP] Updating marker to: ${location.latitude}, ${location.longitude}`,
-    );
-
-    const marker = this.querySelector("#current-location-marker");
-    if (!marker) return;
-
-    // Mapping lat/lon to percentage position on the world map image
-    // Longitude: -180 to 180 -> 0% to 100%
-    const left = ((location.longitude + 180) / 360) * 100;
-
-    // Latitude with 1.5x vertical stretch (matches backend MapRenderer)
-    // top_percentage = 50 - (lat * 150 / 180)
-    const top = 50 - (location.latitude * 150) / 180;
-
-    marker.style.left = `${left}%`;
-    marker.style.top = `${top}%`;
-    marker.classList.remove("opacity-0");
-    marker.classList.add("opacity-100");
+    // Marker removed
   }
 
   async generateMap() {

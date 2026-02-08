@@ -11,8 +11,8 @@ use std::time::Instant;
 pub struct MapGenerator;
 
 impl MapGenerator {
-    pub const WIDTH: u32 = 1440; // 360° × 4 pixels/degree
-    pub const HEIGHT: u32 = 720; // 180° × 4 pixels/degree
+    pub const WIDTH: u32 = 2000; // Matches world-map.png width
+    pub const HEIGHT: u32 = 1000; // Matches world-map.png height
     pub const DIAMOND_SIZE: i32 = 7;
 
     /// Generate visibility map image
@@ -59,15 +59,16 @@ impl MapGenerator {
         );
 
         // Track markers by earliest observation time (JD)
-        let earliest_naked_eye = Arc::new(Mutex::new((f64::INFINITY, None, None))); // (JD, Lat, Lon)
-        let earliest_telescope = Arc::new(Mutex::new((f64::INFINITY, None, None)));
+        // Format: (JD, x, y, lat, lon) - Tracking pixel coordinates for exact plotting
+        let earliest_naked_eye = Arc::new(Mutex::new((f64::INFINITY, None, None, None, None)));
+        let earliest_telescope = Arc::new(Mutex::new((f64::INFINITY, None, None, None, None)));
         let progress = Arc::new(AtomicUsize::new(0));
         let colors = VisibilityColors::default();
 
         println!("[MAP] Starting parallel processing on {} columns...", width);
         let grid_start = Instant::now();
 
-        // Single mapper instance for shared mapping logic
+        // Use standard 1.5 stretch for reference parity (covering ~+/-60 degrees)
         let mapper = MapRenderer::with_stretch(width, height, 1.5);
 
         (0..width).into_par_iter().for_each(|i| {
@@ -82,6 +83,7 @@ impl MapGenerator {
             }
 
             for j in 0..height {
+                // Use mapper to ensure synchronization with markers
                 let lon = mapper.x_to_lon(i as i32);
                 let lat = mapper.y_to_lat(j as i32);
 
@@ -125,15 +127,16 @@ impl MapGenerator {
                 }
 
                 // Track markers
+                // Store (JD, x, y, lat, lon)
                 if code == VisibilityCode::A || code == VisibilityCode::B {
                     let mut ene = earliest_naked_eye.lock().unwrap();
                     if obs_jd < ene.0 {
-                        *ene = (obs_jd, Some(lat), Some(lon));
+                        *ene = (obs_jd, Some(i as i32), Some(j as i32), Some(lat), Some(lon));
                     }
                 } else if code == VisibilityCode::C || code == VisibilityCode::D {
                     let mut et = earliest_telescope.lock().unwrap();
                     if obs_jd < et.0 {
-                        *et = (obs_jd, Some(lat), Some(lon));
+                        *et = (obs_jd, Some(i as i32), Some(j as i32), Some(lat), Some(lon));
                     }
                 }
             }
@@ -147,21 +150,28 @@ impl MapGenerator {
 
         // Marker size matches reference (DIAMOND_SIZE = 7)
         // Draw diamond marker for earliest naked-eye visible (Zones A/B)
-        if let (Some(lat), Some(lon)) = (naked.1, naked.2) {
+        // Use PIXEL COORDINATES directly for exact parity
+        if let (Some(x), Some(y)) = (naked.1, naked.2) {
             println!(
-                "[MAP] Earliest Naked Eye visibility: {:.2}, {:.2}",
-                lat, lon
+                "[MAP] Earliest Naked Eye visibility: {:.2}, {:.2} (at pixel {}, {})",
+                naked.3.unwrap_or(0.0),
+                naked.4.unwrap_or(0.0),
+                x,
+                y
             );
-            final_renderer.draw_diamond(lon, lat, Self::DIAMOND_SIZE, colors.diamond);
+            final_renderer.draw_diamond_pixel(x, y, Self::DIAMOND_SIZE, colors.diamond);
         }
 
         // Draw circle marker for earliest telescope visible (Zones C/D)
-        if let (Some(lat), Some(lon)) = (tele.1, tele.2) {
+        if let (Some(x), Some(y)) = (tele.1, tele.2) {
             println!(
-                "[MAP] Earliest Telescope visibility: {:.2}, {:.2}",
-                lat, lon
+                "[MAP] Earliest Telescope visibility: {:.2}, {:.2} (at pixel {}, {})",
+                tele.3.unwrap_or(0.0),
+                tele.4.unwrap_or(0.0),
+                x,
+                y
             );
-            final_renderer.draw_circle(lon, lat, Self::DIAMOND_SIZE, colors.telescope);
+            final_renderer.draw_circle_pixel(x, y, Self::DIAMOND_SIZE, colors.telescope);
         }
 
         let encode_start = Instant::now();
@@ -177,10 +187,10 @@ impl MapGenerator {
             width,
             height,
             image_data: base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &bytes),
-            earliest_latitude: naked.1,
-            earliest_longitude: naked.2,
-            telescope_latitude: tele.1,
-            telescope_longitude: tele.2,
+            earliest_latitude: naked.3,
+            earliest_longitude: naked.4,
+            telescope_latitude: tele.3,
+            telescope_longitude: tele.4,
             error: None,
         })
     }

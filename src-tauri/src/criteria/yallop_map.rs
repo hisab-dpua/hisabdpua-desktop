@@ -4,6 +4,8 @@
 
 use crate::map::color::VisibilityCode;
 use crate::{CelestialPosition, GeoLocation, GregorianDate};
+use std::f64::consts::PI;
+use std::time::Duration;
 
 /// Evaluate Yallop criteria for map generation with strict reference parity
 pub fn evaluate_yallop_for_map(
@@ -20,18 +22,23 @@ pub fn evaluate_yallop_for_map(
     let search_start = base_jd - location.longitude / 360.0;
 
     // 3. Find Sunset and Moonset (or Rise) after search_start
-    // Reference check: SearchRiseSetEx(..., 1.0, 0.0) -> target altitude is 0.0
-    let target_alt = 0.0;
-    let sun_event_jd = match find_next_event(location, search_start, is_evening, true, target_alt) {
-        Some(jd) => jd,
-        None => return (VisibilityCode::H, search_start),
-    };
+    // Reference check: SearchRiseSet (standard) uses apparent altitude
+    // Sun: -0.8333° (Upper limb radius + refraction)
+    // Moon: +0.125° (Parallax - Refraction - Radius) - approximate average
+    let sun_target_alt = -0.8333;
+    let moon_target_alt = 0.125;
 
-    let moon_event_jd = match find_next_event(location, search_start, is_evening, false, target_alt)
-    {
-        Some(jd) => jd,
-        None => return (VisibilityCode::H, search_start),
-    };
+    let sun_event_jd =
+        match find_next_event(location, search_start, is_evening, true, sun_target_alt) {
+            Some(jd) => jd,
+            None => return (VisibilityCode::H, search_start),
+        };
+
+    let moon_event_jd =
+        match find_next_event(location, search_start, is_evening, false, moon_target_alt) {
+            Some(jd) => jd,
+            None => return (VisibilityCode::H, search_start),
+        };
 
     // 4. Calculate Lag Time (UT difference)
     let lag_time = (moon_event_jd - sun_event_jd) * if is_evening { 1.0 } else { -1.0 };
@@ -70,10 +77,11 @@ pub fn evaluate_yallop_for_map(
     let sun_best = crate::astronomy::sun_position(best_time_jd);
     let moon_best = crate::astronomy::moon_position(best_time_jd);
 
-    // ARCV: Is geocentric altitude difference (no refraction)
-    let sun_alt_geo = calculate_altitude(location, best_time_jd, &sun_best, false);
-    let moon_alt_geo = calculate_altitude(location, best_time_jd, &moon_best, false);
-    let arcv = moon_alt_geo - sun_alt_geo;
+    // ARCV: Reference uses Topocentric Altitude difference (matches Astronomy_Horizon behavior)
+    // Pass is_sun=true/false explicitly
+    let sun_alt_topo = calculate_altitude(location, best_time_jd, &sun_best, true, true);
+    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_best, true, false);
+    let arcv = moon_alt_topo - sun_alt_topo;
 
     // ELONGATION (arcl): Is geocentric separation
     let arcl = calculate_geocentric_separation(&sun_best, &moon_best);
@@ -84,9 +92,7 @@ pub fn evaluate_yallop_for_map(
     let k_yallop = 0.27245;
     let sd_arcmin = hp_rad.to_degrees() * 60.0 * k_yallop;
 
-    // Topocentric altitude for Moon (includes parallax)
-    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_best, true);
-
+    // Topocentric altitude for Moon (already calculated for ARCV? Yes, moon_alt_topo)
     // sd_topo = sd * (1 + sin(h')*sin(HP)) -> uses topocentric altitude h'
     let sd_topo = sd_arcmin * (1.0 + moon_alt_topo.to_radians().sin() * hp_rad.sin());
 
@@ -118,6 +124,7 @@ pub fn evaluate_yallop_for_map(
 }
 
 /// Find next rise/set event after jd using systematic search + linear refinement
+/// Find next rise/set event using iterative convergence (fast)
 fn find_next_event(
     location: &GeoLocation,
     start_jd: f64,
@@ -125,30 +132,85 @@ fn find_next_event(
     is_sun: bool,
     target_alt: f64,
 ) -> Option<f64> {
-    let mut current = 0.0;
-    let step = 0.1 / 24.0; // 6 minute step for safe crossing detection
-    let limit = 1.0; // 24 hours search window
+    // Initial guess: Start at the adjusted noon time
+    let mut t = start_jd;
 
-    while current < limit {
-        // Use geocentric for search window to match searchRiseSet behavior without complex refraction
-        let a1 = get_rel_altitude(location, start_jd + current, is_sun, false);
-        let a2 = get_rel_altitude(location, start_jd + current + step, is_sun, false);
-
-        if is_evening {
-            // Looking for setting (falling altitude)
-            if a1 > target_alt && a2 <= target_alt {
-                return Some(start_jd + current + step * (a1 - target_alt) / (a1 - a2));
-            }
-        } else {
-            // Looking for rising (climbing altitude)
-            if a1 < target_alt && a2 >= target_alt {
-                return Some(start_jd + current + step * (target_alt - a1) / (a2 - a1));
-            }
-        }
-        current += step;
+    // For sunset/moonset (is_evening), we want the event roughly 6 hours after noon (0.25 day)
+    // For sunrise/moonrise, roughly 6 hours before (but here we search forward from noon-based start)
+    // A better initial guess helps convergence.
+    if is_evening {
+        t += 0.25; // Guess ~18:00 local time
+    } else {
+        t += 0.75; // Guess ~06:00 next day (if start is noon) or just use start_jd
     }
 
-    None
+    // Iterative improvement (Newton-Raphson like)
+    for _ in 0..10 {
+        let pos = if is_sun {
+            crate::astronomy::sun_position(t)
+        } else {
+            crate::astronomy::moon_position(t)
+        };
+
+        let (ra, dec) = (pos.right_ascension, pos.declination);
+        // Calculate Hour Angle for target altitude
+        // cos(H) = (sin(alt) - sin(lat)sin(dec)) / (cos(lat)cos(dec))
+        let lat_rad = location.latitude.to_radians();
+        let dec_rad = dec.to_radians();
+        let alt_rad = target_alt.to_radians();
+
+        let cos_h =
+            (alt_rad.sin() - lat_rad.sin() * dec_rad.sin()) / (lat_rad.cos() * dec_rad.cos());
+
+        if cos_h.abs() > 1.0 {
+            // Object never reaches target altitude (circumpolar or never rises)
+            // Fallback to linear scan or return None?
+            // specific to Yallop map context, usually implies extreme latitude behavior
+            return None;
+        }
+
+        // Calculate H in degrees
+        let h_deg = cos_h.acos().to_degrees();
+
+        // Map H to time offset
+        // Setting (West): LST = RA + H -> H is positive
+        // Rising (East): LST = RA - H -> H is negative
+        let h_target = if is_evening { h_deg } else { -h_deg };
+
+        // Current Local Sidereal Time
+        let lst =
+            crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, t) * 15.0;
+        // Current Hour Angle
+        let mut ha = lst - ra;
+        while ha > 180.0 {
+            ha -= 360.0;
+        }
+        while ha < -180.0 {
+            ha += 360.0;
+        }
+
+        // Time correction (days) = (Target HA - Current HA) / 360.0 * 0.9972...
+        // Factor 1.0 is roughly correct for sun, slightly different for moon but convergence handles it.
+        let mut dt = (h_target - ha) / 360.0;
+
+        // Normalize dt to nearest day window if needed, but usually we want the small step
+        while dt > 0.5 {
+            dt -= 1.0;
+        }
+        while dt < -0.5 {
+            dt += 1.0;
+        }
+
+        t += dt;
+
+        if dt.abs() < (1.0 / 86400.0) {
+            // Converged to within 1 second
+            return Some(t);
+        }
+    }
+
+    // Final check if converged result is valid
+    Some(t)
 }
 
 fn get_rel_altitude(location: &GeoLocation, jd: f64, is_sun: bool, use_topocentric: bool) -> f64 {
@@ -157,7 +219,7 @@ fn get_rel_altitude(location: &GeoLocation, jd: f64, is_sun: bool, use_topocentr
     } else {
         crate::astronomy::moon_position(jd)
     };
-    calculate_altitude(location, jd, &pos, use_topocentric)
+    calculate_altitude(location, jd, &pos, use_topocentric, is_sun)
 }
 
 fn calculate_altitude(
@@ -165,15 +227,23 @@ fn calculate_altitude(
     jd: f64,
     pos: &CelestialPosition,
     use_topocentric: bool,
+    is_sun: bool,
 ) -> f64 {
     let (ra, dec) = if use_topocentric {
         // Port parallax of Meeus Ch 40 (similar to astronomy-engine)
+        // If Sun, distance is AU, convert to km for parallax calculation
+        let distance_km = if is_sun {
+            pos.distance * 149_597_870.7
+        } else {
+            pos.distance
+        };
+
         let topo = crate::astronomy::topocentric::moon_topocentric_position(
             location,
             jd,
             pos.right_ascension,
             pos.declination,
-            pos.distance,
+            distance_km,
             pos.longitude,
             pos.latitude,
         );
