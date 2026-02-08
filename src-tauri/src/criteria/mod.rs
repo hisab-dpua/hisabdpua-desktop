@@ -9,8 +9,11 @@ pub mod ijtima_qobla_ghurub;
 pub mod khgt;
 pub mod lfnu;
 pub mod mabims;
+pub mod mabims_map;
 pub mod odeh;
+pub mod odeh_map;
 pub mod turkey;
+pub mod turkey_map;
 pub mod wujudul_hilal;
 pub mod yallop;
 pub mod yallop_map; // Map-specific Yallop (uses longitude offset, no timezone)

@@ -76,9 +76,9 @@ impl VisibilityColors {
             c_optical: RgbColor(158, 255, 0),        // Yellow-green
             d_optical_hard: RgbColor(250, 255, 0),   // Yellow
             e_not_telescope: RgbColor(255, 120, 60), // Orange
-            f_not_visible: RgbColor(0, 0, 0),        // Black
+            f_not_visible: RgbColor(255, 255, 255),  // White
             g_sunset_early: RgbColor(106, 13, 173),  // Purple
-            h_no_rise_set: RgbColor(0, 0, 0),        // Black
+            h_no_rise_set: RgbColor(255, 255, 255),  // White
             i_moonset_early: RgbColor(255, 0, 0),    // Red
             j_combined: RgbColor(181, 7, 87),        // Dark purple
             moon_line: RgbColor(176, 176, 176),      // Gray

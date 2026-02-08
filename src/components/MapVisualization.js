@@ -37,6 +37,7 @@ export class MapVisualization extends HTMLElement {
 
   connectedCallback() {
     this.render();
+    this.updateLegend();
     this.setupEventListeners();
   }
 
@@ -201,6 +202,7 @@ export class MapVisualization extends HTMLElement {
 
     selectCriteria?.addEventListener("change", (e) => {
       this.currentCriteria = e.target.value;
+      this.updateLegend();
       this.dispatchEvent(
         new CustomEvent("criteria-changed", {
           detail: { criteria: e.target.value },
@@ -512,18 +514,47 @@ export class MapVisualization extends HTMLElement {
     const legendContainer = this.querySelector("#map-legend-list");
     if (!legendContainer) return;
 
-    // Standard Palette (matches Rust color.rs)
-    const items = [
-      { color: "rgb(62, 255, 0)", code: "A", label: "Easily Visible" },
-      { color: "rgb(109, 255, 62)", code: "B", label: "Perfect Conditions" },
-      { color: "rgb(158, 255, 0)", code: "C", label: "Optical Aid" },
-      { color: "rgb(250, 255, 0)", code: "D", label: "Optical Aid (Hard)" },
-      { color: "rgb(255, 0, 255)", code: "E", label: "Telescope Only" },
-      { color: "rgb(0, 0, 0)", code: "F", label: "Not Visible" },
+    let items = [];
+
+    // Common technical categories
+    const technicalItems = [
       { color: "rgb(106, 13, 173)", code: "G", label: "Pre-Conjunction" },
       { color: "rgb(255, 0, 0)", code: "I", label: "Moonset < Sunset" },
       { color: "rgb(181, 7, 87)", code: "J", label: "Combined G+I" },
     ];
+
+    if (this.currentCriteria === "MABIMS") {
+      items = [
+        { color: "rgb(62, 255, 0)", code: "A", label: "Visible (Lulus)" },
+        { color: "rgb(255, 255, 255)", code: "F", label: "Not Visible" },
+        ...technicalItems,
+      ];
+    } else if (this.currentCriteria === "ODEH") {
+      items = [
+        { color: "rgb(62, 255, 0)", code: "A", label: "Visible (Naked Eye)" },
+        { color: "rgb(158, 255, 0)", code: "C", label: "Visible (Opt. Aid)" },
+        { color: "rgb(255, 0, 255)", code: "E", label: "Telescope Only" },
+        { color: "rgb(255, 255, 255)", code: "F", label: "Not Visible" },
+        ...technicalItems,
+      ];
+    } else if (this.currentCriteria === "TURKEY") {
+      items = [
+        { color: "rgb(62, 255, 0)", code: "A", label: "Visible (H≥5, E≥8)" },
+        { color: "rgb(255, 255, 255)", code: "F", label: "Not Visible" },
+        ...technicalItems,
+      ];
+    } else {
+      // Default / Yallop
+      items = [
+        { color: "rgb(62, 255, 0)", code: "A", label: "Easily Visible" },
+        { color: "rgb(109, 255, 62)", code: "B", label: "Perfect Conditions" },
+        { color: "rgb(158, 255, 0)", code: "C", label: "Optical Aid" },
+        { color: "rgb(250, 255, 0)", code: "D", label: "Optical Aid (Hard)" },
+        { color: "rgb(255, 0, 255)", code: "E", label: "Telescope Only" },
+        { color: "rgb(255, 255, 255)", code: "F", label: "Not Visible" },
+        ...technicalItems,
+      ];
+    }
 
     legendContainer.innerHTML = items
       .map(

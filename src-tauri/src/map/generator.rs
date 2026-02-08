@@ -99,15 +99,22 @@ impl MapGenerator {
                     timezone: 0.0,
                 };
 
-                let (code, obs_jd) = if criteria.to_uppercase() == "ODEH" {
-                    let res =
-                        crate::criteria::odeh::evaluate_odeh(&location, &eval_date, is_evening);
-                    (res.visibility_code, res.observation_jd)
-                } else {
-                    // Default to Yallop Map strict parity
-                    crate::criteria::yallop_map::evaluate_yallop_for_map(
+                let (code, obs_jd) = match criteria.to_uppercase().as_str() {
+                    "MABIMS" => crate::criteria::mabims_map::evaluate_mabims_for_map(
                         &location, &eval_date, is_evening, conj_prev, conj_next,
-                    )
+                    ),
+                    "ODEH" => crate::criteria::odeh_map::evaluate_odeh_for_map(
+                        &location, &eval_date, is_evening, conj_prev, conj_next,
+                    ),
+                    "TURKEY" => crate::criteria::turkey_map::evaluate_turkey_for_map(
+                        &location, &eval_date, is_evening, conj_prev, conj_next,
+                    ),
+                    _ => {
+                        // Default to Yallop Map strict parity
+                        crate::criteria::yallop_map::evaluate_yallop_for_map(
+                            &location, &eval_date, is_evening, conj_prev, conj_next,
+                        )
+                    }
                 };
 
                 column_results.push((j, code, obs_jd, lon, lat));
