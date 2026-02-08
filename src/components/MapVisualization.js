@@ -317,12 +317,39 @@ export class MapVisualization extends HTMLElement {
     }
 
     try {
+      // Create off-screen canvas for composition
+      const canvas = document.createElement("canvas");
+      canvas.width = 2000;
+      canvas.height = 1000;
+      const ctx = canvas.getContext("2d");
+
+      // Load both images
+      const [bgImg, overlayImg] = await Promise.all([
+        this.loadImage(worldMapUrl),
+        this.loadImage(overlay.src),
+      ]);
+
+      // Draw composition (matching UI layering)
+      // 1. Draw visibility overlay (full opaque)
+      ctx.drawImage(overlayImg, 0, 0, 2000, 1000);
+
+      // 2. Draw background map on top with 50% opacity (as per parity UI)
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(bgImg, 0, 0, 2000, 1000);
+      ctx.globalAlpha = 1.0;
+
+      // Extract base64
+      const dataUrl = canvas.toDataURL("image/png");
+      const base64Data = dataUrl.split(",")[1];
+      const binaryData = Uint8Array.from(atob(base64Data), (c) =>
+        c.charCodeAt(0),
+      );
+
       // Import Tauri plugins dynamically
       const { save } = await import("@tauri-apps/plugin-dialog");
       const { writeFile } = await import("@tauri-apps/plugin-fs");
 
       // Get filename based on current criteria and date
-      const dateInput = this.querySelector("#map-date-input");
       const filename = `HilalMap_${this.currentCriteria}_${new Date().getTime()}.png`;
 
       // Open save dialog
@@ -337,18 +364,10 @@ export class MapVisualization extends HTMLElement {
       });
 
       if (filePath) {
-        // Extract base64 data
-        const base64Data = overlay.src.split(",")[1];
-        const binaryData = Uint8Array.from(atob(base64Data), (c) =>
-          c.charCodeAt(0),
-        );
-
         await writeFile(filePath, binaryData);
         console.log(`[MAP] Image saved to: ${filePath}`);
-
-        // Show success notification (simplified for now)
         alert(
-          this.t("map.save_success", `Map saved successfully to ${filePath}`),
+          `${this.t("map.save_success", "Map saved successfully!")} (${filePath})`,
         );
       }
     } catch (error) {
@@ -360,6 +379,18 @@ export class MapVisualization extends HTMLElement {
         `${this.t("map.save_error", "Failed to save map image.")} (${errorMsg})`,
       );
     }
+  }
+
+  loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = (e) => {
+        console.error("Failed to load image:", src, e);
+        reject(new Error("Failed to load image for composition"));
+      };
+      img.src = src;
+    });
   }
 
   /**
