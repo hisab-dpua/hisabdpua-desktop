@@ -17,11 +17,8 @@ jobs:
             args: "--target universal-apple-darwin"
             targets: "aarch64-apple-darwin,x86_64-apple-darwin"
           - platform: "windows-latest"
-            args: ""
+            args: "--target x86_64-pc-windows-msvc"
             targets: "x86_64-pc-windows-msvc"
-          - platform: "windows-latest"
-            args: "--target aarch64-pc-windows-msvc"
-            targets: "aarch64-pc-windows-msvc"
 
     runs-on: ${{ matrix.platform }}
     steps:
