@@ -4,8 +4,6 @@
 
 use crate::map::color::VisibilityCode;
 use crate::{CelestialPosition, GeoLocation, GregorianDate};
-use std::f64::consts::PI;
-use std::time::Duration;
 
 /// Evaluate Yallop criteria for map generation with strict reference parity
 pub fn evaluate_yallop_for_map(
@@ -211,15 +209,6 @@ fn find_next_event(
 
     // Final check if converged result is valid
     Some(t)
-}
-
-fn get_rel_altitude(location: &GeoLocation, jd: f64, is_sun: bool, use_topocentric: bool) -> f64 {
-    let pos = if is_sun {
-        crate::astronomy::sun_position(jd)
-    } else {
-        crate::astronomy::moon_position(jd)
-    };
-    calculate_altitude(location, jd, &pos, use_topocentric, is_sun)
 }
 
 fn calculate_altitude(

@@ -10,7 +10,6 @@ pub struct MapRenderer {
     height: u32,
     pub vertical_stretch: f64,
     buffer: ImageBuffer<Rgba<u8>, Vec<u8>>,
-    colors: VisibilityColors,
 }
 
 impl MapRenderer {
@@ -27,7 +26,6 @@ impl MapRenderer {
             height,
             vertical_stretch,
             buffer,
-            colors: VisibilityColors::default(),
         }
     }
 
@@ -127,6 +125,95 @@ impl MapRenderer {
             lon += 360.0;
         }
         lon
+    }
+
+    /// Draw a simple bitmapped text (numbers only) with scaling
+    pub fn draw_text(&mut self, x: i32, y: i32, text: &str, color: RgbColor, scale: i32) {
+        let font: [[u8; 5]; 10] = [
+            [0b111, 0b101, 0b101, 0b101, 0b111], // 0
+            [0b010, 0b010, 0b010, 0b010, 0b010], // 1
+            [0b111, 0b001, 0b111, 0b100, 0b111], // 2
+            [0b111, 0b001, 0b111, 0b001, 0b111], // 3
+            [0b101, 0b101, 0b111, 0b001, 0b001], // 4
+            [0b111, 0b100, 0b111, 0b001, 0b111], // 5
+            [0b111, 0b100, 0b111, 0b101, 0b111], // 6
+            [0b111, 0b001, 0b001, 0b001, 0b001], // 7
+            [0b111, 0b101, 0b111, 0b101, 0b111], // 8
+            [0b111, 0b101, 0b111, 0b001, 0b111], // 9
+        ];
+
+        let mut curr_x = x;
+        for c in text.chars() {
+            if let Some(digit) = c.to_digit(10) {
+                let bitmap = font[digit as usize];
+                for row in 0..5 {
+                    for col in 0..3 {
+                        if (bitmap[row] >> (2 - col)) & 1 == 1 {
+                            // Scale by drawing multiple pixels
+                            for sy in 0..scale {
+                                for sx in 0..scale {
+                                    self.draw_pixel(
+                                        curr_x + (col as i32 * scale) + sx,
+                                        y + (row as i32 * scale) + sy,
+                                        color,
+                                        255,
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                curr_x += (3 * scale) + scale; // 3 pixels wide + 1 pixel space, all scaled
+            } else if c == '.' {
+                for sy in 0..scale {
+                    for sx in 0..scale {
+                        self.draw_pixel(
+                            curr_x + (1 * scale) + sx,
+                            y + (4 * scale) + sy,
+                            color,
+                            255,
+                        );
+                    }
+                }
+                curr_x += 3 * scale;
+            } else if c == '-' {
+                for col in 0..3 {
+                    for sy in 0..scale {
+                        for sx in 0..scale {
+                            self.draw_pixel(
+                                curr_x + (col as i32 * scale) + sx,
+                                y + (2 * scale) + sy,
+                                color,
+                                255,
+                            );
+                        }
+                    }
+                }
+                curr_x += 4 * scale;
+            } else if c == 'h' || c == 'H' {
+                // Simple 'h' bitmap
+                let h_bitmap = [0b100, 0b100, 0b111, 0b101, 0b101];
+                for row in 0..5 {
+                    for col in 0..3 {
+                        if (h_bitmap[row] >> (2 - col)) & 1 == 1 {
+                            for sy in 0..scale {
+                                for sx in 0..scale {
+                                    self.draw_pixel(
+                                        curr_x + (col as i32 * scale) + sx,
+                                        y + (row as i32 * scale) + sy,
+                                        color,
+                                        255,
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                curr_x += 4 * scale;
+            } else {
+                curr_x += 4 * scale; // Space
+            }
+        }
     }
 
     /// Export image as PNG bytes

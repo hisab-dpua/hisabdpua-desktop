@@ -36,7 +36,7 @@ impl MapGenerator {
 
         let width = Self::WIDTH;
         let height = Self::HEIGHT;
-        let colors = VisibilityColors::default();
+        let _colors = VisibilityColors::default();
         let renderer = Arc::new(Mutex::new(MapRenderer::with_stretch(width, height, 1.5)));
 
         let eval_date = crate::GregorianDate {
@@ -67,6 +67,8 @@ impl MapGenerator {
 
         println!("[MAP] Starting parallel processing on {} columns...", width);
         let grid_start = Instant::now();
+        let moon_ages_north = Arc::new(Mutex::new(vec![0.0; width as usize]));
+        let moon_ages_south = Arc::new(Mutex::new(vec![0.0; width as usize]));
 
         // Use standard 1.5 stretch for reference parity (covering ~+/-60 degrees)
         let mapper = MapRenderer::with_stretch(width, height, 1.5);
@@ -74,6 +76,8 @@ impl MapGenerator {
         (0..width).into_par_iter().for_each(|i| {
             // Local buffer for one column to minimize locking
             let mut column_results = Vec::with_capacity(height as usize);
+            let mut age_north = 0.0;
+            let mut age_south = 0.0;
 
             // Update progress
             let current_count = progress.fetch_add(1, Ordering::SeqCst) + 1;
@@ -107,44 +111,101 @@ impl MapGenerator {
                 };
 
                 column_results.push((j, code, obs_jd, lon, lat));
+
+                // Collect age for labels at specific latitudes to handle curved lines
+                if j == 25 {
+                    age_north = (obs_jd - conj_current) * 24.0;
+                }
+                if j == height - 40 {
+                    age_south = (obs_jd - conj_current) * 24.0;
+                }
             }
 
             // Lock and update the image once per column
-            let mut r = renderer.lock().unwrap();
-            for (j, code, obs_jd, lon, lat) in column_results {
-                let color = colors.get_color(code);
-                let alpha = match code {
-                    VisibilityCode::F | VisibilityCode::H => 0,
-                    _ => 255,
-                };
+            {
+                let mut r = renderer.lock().unwrap();
+                for (j, code, obs_jd, lon, lat) in column_results {
+                    let color = colors.get_color(code);
+                    let alpha = match code {
+                        VisibilityCode::F | VisibilityCode::H => 0,
+                        _ => 255,
+                    };
 
-                r.draw_pixel(i as i32, j as i32, color, alpha);
+                    r.draw_pixel(i as i32, j as i32, color, alpha);
 
-                // Moon age line
-                let moon_age = (obs_jd - conj_current) * 24.0;
-                if (moon_age * 20.0).round() as i32 % 20 == 0 {
-                    r.draw_pixel(i as i32, j as i32, colors.moon_line, 140);
-                }
-
-                // Track markers
-                // Store (JD, x, y, lat, lon)
-                if code == VisibilityCode::A || code == VisibilityCode::B {
-                    let mut ene = earliest_naked_eye.lock().unwrap();
-                    if obs_jd < ene.0 {
-                        *ene = (obs_jd, Some(i as i32), Some(j as i32), Some(lat), Some(lon));
+                    // Moon age line
+                    let moon_age = (obs_jd - conj_current) * 24.0;
+                    if (moon_age * 20.0).round() as i32 % 20 == 0 {
+                        r.draw_pixel(i as i32, j as i32, colors.moon_line, 140);
                     }
-                } else if code == VisibilityCode::C || code == VisibilityCode::D {
-                    let mut et = earliest_telescope.lock().unwrap();
-                    if obs_jd < et.0 {
-                        *et = (obs_jd, Some(i as i32), Some(j as i32), Some(lat), Some(lon));
+
+                    // Track markers
+                    // Store (JD, x, y, lat, lon)
+                    if code == VisibilityCode::A || code == VisibilityCode::B {
+                        let mut ene = earliest_naked_eye.lock().unwrap();
+                        if obs_jd < ene.0 {
+                            *ene = (obs_jd, Some(i as i32), Some(j as i32), Some(lat), Some(lon));
+                        }
+                    } else if code == VisibilityCode::C || code == VisibilityCode::D {
+                        let mut et = earliest_telescope.lock().unwrap();
+                        if obs_jd < et.0 {
+                            *et = (obs_jd, Some(i as i32), Some(j as i32), Some(lat), Some(lon));
+                        }
                     }
                 }
             }
+
+            // Store age for labeling
+            let mut an = moon_ages_north.lock().unwrap();
+            an[i as usize] = age_north;
+            let mut aso = moon_ages_south.lock().unwrap();
+            aso[i as usize] = age_south;
         });
 
         println!("[MAP] Grid processing took: {:?}", grid_start.elapsed());
 
         let mut final_renderer = Arc::try_unwrap(renderer).unwrap().into_inner().unwrap();
+
+        // Post-process: Draw Hour Labels on Moon Age Lines
+        let ages_n = moon_ages_north.lock().unwrap();
+        let ages_s = moon_ages_south.lock().unwrap();
+
+        let mut last_labeled_n = -999;
+        let mut last_labeled_s = -999;
+
+        for i in 0..width {
+            // North labels (using age_north)
+            let age_n = ages_n[i as usize];
+            let hour_n = age_n.round() as i32;
+            if hour_n % 2 == 0 && hour_n != last_labeled_n && (age_n - hour_n as f64).abs() < 0.02 {
+                let label = format!("{}h", hour_n);
+                let x_pos = i as i32 - 20;
+                final_renderer.draw_text(
+                    x_pos,
+                    25,
+                    &label,
+                    crate::map::color::RgbColor(0, 0, 0),
+                    3,
+                );
+                last_labeled_n = hour_n;
+            }
+
+            // South labels (using age_south)
+            let age_s = ages_s[i as usize];
+            let hour_s = age_s.round() as i32;
+            if hour_s % 2 == 0 && hour_s != last_labeled_s && (age_s - hour_s as f64).abs() < 0.02 {
+                let label = format!("{}h", hour_s);
+                let x_pos = i as i32 - 20;
+                final_renderer.draw_text(
+                    x_pos,
+                    height as i32 - 40,
+                    &label,
+                    crate::map::color::RgbColor(0, 0, 0),
+                    3,
+                );
+                last_labeled_s = hour_s;
+            }
+        }
         let naked = earliest_naked_eye.lock().unwrap();
         let tele = earliest_telescope.lock().unwrap();
 

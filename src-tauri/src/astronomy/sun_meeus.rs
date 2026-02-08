@@ -1,5 +1,4 @@
 // Auto-generated from JeanMeeus.bas
-use std::f64::consts::PI;
 
 fn cos(x: f64) -> f64 { x.cos() }
 
@@ -156,7 +155,7 @@ pub fn jm_l4(t: f64) -> f64 {
     sum
 }
 
-pub fn jm_l5(t: f64) -> f64 {
+pub fn jm_l5(_t: f64) -> f64 {
     let mut sum = 0.0;
     sum = cos(3.14);
     sum

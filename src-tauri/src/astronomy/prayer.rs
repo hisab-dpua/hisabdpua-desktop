@@ -72,14 +72,14 @@ pub fn calculate_prayer_times(
     // SD = Sun.SD0 / 60
     // Standard approx: 16 arcminutes = 0.2666 degrees
     // VB6 might use exact calculation: 959.63 / Distance(AU) arcseconds
-    let sun_sd_deg = (959.63 / sun_pos.distance) / 3600.0;
+    let _sun_sd_deg = (959.63 / sun_pos.distance) / 3600.0;
 
     // kwd = Tz - Lon/15
     let kwd = location.timezone - (location.longitude / 15.0);
 
     // --- DZUHUR & ISTIWA ---
     // JS0.Duhr = 12# - Sun.ET + cKWD
-    let mut dzuhur_val = 12.0 - eq_of_time + kwd;
+    let _dzuhur_val = 12.0 - eq_of_time + kwd;
 
     // Recalculate accurately? VB6 does:
     // dL = Int(d) + JS0.Duhr / 24#
@@ -218,7 +218,7 @@ fn format_time(hours: f64) -> String {
     // Adjust for second overflow
     if s == 60 {
         let m_new = m + 1;
-        let s_new = 0;
+        let _s_new = 0;
         if m_new == 60 {
             let h_new = (h + 1) % 24;
             return format!("{:02}:{:02}", h_new, 0);

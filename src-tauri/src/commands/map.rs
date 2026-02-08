@@ -1,5 +1,4 @@
 use crate::map::{self, GenerateMapResult};
-use serde::{Deserialize, Serialize};
 
 #[tauri::command]
 pub fn generate_map_image(

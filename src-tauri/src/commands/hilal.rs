@@ -582,7 +582,7 @@ fn calculate_detailed_ephemeris(
 
     // Calculate moonset and lag
     let moonset_hour = ephemeris_utils::calculate_moonset(location, &observation_date);
-    let lag_time = ephemeris_utils::calculate_lag_time(sunset_hour_str, moonset_hour);
+    let _lag_time = ephemeris_utils::calculate_lag_time(sunset_hour_str, moonset_hour);
 
     // Calculate moon age (Geocentric)
     let moon_age_geo = (sunset_jd - conjunction_jd) * 24.0;
@@ -597,7 +597,7 @@ fn calculate_detailed_ephemeris(
     let crescent_width_topo =
         ephemeris_utils::calculate_crescent_width(elongation_topo, moon_sd_deg, sun_sd_deg);
 
-    let crescent_direction_topo_str = ephemeris_utils::calculate_arah_hilal(moon_azimuth_geo);
+    let _crescent_direction_topo_str = ephemeris_utils::calculate_arah_hilal(moon_azimuth_geo);
 
     // Calculate Arah Hilal dan Kedudukan Hilal (VB6 format)
     // Using geocentric azimuth for geocentric calculation
@@ -614,7 +614,7 @@ fn calculate_detailed_ephemeris(
 
     // Moonset
     let moonset_hours_local = ephemeris_utils::calculate_moonset(location, &observation_date);
-    let moonset_time_str = format!(
+    let _moonset_time_str = format!(
         "{} {}",
         ephemeris_utils::format_time_hms(moonset_hours_local),
         ephemeris_utils::format_timezone_label(location.timezone)

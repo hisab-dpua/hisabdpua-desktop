@@ -219,7 +219,7 @@ impl VB6DiscrepancyDebugger {
         unit: &str,
     ) -> CoordinateDiff {
         let diff = (vb6 - rust).abs();
-        let bars = (diff * 100.0).min(50.0) as usize;
+        let _bars = (diff * 100.0).min(50.0) as usize;
         let visual = format!("|{:─<50}| {:.4} {}", "", diff, unit);
 
         CoordinateDiff {

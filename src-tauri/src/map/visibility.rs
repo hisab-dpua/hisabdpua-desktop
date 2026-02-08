@@ -90,10 +90,10 @@ pub fn check_impossible_sighting(
 }
 
 pub fn calculate_visibility_zones_internal(
-    observation_jd: f64,
-    criteria: &str,
-    step_degrees: f64,
-    map_type: VisibilityMapType,
+    _observation_jd: f64,
+    _criteria: &str,
+    _step_degrees: f64,
+    _map_type: VisibilityMapType,
 ) -> Vec<VisibilityZone> {
     // Legacy implementation - only returns empty vec or minimal data for now
     // Since we are moving to image-based generation

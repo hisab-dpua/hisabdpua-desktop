@@ -30,7 +30,7 @@ fn calculate_conjunction_jd(jd: f64, phase: f64) -> f64 {
     } else {
         // Mendekati ijtimak berikutnya
         // days_to_next = (1 - phase) * 29.53
-        let days_to_next = (1.0 - phase) * LUNAR_MONTH_DAYS;
+        let _days_to_next = (1.0 - phase) * LUNAR_MONTH_DAYS;
         // Ini akan memberikan ijtimak berikutnya, bukan sebelumnya
         // Tapi untuk refinement, ini OK - refinement akan converge ke ijtimak terdekat
 

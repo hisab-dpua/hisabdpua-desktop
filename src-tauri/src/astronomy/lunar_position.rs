@@ -1,10 +1,3 @@
-/// Accurate Jean Meeus Chapter 47 moon position calculation
-/// Direct port from Al Falak DPUA VB6 PosisiBulan.bas and JeanMeeus.bas
-///
-/// This implementation fixes the bug in astro-rust v2.0.0 where:
-/// - Scaling (/1000000) was applied AFTER to_radians() conversion
-/// - Should be applied BEFORE conversion (on degree values)
-use std::f64::consts::PI;
 
 /// Ecliptic coordinates
 #[derive(Debug, Clone, Copy)]

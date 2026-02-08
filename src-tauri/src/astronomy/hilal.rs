@@ -271,7 +271,7 @@ pub fn crescent_width_at_sunset(
     // Hitung semi-diameter bulan berdasarkan jarak
     // Rata-rata semi-diameter bulan ≈ 15.5 arc-minutes (bervariasi 14.7 - 16.7)
     // Untuk perhitungan lebih akurat, gunakan jarak bulan aktual
-    let moon_distance = crate::astronomy::horizontal_moon_parallax(sunset_jd);
+    let _moon_distance = crate::astronomy::horizontal_moon_parallax(sunset_jd);
     // Parallax dalam derajat, semi-diameter ≈ 0.2725 * (parallax / 0.9507) derajat
     // atau langsung gunakan: SD = 358473400 / distance_km (dalam arc-seconds)
     // Untuk simplifikasi, gunakan rata-rata 15.5 arc-minutes
@@ -489,7 +489,7 @@ pub fn azimuth_at_sunset(location: &GeoLocation, date: &GregorianDate, topocentr
     let numerator = -sin_ha * cos_dec;
     let denominator = sin_lat * cos_dec * cos_ha - sin_dec * cos_lat;
 
-    let mut azimuth_rad = numerator.atan2(denominator);
+    let azimuth_rad = numerator.atan2(denominator);
     let mut azimuth = azimuth_rad.to_degrees();
 
     // Normalisasi ke 0-360

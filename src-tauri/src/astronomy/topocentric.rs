@@ -5,7 +5,6 @@ use crate::astronomy::nutation::{nutation_in_longitude, obliquity_of_ecliptic};
 /// Converts geocentric (Earth-center) coordinates to topocentric (observer surface)
 /// accounting for parallax effects
 use crate::GeoLocation;
-use std::f64::consts::PI;
 
 /// Topocentric coordinates of the Moon
 #[derive(Debug, Clone, Copy)]

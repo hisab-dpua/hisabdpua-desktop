@@ -144,7 +144,7 @@ fn validate_conjunction(test_case: &ConjunctionTestCase) -> Result<(), String> {
 fn validate_positions(test_case: &PositionTestCase) -> Result<(), String> {
     let jd = gregorian_to_jd(&test_case.date);
     let sun_pos = sun_position(jd);
-    let moon_pos = moon_position(jd);
+    let _moon_pos = moon_position(jd);
 
     let sun_ra_diff = (sun_pos.right_ascension - test_case.sun_ra_expected).abs();
     if sun_ra_diff > test_case.tolerance_deg {
