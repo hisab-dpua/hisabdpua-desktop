@@ -12,7 +12,7 @@ pub fn evaluate_odeh_for_map(
     is_evening: bool,
     conj_jd_prev: f64,
     conj_jd_next: f64,
-) -> (VisibilityCode, f64) {
+) -> (VisibilityCode, f64, f64) {
     // 1. Base Time: Noon UT on the selected date
     let base_jd = crate::calendar::gregorian_to_jd(date) + 0.5;
 
@@ -26,13 +26,13 @@ pub fn evaluate_odeh_for_map(
     let sun_event_jd =
         match find_next_event(location, search_start, is_evening, true, sun_target_alt) {
             Some(jd) => jd,
-            None => return (VisibilityCode::H, search_start),
+            None => return (VisibilityCode::H, search_start, 0.0),
         };
 
     let moon_event_jd =
         match find_next_event(location, search_start, is_evening, false, moon_target_alt) {
             Some(jd) => jd,
-            None => return (VisibilityCode::H, search_start),
+            None => return (VisibilityCode::H, search_start, 0.0),
         };
 
     // 4. Calculate Lag Time (UT difference)
@@ -56,14 +56,21 @@ pub fn evaluate_odeh_for_map(
     let before_new_moon =
         (sun_event_jd - new_moon_nearest) * if is_evening { 1.0 } else { -1.0 } < 0.0;
 
+    let moon_alt_at_sunset = if sun_event_jd > 0.0 {
+        let moon_at_sunset = crate::astronomy::moon_position(sun_event_jd);
+        calculate_altitude(location, sun_event_jd, &moon_at_sunset)
+    } else {
+        0.0
+    };
+
     if lag_time < 0.0 && before_new_moon {
-        return (VisibilityCode::J, best_time_jd);
+        return (VisibilityCode::J, sun_event_jd, moon_alt_at_sunset);
     }
     if lag_time < 0.0 {
-        return (VisibilityCode::I, best_time_jd);
+        return (VisibilityCode::I, sun_event_jd, moon_alt_at_sunset);
     }
     if before_new_moon {
-        return (VisibilityCode::G, best_time_jd);
+        return (VisibilityCode::G, sun_event_jd, moon_alt_at_sunset);
     }
 
     // 7. Calculate Odeh Parameters at Best Time
@@ -112,7 +119,7 @@ pub fn evaluate_odeh_for_map(
         VisibilityCode::F // Not Visible
     };
 
-    (result, best_time_jd)
+    (result, sun_event_jd, moon_alt_at_sunset)
 }
 
 // --- Helper Functions ---
@@ -246,5 +253,13 @@ fn calculate_altitude(location: &GeoLocation, jd: f64, pos: &CelestialPosition) 
     let dec_rad = pos.declination.to_radians();
 
     let sin_alt = lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos();
-    sin_alt.asin().to_degrees()
+    let h_true = sin_alt.asin().to_degrees();
+
+    // Apparent Altitude (with refraction)
+    if h_true > -5.0 {
+        let r = 1.02 / (h_true + 10.3 / (h_true + 5.11)).to_radians().tan();
+        h_true + r / 60.0
+    } else {
+        h_true
+    }
 }

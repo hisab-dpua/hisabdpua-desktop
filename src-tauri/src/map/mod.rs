@@ -32,7 +32,11 @@ pub struct GenerateMapResult {
     pub success: bool,
     pub width: u32,
     pub height: u32,
-    pub image_data: String, // Base64 encoded PNG
+    pub image_data: String,       // Deprecated: use fill_image_data
+    pub fill_image_data: String,  // Base64 encoded PNG (Visibility Colors)
+    pub lines_image_data: String, // Base64 encoded PNG (Labels/Markers)
+    pub age_image_data: String,   // Base64 encoded PNG (Moon Age Lines)
+    pub alt_image_data: String,   // Base64 encoded PNG (Altitude Contours)
     pub earliest_latitude: Option<f64>,
     pub earliest_longitude: Option<f64>,
     pub telescope_latitude: Option<f64>,

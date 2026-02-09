@@ -14,7 +14,7 @@ pub fn evaluate_turkey_for_map(
     is_evening: bool,
     conj_jd_prev: f64,
     conj_jd_next: f64,
-) -> (VisibilityCode, f64) {
+) -> (VisibilityCode, f64, f64) {
     // 1. Base Time: Noon UT on the selected date
     let base_jd = crate::calendar::gregorian_to_jd(date) + 0.5;
 
@@ -26,7 +26,7 @@ pub fn evaluate_turkey_for_map(
     let sun_event_jd =
         match find_next_event(location, search_start, is_evening, true, sun_target_alt) {
             Some(jd) => jd,
-            None => return (VisibilityCode::H, search_start),
+            None => return (VisibilityCode::H, search_start, 0.0),
         };
 
     // 4. Find Moonset for Lag calculation
@@ -34,7 +34,7 @@ pub fn evaluate_turkey_for_map(
     let moon_event_jd =
         match find_next_event(location, search_start, is_evening, false, moon_target_alt) {
             Some(jd) => jd,
-            None => return (VisibilityCode::H, search_start),
+            None => return (VisibilityCode::H, search_start, 0.0),
         };
 
     let lag_time = (moon_event_jd - sun_event_jd) * if is_evening { 1.0 } else { -1.0 };
@@ -51,14 +51,22 @@ pub fn evaluate_turkey_for_map(
         (sun_event_jd - new_moon_nearest) * if is_evening { 1.0 } else { -1.0 } < 0.0;
 
     // Negative conditions
+    // For G, I, J cases, we still want to know the altitude at sunset if possible
+    let moon_alt_topo = if sun_event_jd > 0.0 {
+        let moon_at_sunset = crate::astronomy::moon_position(sun_event_jd);
+        calculate_altitude(location, sun_event_jd, &moon_at_sunset, true, false)
+    } else {
+        0.0
+    };
+
     if lag_time < 0.0 && before_new_moon {
-        return (VisibilityCode::J, sun_event_jd);
+        return (VisibilityCode::J, sun_event_jd, moon_alt_topo);
     }
     if lag_time < 0.0 {
-        return (VisibilityCode::I, sun_event_jd);
+        return (VisibilityCode::I, sun_event_jd, moon_alt_topo);
     }
     if before_new_moon {
-        return (VisibilityCode::G, sun_event_jd);
+        return (VisibilityCode::G, sun_event_jd, moon_alt_topo);
     }
 
     // 6. Calculate Turkey Parameters at Sunset
@@ -73,9 +81,9 @@ pub fn evaluate_turkey_for_map(
 
     // 7. Apply Turkey Criteria (5/8)
     if moon_alt_topo >= 5.0 && arcl_geo >= 8.0 {
-        (VisibilityCode::A, sun_event_jd)
+        (VisibilityCode::A, sun_event_jd, moon_alt_topo)
     } else {
-        (VisibilityCode::F, sun_event_jd)
+        (VisibilityCode::F, sun_event_jd, moon_alt_topo)
     }
 }
 

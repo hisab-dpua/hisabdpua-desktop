@@ -14,7 +14,7 @@ pub fn evaluate_mabims_for_map(
     is_evening: bool,
     conj_jd_prev: f64,
     conj_jd_next: f64,
-) -> (VisibilityCode, f64) {
+) -> (VisibilityCode, f64, f64) {
     // 1. Base Time: Noon UT on the selected date
     let base_jd = crate::calendar::gregorian_to_jd(date) + 0.5;
 
@@ -26,7 +26,7 @@ pub fn evaluate_mabims_for_map(
     let sun_event_jd =
         match find_next_event(location, search_start, is_evening, true, sun_target_alt) {
             Some(jd) => jd,
-            None => return (VisibilityCode::H, search_start),
+            None => return (VisibilityCode::H, search_start, 0.0),
         };
 
     // 4. Calculate Lag Time (UT difference) - though MABIMS uses Altitude at Sunset
@@ -35,7 +35,7 @@ pub fn evaluate_mabims_for_map(
     let moon_event_jd =
         match find_next_event(location, search_start, is_evening, false, moon_target_alt) {
             Some(jd) => jd,
-            None => return (VisibilityCode::H, search_start),
+            None => return (VisibilityCode::H, search_start, 0.0),
         };
 
     let lag_time = (moon_event_jd - sun_event_jd) * if is_evening { 1.0 } else { -1.0 };
@@ -52,14 +52,22 @@ pub fn evaluate_mabims_for_map(
         (sun_event_jd - new_moon_nearest) * if is_evening { 1.0 } else { -1.0 } < 0.0;
 
     // Negative conditions
+    // For G, I, J cases, we still want to know the altitude at sunset if possible
+    let moon_alt_topo = if sun_event_jd > 0.0 {
+        let moon_at_sunset = crate::astronomy::moon_position(sun_event_jd);
+        calculate_altitude(location, sun_event_jd, &moon_at_sunset, true, false)
+    } else {
+        0.0
+    };
+
     if lag_time < 0.0 && before_new_moon {
-        return (VisibilityCode::J, sun_event_jd);
+        return (VisibilityCode::J, sun_event_jd, moon_alt_topo);
     }
     if lag_time < 0.0 {
-        return (VisibilityCode::I, sun_event_jd);
+        return (VisibilityCode::I, sun_event_jd, moon_alt_topo);
     }
     if before_new_moon {
-        return (VisibilityCode::G, sun_event_jd);
+        return (VisibilityCode::G, sun_event_jd, moon_alt_topo);
     }
 
     // 6. Calculate MABIMS Parameters at Sunset
@@ -76,11 +84,9 @@ pub fn evaluate_mabims_for_map(
     // Zone A: Visible if h >= 3.0 and elongation >= 6.4
     // Zone F: Not visible otherwise
     if moon_alt_topo >= 3.0 && arcl_geo >= 6.4 {
-        (VisibilityCode::A, sun_event_jd)
+        (VisibilityCode::A, sun_event_jd, moon_alt_topo)
     } else {
-        // We could add sub-zones if needed, but MABIMS is typically binary (Visible/Not Visible)
-        // In this app's Map context, we use 'A' for Visible and 'F' for Not Visible
-        (VisibilityCode::F, sun_event_jd)
+        (VisibilityCode::F, sun_event_jd, moon_alt_topo)
     }
 }
 

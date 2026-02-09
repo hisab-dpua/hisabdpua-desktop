@@ -63,6 +63,7 @@ pub struct VisibilityColors {
     pub i_moonset_early: RgbColor, // I - Moonset before sunset (red)
     pub j_combined: RgbColor,      // J - Combined G+I (dark purple)
     pub moon_line: RgbColor,       // Moon line (gray)
+    pub altitude_line: RgbColor,   // Altitude line (yellow)
     pub diamond: RgbColor,         // Diamond marker (red) - for A/B earliest
     pub telescope: RgbColor,       // Circle marker (blue) - for C/D earliest
 }
@@ -82,6 +83,7 @@ impl VisibilityColors {
             i_moonset_early: RgbColor(255, 0, 0),    // Red
             j_combined: RgbColor(181, 7, 87),        // Dark purple
             moon_line: RgbColor(0, 0, 0),            // Black
+            altitude_line: RgbColor(139, 0, 0),      // Dark Red
             diamond: RgbColor(255, 0, 0),            // Red
             telescope: RgbColor(0, 0, 255),          // Blue
         }

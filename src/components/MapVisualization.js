@@ -17,6 +17,9 @@ export class MapVisualization extends HTMLElement {
     this.isDragging = false;
     this.lastMouseX = 0;
     this.lastMouseY = 0;
+    this.showVisibility = true;
+    this.showAgeLines = true;
+    this.showAltLines = true;
   }
 
   get currentCriteria() {
@@ -109,17 +112,45 @@ export class MapVisualization extends HTMLElement {
           <div class="card glass-panel shadow-2xl border border-white/5 overflow-hidden flex flex-col h-full uppercase tracking-tighter">
             <div class="bg-base-200/50 px-6 py-3 border-b border-white/5 flex justify-between items-center z-50">
               <span class="text-[10px] font-black uppercase tracking-[0.2em] opacity-40">Map Result</span>
-              <div class="flex gap-2">
-                 <div class="join bg-base-300/50 p-0.5 rounded-lg border border-white/10">
-                   <button id="btn-zoom-in" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Zoom In">+</button>
-                   <button id="btn-zoom-reset" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Reset">⟲</button>
-                   <button id="btn-zoom-out" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Zoom Out">-</button>
-                 </div>
-                 <button id="btn-save-map" class="btn btn-primary btn-xs h-8 px-4 gap-2 shadow-lg shadow-primary/20">
-                    <span>💾</span>
-                    <span>${this.t("map.save", "Save as Image")}</span>
-                 </button>
-              </div>
+                  <div class="flex gap-2 items-center">
+                     <!-- Display Layers Selector -->
+                     <div class="dropdown dropdown-end">
+                       <label tabindex="0" class="btn btn-ghost btn-xs h-8 px-3 border border-white/10" title="Display Settings">
+                         <span>👁️</span> Display
+                       </label>
+                       <ul tabindex="0" class="dropdown-content z-[100] menu p-4 shadow-2xl bg-base-300 rounded-xl border border-white/10 w-56 mt-2 gap-2">
+                         <li class="menu-title opacity-50 uppercase text-[10px] tracking-widest p-0 mb-1">Layer Visibility</li>
+                         <li>
+                           <label class="label cursor-pointer p-0 py-1 hover:bg-transparent">
+                             <span class="label-text text-xs uppercase font-bold opacity-80">Visibility Zones</span> 
+                             <input type="checkbox" id="toggle-visibility" class="toggle toggle-primary toggle-sm" ${this.showVisibility ? "checked" : ""} />
+                           </label>
+                         </li>
+                         <li>
+                           <label class="label cursor-pointer p-0 py-1 hover:bg-transparent">
+                             <span class="label-text text-xs uppercase font-bold opacity-80">Moon Age Lines</span> 
+                             <input type="checkbox" id="toggle-age" class="toggle toggle-primary toggle-sm" ${this.showAgeLines ? "checked" : ""} />
+                           </label>
+                         </li>
+                         <li>
+                           <label class="label cursor-pointer p-0 py-1 hover:bg-transparent">
+                             <span class="label-text text-xs uppercase font-bold opacity-80">Alt. Contours</span> 
+                             <input type="checkbox" id="toggle-alt" class="toggle toggle-primary toggle-sm" ${this.showAltLines ? "checked" : ""} />
+                           </label>
+                         </li>
+                       </ul>
+                     </div>
+
+                     <div class="join bg-base-300/50 p-0.5 rounded-lg border border-white/10">
+                       <button id="btn-zoom-in" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Zoom In">+</button>
+                       <button id="btn-zoom-reset" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Reset">⟲</button>
+                       <button id="btn-zoom-out" class="join-item btn btn-ghost btn-xs h-8 px-3" title="Zoom Out">-</button>
+                     </div>
+                     <button id="btn-save-map" class="btn btn-primary btn-xs h-8 px-4 gap-2 shadow-lg shadow-primary/20">
+                        <span>💾</span>
+                        <span>${this.t("map.save", "Save as Image")}</span>
+                     </button>
+                  </div>
             </div>
             
             <div class="card-body p-0 relative flex-grow overflow-hidden bg-white cursor-grab active:cursor-grabbing" id="map-interaction-area">
@@ -129,12 +160,20 @@ export class MapVisualization extends HTMLElement {
                         id="map-proportional-wrapper" 
                         style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 1440 / 720; transform: scale(${this.zoom}) translate(${this.offsetX}px, ${this.offsetY}px); transform-origin: center;">
                       <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-white">
-                        <!-- Visibility Overlay (Bottom Layer with 50% opacity) -->
-                        <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-0" style="opacity: 0.5;" />
+                        <!-- Layer 1: Visibility Overlay (Fill - Bottom) -->
+                        <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-0 ${this.showVisibility ? "block" : "hidden"}" style="opacity: 0.5;" />
 
-                        <!-- World Map Baseline (Top Layer with 100% opacity) -->
+                        <!-- Layer 2: World Map Baseline (Outlines - Middle) -->
                         <img src="${worldMapUrl}" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none z-10" />
                         
+                        <!-- Layer 3: Moon Age Lines -->
+                        <img id="age-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-21 ${this.showAgeLines ? "block" : "hidden"}" />
+
+                        <!-- Layer 4: Altitude Contours -->
+                        <img id="alt-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-22 ${this.showAltLines ? "block" : "hidden"}" />
+
+                        <!-- Layer 5: Labels & Markers Overlay (Foreground - Top) -->
+                        <img id="lines-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-25" />
                         <!-- Loading Indicator Overlay -->
                         <div id="map-overlay-loader" class="absolute inset-0 bg-base-300/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 opacity-0 pointer-events-none transition-opacity z-30">
                           <span class="loading loading-ring loading-lg text-primary"></span>
@@ -222,6 +261,46 @@ export class MapVisualization extends HTMLElement {
     btnZoomOut?.addEventListener("click", () => this.adjustZoom(-0.2));
     btnZoomReset?.addEventListener("click", () => this.resetZoom());
     btnSaveMap?.addEventListener("click", () => this.handleSaveImage());
+
+    // Toggle Layer events
+    this.querySelector("#toggle-visibility")?.addEventListener(
+      "change",
+      (e) => {
+        this.showVisibility = e.target.checked;
+        const el = this.querySelector("#visibility-overlay");
+        if (this.showVisibility) {
+          el.classList.remove("hidden");
+          el.classList.add("block");
+        } else {
+          el.classList.remove("block");
+          el.classList.add("hidden");
+        }
+      },
+    );
+
+    this.querySelector("#toggle-age")?.addEventListener("change", (e) => {
+      this.showAgeLines = e.target.checked;
+      const el = this.querySelector("#age-overlay");
+      if (this.showAgeLines) {
+        el.classList.remove("hidden");
+        el.classList.add("block");
+      } else {
+        el.classList.remove("block");
+        el.classList.add("hidden");
+      }
+    });
+
+    this.querySelector("#toggle-alt")?.addEventListener("change", (e) => {
+      this.showAltLines = e.target.checked;
+      const el = this.querySelector("#alt-overlay");
+      if (this.showAltLines) {
+        el.classList.remove("hidden");
+        el.classList.add("block");
+      } else {
+        el.classList.remove("block");
+        el.classList.add("hidden");
+      }
+    });
 
     interactionArea?.addEventListener(
       "wheel",
@@ -325,20 +404,50 @@ export class MapVisualization extends HTMLElement {
       canvas.height = 720;
       const ctx = canvas.getContext("2d");
 
-      // Load both images
-      const [bgImg, overlayImg] = await Promise.all([
-        this.loadImage(worldMapUrl),
-        this.loadImage(overlay.src),
-      ]);
+      // Load all images for composition
+      const ageOverlay = this.querySelector("#age-overlay");
+      const altOverlay = this.querySelector("#alt-overlay");
+      const linesOverlay = this.querySelector("#lines-overlay");
+
+      const imagesToLoad = [this.loadImage(worldMapUrl)];
+      if (this.showVisibility) imagesToLoad.push(this.loadImage(overlay.src));
+      if (this.showAgeLines && ageOverlay?.src)
+        imagesToLoad.push(this.loadImage(ageOverlay.src));
+      if (this.showAltLines && altOverlay?.src)
+        imagesToLoad.push(this.loadImage(altOverlay.src));
+      if (linesOverlay?.src)
+        imagesToLoad.push(this.loadImage(linesOverlay.src));
+
+      const loadedImages = await Promise.all(imagesToLoad);
+      let imgIdx = 0;
+      const bgImg = loadedImages[imgIdx++];
+
+      let fillImg = this.showVisibility ? loadedImages[imgIdx++] : null;
+      let ageImg =
+        this.showAgeLines && ageOverlay?.src ? loadedImages[imgIdx++] : null;
+      let altImg =
+        this.showAltLines && altOverlay?.src ? loadedImages[imgIdx++] : null;
+      let labelsImg = linesOverlay?.src ? loadedImages[imgIdx++] : null;
 
       // Draw composition (matching UI layering)
-      // 1. Draw visibility overlay at 50% opacity (bottom layer)
-      ctx.globalAlpha = 0.5;
-      ctx.drawImage(overlayImg, 0, 0, 1440, 720);
+      // 1. Draw visibility fill at 50% opacity (Layer 1 - Bottom)
+      if (fillImg) {
+        ctx.globalAlpha = 0.5;
+        ctx.drawImage(fillImg, 0, 0, 1440, 720);
+      }
 
-      // 2. Draw world map baseline at 100% opacity (top layer)
+      // 2. Draw world map baseline at 100% opacity (Layer 2)
       ctx.globalAlpha = 1.0;
       ctx.drawImage(bgImg, 0, 0, 1440, 720);
+
+      // 3. Draw moon age lines (Layer 3)
+      if (ageImg) ctx.drawImage(ageImg, 0, 0, 1440, 720);
+
+      // 4. Draw altitude contours (Layer 4)
+      if (altImg) ctx.drawImage(altImg, 0, 0, 1440, 720);
+
+      // 5. Draw static labels/markers (Layer 5 - Top)
+      if (labelsImg) ctx.drawImage(labelsImg, 0, 0, 1440, 720);
 
       // Extract base64
       const dataUrl = canvas.toDataURL("image/png");
@@ -413,7 +522,10 @@ export class MapVisualization extends HTMLElement {
 
     const loader = this.querySelector("#map-overlay-loader");
     const spinner = this.querySelector("#map-loading-spinner");
-    const overlay = this.querySelector("#visibility-overlay");
+    const fillOverlay = this.querySelector("#visibility-overlay");
+    const ageOverlay = this.querySelector("#age-overlay");
+    const altOverlay = this.querySelector("#alt-overlay");
+    const linesOverlay = this.querySelector("#lines-overlay");
     const dateInput = this.querySelector("#map-date-input");
 
     try {
@@ -421,7 +533,10 @@ export class MapVisualization extends HTMLElement {
       loader?.classList.remove("opacity-0", "pointer-events-none");
       loader?.classList.add("opacity-100");
       spinner?.classList.remove("hidden");
-      overlay?.classList.add("opacity-30");
+      fillOverlay?.classList.add("opacity-30");
+      ageOverlay?.classList.add("opacity-30");
+      altOverlay?.classList.add("opacity-30");
+      linesOverlay?.classList.add("opacity-30");
 
       // Get date from local hijri-date-input
       let date;
@@ -450,11 +565,28 @@ export class MapVisualization extends HTMLElement {
         isEvening: this.currentMapType !== "OldCrescent", // Fixed: OldCrescent is morning
       });
 
-      if (result.success && result.image_data) {
-        console.log("[MAP] Successfully received high-res overlay");
-        overlay.src = `data:image/png;base64,${result.image_data}`;
-        overlay.classList.remove("opacity-0");
-        overlay.classList.add("opacity-100");
+      if (result.success && result.fill_image_data) {
+        console.log("[MAP] Successfully received high-res overlays");
+
+        fillOverlay.src = `data:image/png;base64,${result.fill_image_data}`;
+        fillOverlay.classList.remove("opacity-0");
+        fillOverlay.classList.add("opacity-100");
+
+        if (ageOverlay) {
+          ageOverlay.src = `data:image/png;base64,${result.age_image_data}`;
+          ageOverlay.classList.remove("opacity-0");
+          ageOverlay.classList.add("opacity-100");
+        }
+
+        if (altOverlay) {
+          altOverlay.src = `data:image/png;base64,${result.alt_image_data}`;
+          altOverlay.classList.remove("opacity-0");
+          altOverlay.classList.add("opacity-100");
+        }
+
+        linesOverlay.src = `data:image/png;base64,${result.lines_image_data}`;
+        linesOverlay.classList.remove("opacity-0");
+        linesOverlay.classList.add("opacity-100");
 
         this.updateMetadata(result);
       } else {
@@ -467,7 +599,10 @@ export class MapVisualization extends HTMLElement {
       loader?.classList.remove("opacity-100");
       loader?.classList.add("opacity-0", "pointer-events-none");
       spinner?.classList.add("hidden");
-      overlay?.classList.remove("opacity-30");
+      fillOverlay?.classList.remove("opacity-30");
+      ageOverlay?.classList.remove("opacity-30");
+      altOverlay?.classList.remove("opacity-30");
+      linesOverlay?.classList.remove("opacity-30");
     }
   }
 
