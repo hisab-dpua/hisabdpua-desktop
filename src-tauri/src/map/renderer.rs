@@ -8,23 +8,17 @@ use std::io::Cursor;
 pub struct MapRenderer {
     width: u32,
     height: u32,
-    pub vertical_stretch: f64,
     buffer: ImageBuffer<Rgba<u8>, Vec<u8>>,
 }
 
 impl MapRenderer {
-    /// Create a new map renderer
+    /// Create a new map renderer with linear 1:1 coordinate mapping
+    /// Matches Odeh reference implementation (no vertical stretch)
     pub fn new(width: u32, height: u32) -> Self {
-        Self::with_stretch(width, height, 1.5)
-    }
-
-    /// Create new renderer with custom stretch factor
-    pub fn with_stretch(width: u32, height: u32, vertical_stretch: f64) -> Self {
         let buffer = ImageBuffer::new(width, height);
         Self {
             width,
             height,
-            vertical_stretch,
             buffer,
         }
     }
@@ -52,21 +46,18 @@ impl MapRenderer {
     }
 
     /// Convert latitude (-90 to +90) to y pixel coordinate
-    /// Same as world-map-outline.png: PNG TOP = North = lat=+90
+    /// Linear 1:1 mapping matching Odeh reference
+    /// PNG TOP (y=0) = North (+90°), PNG BOTTOM (y=height) = South (-90°)
     pub fn lat_to_y(&self, lat: f64) -> i32 {
-        // Center lat=0 at y=height/2
-        // Stretching factor applied to dy
-        let center_y = self.height as f64 / 2.0;
-        let scale = (self.height as f64 / 180.0) * self.vertical_stretch;
-        let y = center_y - (lat * scale);
-        y.round() as i32
+        let pixels_per_degree = self.height as f64 / 180.0;
+        ((90.0 - lat) * pixels_per_degree).round() as i32
     }
 
     /// Convert y coordinate to latitude
+    /// Linear 1:1 mapping matching Odeh reference
     pub fn y_to_lat(&self, y: i32) -> f64 {
-        let center_y = self.height as f64 / 2.0;
-        let scale = (self.height as f64 / 180.0) * self.vertical_stretch;
-        (center_y - y as f64) / scale
+        let pixels_per_degree = self.height as f64 / 180.0;
+        90.0 - (y as f64 / pixels_per_degree)
     }
 
     /// Draw a pixel with color and alpha

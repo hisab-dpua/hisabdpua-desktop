@@ -122,18 +122,18 @@ export class MapVisualization extends HTMLElement {
               </div>
             </div>
             
-            <div class="card-body p-0 relative flex-grow overflow-hidden bg-black/20 cursor-grab active:cursor-grabbing" id="map-interaction-area">
-                <!-- Proportional Container (2000:1000) -->
+            <div class="card-body p-0 relative flex-grow overflow-hidden bg-white cursor-grab active:cursor-grabbing" id="map-interaction-area">
+                <!-- Proportional Container (1440:720) -->
                 <div class="map-main-area relative w-full h-full flex items-center justify-center overflow-hidden p-4">
                    <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden transition-transform duration-75 ease-out" 
                         id="map-proportional-wrapper" 
-                        style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 2000 / 1000; transform: scale(${this.zoom}) translate(${this.offsetX}px, ${this.offsetY}px); transform-origin: center;">
-                      <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-black/40">
-                        <!-- Visibility Overlay (Now Bottom Layer) -->
-                        <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0" />
+                        style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 1440 / 720; transform: scale(${this.zoom}) translate(${this.offsetX}px, ${this.offsetY}px); transform-origin: center;">
+                      <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-white">
+                        <!-- Visibility Overlay (Bottom Layer with 50% opacity) -->
+                        <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-0" style="opacity: 0.5;" />
 
-                        <!-- Background Map (Now Top Overlay at 50% opacity for parity) -->
-                        <img src="${worldMapUrl}" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none opacity-50 z-10" />
+                        <!-- World Map Baseline (Top Layer with 100% opacity) -->
+                        <img src="${worldMapUrl}" alt="World Map" class="absolute inset-0 w-full h-full object-contain pointer-events-none z-10" />
                         
                         <!-- Loading Indicator Overlay -->
                         <div id="map-overlay-loader" class="absolute inset-0 bg-base-300/60 backdrop-blur-sm flex flex-col items-center justify-center gap-4 opacity-0 pointer-events-none transition-opacity z-30">
@@ -321,8 +321,8 @@ export class MapVisualization extends HTMLElement {
     try {
       // Create off-screen canvas for composition
       const canvas = document.createElement("canvas");
-      canvas.width = 2000;
-      canvas.height = 1000;
+      canvas.width = 1440;
+      canvas.height = 720;
       const ctx = canvas.getContext("2d");
 
       // Load both images
@@ -332,13 +332,13 @@ export class MapVisualization extends HTMLElement {
       ]);
 
       // Draw composition (matching UI layering)
-      // 1. Draw visibility overlay (full opaque)
-      ctx.drawImage(overlayImg, 0, 0, 2000, 1000);
-
-      // 2. Draw background map on top with 50% opacity (as per parity UI)
+      // 1. Draw visibility overlay at 50% opacity (bottom layer)
       ctx.globalAlpha = 0.5;
-      ctx.drawImage(bgImg, 0, 0, 2000, 1000);
+      ctx.drawImage(overlayImg, 0, 0, 1440, 720);
+
+      // 2. Draw world map baseline at 100% opacity (top layer)
       ctx.globalAlpha = 1.0;
+      ctx.drawImage(bgImg, 0, 0, 1440, 720);
 
       // Extract base64
       const dataUrl = canvas.toDataURL("image/png");

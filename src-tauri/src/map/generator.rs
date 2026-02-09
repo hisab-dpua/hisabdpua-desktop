@@ -11,9 +11,15 @@ use std::time::Instant;
 pub struct MapGenerator;
 
 impl MapGenerator {
-    pub const WIDTH: u32 = 2000; // Matches world-map.png width
-    pub const HEIGHT: u32 = 1000; // Matches world-map.png height
+    pub const WIDTH: u32 = 1440; // Matches Odeh reference: 360° × 4 px/°
+    pub const HEIGHT: u32 = 720; // Matches Odeh reference: 180° × 4 px/°
+    pub const PIXELS_PER_DEGREE: f64 = 4.0; // Odeh reference standard
     pub const DIAMOND_SIZE: i32 = 7;
+
+    // Latitude range for crescent visibility calculations
+    // Beyond ±60° is polar region where crescent observation is not meaningful
+    pub const MAX_LATITUDE: f64 = 60.0;
+    pub const MIN_LATITUDE: f64 = -60.0;
 
     /// Generate visibility map image
     pub fn generate(
@@ -37,7 +43,7 @@ impl MapGenerator {
         let width = Self::WIDTH;
         let height = Self::HEIGHT;
         let _colors = VisibilityColors::default();
-        let renderer = Arc::new(Mutex::new(MapRenderer::with_stretch(width, height, 1.5)));
+        let renderer = Arc::new(Mutex::new(MapRenderer::new(width, height)));
 
         let eval_date = crate::GregorianDate {
             year,
@@ -70,8 +76,8 @@ impl MapGenerator {
         let moon_ages_north = Arc::new(Mutex::new(vec![0.0; width as usize]));
         let moon_ages_south = Arc::new(Mutex::new(vec![0.0; width as usize]));
 
-        // Use standard 1.5 stretch for reference parity (covering ~+/-60 degrees)
-        let mapper = MapRenderer::with_stretch(width, height, 1.5);
+        // Use linear 1:1 mapping to match Odeh reference (no vertical stretch)
+        let mapper = MapRenderer::new(width, height);
 
         (0..width).into_par_iter().for_each(|i| {
             // Local buffer for one column to minimize locking
@@ -90,6 +96,13 @@ impl MapGenerator {
                 // Use mapper to ensure synchronization with markers
                 let lon = mapper.x_to_lon(i as i32);
                 let lat = mapper.y_to_lat(j as i32);
+
+                // Skip polar regions beyond ±60° where crescent observation is not meaningful
+                if lat > Self::MAX_LATITUDE || lat < Self::MIN_LATITUDE {
+                    // Draw as transparent (no visibility data for polar regions)
+                    column_results.push((j, VisibilityCode::F, 0.0, lon, lat));
+                    continue;
+                }
 
                 let location = crate::GeoLocation {
                     name: None,
@@ -119,11 +132,14 @@ impl MapGenerator {
 
                 column_results.push((j, code, obs_jd, lon, lat));
 
-                // Collect age for labels at specific latitudes to handle curved lines
-                if j == 25 {
+                // Collect age for labels at specific latitudes (e.g., 50°N and 50°S)
+                // These are within the ±60° calculation range
+                if j == 160 {
+                    // ~50°N
                     age_north = (obs_jd - conj_current) * 24.0;
                 }
-                if j == height - 40 {
+                if j == 560 {
+                    // ~50°S
                     age_south = (obs_jd - conj_current) * 24.0;
                 }
             }
@@ -140,10 +156,10 @@ impl MapGenerator {
 
                     r.draw_pixel(i as i32, j as i32, color, alpha);
 
-                    // Moon age line
+                    // Moon age line (integer hours) - Solid 100% opacity
                     let moon_age = (obs_jd - conj_current) * 24.0;
                     if (moon_age * 20.0).round() as i32 % 20 == 0 {
-                        r.draw_pixel(i as i32, j as i32, colors.moon_line, 140);
+                        r.draw_pixel(i as i32, j as i32, colors.moon_line, 255);
                     }
 
                     // Track markers
@@ -181,15 +197,15 @@ impl MapGenerator {
         let mut last_labeled_s = -999;
 
         for i in 0..width {
-            // North labels (using age_north)
+            // North labels (using age_north at ~50°N)
             let age_n = ages_n[i as usize];
             let hour_n = age_n.round() as i32;
-            if hour_n % 2 == 0 && hour_n != last_labeled_n && (age_n - hour_n as f64).abs() < 0.02 {
+            if hour_n % 2 == 0 && hour_n != last_labeled_n && (age_n - hour_n as f64).abs() < 0.05 {
                 let label = format!("{}h", hour_n);
                 let x_pos = i as i32 - 20;
                 final_renderer.draw_text(
                     x_pos,
-                    25,
+                    160, // Match collection latitude (50°N)
                     &label,
                     crate::map::color::RgbColor(0, 0, 0),
                     3,
@@ -197,15 +213,15 @@ impl MapGenerator {
                 last_labeled_n = hour_n;
             }
 
-            // South labels (using age_south)
+            // South labels (using age_south at ~50°S)
             let age_s = ages_s[i as usize];
             let hour_s = age_s.round() as i32;
-            if hour_s % 2 == 0 && hour_s != last_labeled_s && (age_s - hour_s as f64).abs() < 0.02 {
+            if hour_s % 2 == 0 && hour_s != last_labeled_s && (age_s - hour_s as f64).abs() < 0.05 {
                 let label = format!("{}h", hour_s);
                 let x_pos = i as i32 - 20;
                 final_renderer.draw_text(
                     x_pos,
-                    height as i32 - 40,
+                    560, // Match collection latitude (50°S)
                     &label,
                     crate::map::color::RgbColor(0, 0, 0),
                     3,
