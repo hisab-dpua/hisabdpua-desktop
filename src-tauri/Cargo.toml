@@ -1,6 +1,6 @@
 [package]
 name = "tauri-app"
-version = "2.1.2"
+version = "2.1.3"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -46,4 +46,5 @@ tower-http = { version = "0.5", features = ["cors"] }
 image = { version = "0.25", features = ["png"] }
 rayon = "1.10"
 base64 = "0.22"
+astronomy-engine-bindings = "2.1.19"
 

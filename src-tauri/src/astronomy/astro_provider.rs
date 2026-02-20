@@ -182,11 +182,7 @@ pub trait AstroProvider: Send + Sync {
 pub fn create_provider(engine_type: &EngineType) -> Box<dyn AstroProvider> {
     match engine_type {
         EngineType::Meeus => Box::new(crate::astronomy::meeus_provider::MeeusProvider),
-        EngineType::Modern => {
-            // Phase 2: ganti ke EngineProvider yang menggunakan astronomy-engine
-            // Untuk sementara, fallback ke Meeus agar tidak ada breaking change
-            Box::new(crate::astronomy::meeus_provider::MeeusProvider)
-        }
+        EngineType::Modern => Box::new(crate::astronomy::engine_provider::EngineProvider),
     }
 }
 
@@ -229,10 +225,10 @@ mod tests {
     }
 
     #[test]
-    fn test_create_provider_modern_fallback() {
-        // Phase 2 belum ada, harus fallback ke Meeus
+    fn test_create_provider_modern() {
+        // Phase 2: Modern mengembalikan EngineProvider
         let provider = create_provider(&EngineType::Modern);
-        assert_eq!(provider.engine_name(), "Jean Meeus (Classic)");
+        assert_eq!(provider.engine_name(), "JPL / Astronomy-Engine (Modern)");
     }
 
     #[test]

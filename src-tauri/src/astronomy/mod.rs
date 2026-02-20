@@ -5,6 +5,7 @@
 
 // ─── Phase 1: AstroProvider Trait Abstraction ──────────────────────────────
 pub mod astro_provider;
+pub mod engine_provider;
 pub mod meeus_provider;
 
 // ─── Core Astronomy Modules ────────────────────────────────────────────────
