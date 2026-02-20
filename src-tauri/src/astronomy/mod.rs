@@ -1,5 +1,13 @@
 //! Module untuk perhitungan astronomi dasar
+//!
+//! Sejak v2.1.2, module ini juga mengekspor abstraksi `AstroProvider` trait
+//! yang memungkinkan pergantian mesin kalkulasi (Meeus / Astronomy-Engine).
 
+// ─── Phase 1: AstroProvider Trait Abstraction ──────────────────────────────
+pub mod astro_provider;
+pub mod meeus_provider;
+
+// ─── Core Astronomy Modules ────────────────────────────────────────────────
 pub mod arcv;
 pub mod conjunction;
 pub mod coordinates;
@@ -58,3 +66,8 @@ pub use ephemeris_utils::{
 };
 pub use moonrise_moonset::calculate_moonset_corrected;
 pub use observer::AstroObserver;
+
+// Re-export Phase 1: AstroProvider trait system
+pub use astro_provider::{
+    create_provider, AstroError, AstroProvider, EngineType, ProviderPosition,
+};
