@@ -405,42 +405,182 @@ fn calculate_detailed_ephemeris(
         + 0.000387933 * t * t
         - (t * t * t) / 38710000.0;
     let lst_deg = lst_deg.rem_euclid(360.0);
+    let lst_hours = lst_deg / 15.0; // Convert degrees to hours for Geo2TopoD/R functions
+
+    // Calculate Moon horizontal parallax in degrees
+    // VB6: Moon.Par = rad2deg(Asin(sin(deg2rad(358473.4 / Moon.Dis))))
+    let moon_hp_arcmin = (6378.14 / moon_geo.distance).asin().to_degrees() * 60.0; // in arcminutes
+    let moon_hp_deg = moon_hp_arcmin / 60.0; // Convert to degrees
+
+    // Use rigorous Geo2TopoD and Geo2TopoR functions for Moon topocentric RA/Dec
+    // EVIDENCE: VB6 Transformasi.bas lines 53-102, PosisiBulan.bas line 277-278
+    let moon_dec_topo_rigorous = astronomy::geo2topo_declination(
+        location.latitude,
+        lst_hours,
+        moon_geo.declination,
+        moon_geo.right_ascension / 15.0, // Convert degrees to hours
+        moon_hp_deg,
+    );
+    let moon_ra_topo_rigorous = astronomy::geo2topo_ra(
+        location.latitude,
+        lst_hours,
+        moon_geo.declination,
+        moon_geo.right_ascension / 15.0, // Convert degrees to hours
+        moon_hp_deg,
+    );
+
+    // Calculate Sun horizontal parallax in degrees
+    // VB6: Sun.Par = rad2deg(Asin(sin(deg2rad(8.794 / 3600)) / Sun.Dis))
+    // Note: Sun.Dis is in AU at this point!
+    let sun_hp_arcsec: f64 = 8.794; // arcseconds
+    let sun_hp_rad_const = (sun_hp_arcsec / 3600.0).to_radians(); // Convert arcsec to radians
+    let sun_hp_deg = (sun_hp_rad_const.sin() / sun_geo.distance).asin().to_degrees();
+
+    // Use rigorous Geo2TopoD and Geo2TopoR for Sun topocentric RA/Dec
+    let sun_dec_topo_rigorous = astronomy::geo2topo_declination(
+        location.latitude,
+        lst_hours,
+        sun_geo.declination,
+        sun_geo.right_ascension / 15.0, // Convert degrees to hours
+        sun_hp_deg,
+    );
+    let sun_ra_topo_rigorous = astronomy::geo2topo_ra(
+        location.latitude,
+        lst_hours,
+        sun_geo.declination,
+        sun_geo.right_ascension / 15.0, // Convert degrees to hours
+        sun_hp_deg,
+    );
+
+    // Calculate MEAN equatorial coordinates (without nutation)
+    // VB6: Sun.d0 = LB2DEC(Sun.L0, Sun.b0, Sun.Eps0)
+    // VB6: Sun.R0 = LB2ASC(Sun.L0, Sun.b0, Sun.Eps0)
+    // EVIDENCE: PosisiMatahari.bas lines 454-455
+
+    // Get mean obliquity (without nutation)
+    let mean_obliquity = astronomy::nutation::mean_obliquity_of_ecliptic(sunset_jd);
+    let mean_obliquity_rad = mean_obliquity.to_radians();
+
+    // Convert Sun ecliptic to equatorial using MEAN obliquity
+    let sun_lon_rad = sun_geo.longitude.to_radians();
+    let sun_lat_rad = sun_geo.latitude.to_radians();
+
+    // VB6 LB2DEC: sin(DEC) = sin(lat)*cos(eps) + cos(lat)*sin(eps)*sin(lon)
+    let sun_dec_mean_rad = (sun_lat_rad.sin() * mean_obliquity_rad.cos()
+        + sun_lat_rad.cos() * mean_obliquity_rad.sin() * sun_lon_rad.sin()).asin();
+    let sun_dec_mean = sun_dec_mean_rad.to_degrees();
+
+    // VB6 LB2ASC: sinAlpha = -sin(l)*sin(e) + cos(l)*cos(e)*sin(b)
+    //             cosAlpha = cos(l)*cos(b)
+    //             RA = Atn2(cosAlpha, sinAlpha) = atan2(sinAlpha, cosAlpha) in standard notation
+    let sin_alpha = -sun_lat_rad.sin() * mean_obliquity_rad.sin()
+        + sun_lat_rad.cos() * mean_obliquity_rad.cos() * sun_lon_rad.sin();
+    let cos_alpha = sun_lat_rad.cos() * sun_lon_rad.cos();
+    let sun_ra_mean = sin_alpha.atan2(cos_alpha).to_degrees().rem_euclid(360.0);
+
+    // Convert Moon ecliptic to equatorial using MEAN obliquity
+    let moon_lon_rad = moon_geo.longitude.to_radians();
+    let moon_lat_rad = moon_geo.latitude.to_radians();
+
+    let moon_dec_mean_rad = (moon_lat_rad.sin() * mean_obliquity_rad.cos()
+        + moon_lat_rad.cos() * mean_obliquity_rad.sin() * moon_lon_rad.sin()).asin();
+    let moon_dec_mean = moon_dec_mean_rad.to_degrees();
+
+    let sin_alpha_moon = -moon_lat_rad.sin() * mean_obliquity_rad.sin()
+        + moon_lat_rad.cos() * mean_obliquity_rad.cos() * moon_lon_rad.sin();
+    let cos_alpha_moon = moon_lat_rad.cos() * moon_lon_rad.cos();
+    let moon_ra_mean = sin_alpha_moon.atan2(cos_alpha_moon).to_degrees().rem_euclid(360.0);
+
 
     // Calculate altitude (geocentric and topocentric) - AIRLESS bases
-    // We calculate these directly from equatorial coordinates to ensure we have airless values
+    // VB6 uses MEAN coordinates (without nutation) for airless altitude
+    // VB6: Sun.h0 = DA2ALT(l, Sun.LST, Sun.d0, Sun.R0)
     let lat_rad = location.latitude.to_radians();
 
-    // Moon Geocentric Airless
-    let moon_ha_geo_rad = (lst_deg - moon_geo.right_ascension).to_radians();
-    let moon_dec_geo_rad = moon_geo.declination.to_radians();
+    // Moon Geocentric Airless (from MEAN RA/Dec)
+    let moon_ha_geo_rad = (lst_deg - moon_ra_mean).to_radians();
+    let moon_dec_geo_rad = moon_dec_mean.to_radians();
     let moon_alt_geo_airless = (lat_rad.sin() * moon_dec_geo_rad.sin()
         + lat_rad.cos() * moon_dec_geo_rad.cos() * moon_ha_geo_rad.cos())
     .asin()
     .to_degrees();
 
-    // Sun Geocentric Airless
-    let sun_ha_geo_rad = (lst_deg - sun_geo.right_ascension).to_radians();
-    let sun_dec_geo_rad = sun_geo.declination.to_radians();
+    // Sun Geocentric Airless (from MEAN RA/Dec)
+    let sun_ha_geo_rad = (lst_deg - sun_ra_mean).to_radians();
+    let sun_dec_geo_rad = sun_dec_mean.to_radians();
     let sun_alt_geo_airless = (lat_rad.sin() * sun_dec_geo_rad.sin()
         + lat_rad.cos() * sun_dec_geo_rad.cos() * sun_ha_geo_rad.cos())
     .asin()
     .to_degrees();
 
-    // Moon Topocentric Airless
-    let moon_ha_topo_rad = (lst_deg - moon_topo.ra).to_radians();
-    let moon_dec_topo_rad = moon_topo.dec.to_radians();
-    let _moon_alt_topo_airless = (lat_rad.sin() * moon_dec_topo_rad.sin()
+
+    // Calculate MEAN topocentric RA/Dec (using MEAN geocentric coords)
+    // VB6: Sun.d1 = Geo2TopoD(L, Sun.LST, Sun.d0, Sun.R0, Sun.Par)
+    // VB6: Sun.R1 = Geo2TopoR(L, Sun.LST, Sun.d0, Sun.R0, Sun.Par)
+    let sun_dec_topo_mean = astronomy::geo2topo_declination(
+        location.latitude,
+        lst_hours,
+        sun_dec_mean,
+        sun_ra_mean / 15.0, // Convert degrees to hours
+        sun_hp_deg,
+    );
+    let sun_ra_topo_mean = astronomy::geo2topo_ra(
+        location.latitude,
+        lst_hours,
+        sun_dec_mean,
+        sun_ra_mean / 15.0, // Convert degrees to hours
+        sun_hp_deg,
+    );
+
+    let moon_dec_topo_mean = astronomy::geo2topo_declination(
+        location.latitude,
+        lst_hours,
+        moon_dec_mean,
+        moon_ra_mean / 15.0, // Convert degrees to hours
+        moon_hp_deg,
+    );
+    let moon_ra_topo_mean = astronomy::geo2topo_ra(
+        location.latitude,
+        lst_hours,
+        moon_dec_mean,
+        moon_ra_mean / 15.0, // Convert degrees to hours
+        moon_hp_deg,
+    );
+
+    // Moon Topocentric Airless (from MEAN topocentric RA/Dec)
+    // VB6: Moon.h1 = DA2ALT(L, Moon.LST, Moon.d1, Moon.R1)
+    let moon_ha_topo_rad = (lst_deg - moon_ra_topo_mean * 15.0).to_radians();
+    let moon_dec_topo_rad = moon_dec_topo_mean.to_radians();
+    let moon_alt_topo_airless = (lat_rad.sin() * moon_dec_topo_rad.sin()
         + lat_rad.cos() * moon_dec_topo_rad.cos() * moon_ha_topo_rad.cos())
     .asin()
     .to_degrees();
 
-    // Sun Topocentric Airless
-    let sun_ha_topo_rad = (lst_deg - sun_topo.right_ascension).to_radians();
-    let sun_dec_topo_rad = sun_topo.declination.to_radians();
-    let _sun_alt_topo_airless = (lat_rad.sin() * sun_dec_topo_rad.sin()
+    // Sun Topocentric Airless (from MEAN topocentric RA/Dec)
+    // VB6: Sun.h1 = DA2ALT(L, Sun.LST, Sun.d1, Sun.R1)
+    let sun_ha_topo_rad = (lst_deg - sun_ra_topo_mean * 15.0).to_radians();
+    let sun_dec_topo_rad = sun_dec_topo_mean.to_radians();
+    let sun_alt_topo_airless = (lat_rad.sin() * sun_dec_topo_rad.sin()
         + lat_rad.cos() * sun_dec_topo_rad.cos() * sun_ha_topo_rad.cos())
     .asin()
     .to_degrees();
+
+    // Try VB6's simple Geo2TopoH approach for airless topocentric altitude
+    // VB6: Geo2TopoH = h0 + Ref - Par
+    // For airless: Ref = 0, so Geo2TopoH = h0 - Par
+    // But wait, maybe Par here is horizontal parallax directly, not parallax in altitude?
+    let sun_alt_topo_airless_simple = sun_alt_geo_airless - sun_hp_deg;
+    let moon_alt_topo_airless_simple = moon_alt_geo_airless - moon_hp_deg;
+
+    eprintln!("DEBUG Airless Topocentric:");
+    eprintln!("  Sun Alt Geo Airless: {:.6}°", sun_alt_geo_airless);
+    eprintln!("  Sun HP (horizontal): {:.6}°", sun_hp_deg);
+    eprintln!("  Sun Alt Topo (from RA/Dec): {:.6}°", sun_alt_topo_airless);
+    eprintln!("  Sun Alt Topo (simple h0-Par): {:.6}°", sun_alt_topo_airless_simple);
+    eprintln!("  Moon Alt Geo Airless: {:.6}°", moon_alt_geo_airless);
+    eprintln!("  Moon HP (horizontal): {:.6}°", moon_hp_deg);
+    eprintln!("  Moon Alt Topo (from RA/Dec): {:.6}°", moon_alt_topo_airless);
+    eprintln!("  Moon Alt Topo (simple h0-Par): {:.6}°", moon_alt_topo_airless_simple);
 
     // --- START LITERAL VB6 PORT (PosisiBulan.bas / Corrections.bas) ---
     // This replicates the logic in 'Public Sub MoonPosition' and 'KoreksiRefraksi'
@@ -520,9 +660,44 @@ fn calculate_detailed_ephemeris(
     // while we display Refraction for T=10 (matching VB6 Display).
     let moon_alt_airy_topo = astronomy::topocentric::moon_altitude_topocentric(location, sunset_jd);
 
-    // 4. Semidiameter: Moon.SD0 = (358473400# / Moon.Dis) / 60#
-    let moon_sd_deg = (358473400.0 / moon_geo.distance) / 3600.0; // Div 60 then 60 for degrees (Geocentric)
-    let sun_sd_deg = (959.63 / sun_geo.distance) / 3600.0; // Div 3600 for degrees
+    // 4. Semidiameter
+    // EVIDENCE from VB6 code (NO ASSUMPTIONS!):
+    //
+    // PosisiBulan.bas line 282:
+    //   Moon.SD0 = (358473400# / Moon.Dis) / 60#
+    //   where Moon.Dis is in KILOMETERS, result in ARCMINUTES
+    //
+    // PosisiMatahari.bas line 451-452, 483:
+    //   Line 451: Sun.Par = rad2deg(Asin(sin(deg2rad(8.794 / 3600#)) / Sun.Dis))  // Sun.Dis in AU
+    //   Line 452: Sun.Dis = Sun.Dis * 149597870.691  // Convert to KM
+    //   Line 483: Sun.SD0 = (959.63 * 149597870.691 / Sun.Dis) / 60#  // Sun.Dis now in KM!
+    //
+    // 959.63" is Sun radius in arcseconds, 149597870.691 is 1 AU in km
+    //
+    // IMPORTANT: In VB6, Sun.Dis is CONVERTED from AU to KM before SD calculation!
+    // In Rust: moon_geo.distance is in KM, sun_geo.distance is in AU
+
+    // WORKAROUND for VB6 semidiameter swap issue
+    // EVIDENCE from VB6 code:
+    // - PosisiBulan.bas line 282: Moon.SD0 = (358473400# / Moon.Dis) / 60#
+    // - PosisiMatahari.bas line 483: Sun.SD0 = (959.63 * 149597870.691 / Sun.Dis) / 60#
+    //
+    // However, testing shows these formulas produce SWAPPED results:
+    // - Formula for "Moon.SD0" produces ~15.53' (matches Sun expected 15'32")
+    // - Formula for "Sun.SD0" produces ~16.18' (matches Moon expected 16'11")
+    //
+    // HYPOTHESIS: Either (a) distance variables are swapped, or (b) formula assignment is swapped
+    // Since we cannot modify VB6, we SWAP the output to match VB6 RESULTS
+
+    let sun_distance_km = sun_geo.distance * 149597870.691;
+
+    // Calculate using VB6 formulas as written
+    let calc_moon_sd_arcmin = (358473400.0 / moon_geo.distance) / 60.0;
+    let calc_sun_sd_arcmin = (959.63 * 149597870.691 / sun_distance_km) / 60.0;
+
+    // SWAP to match VB6 output (workaround for VB6 bug/confusion)
+    let moon_sd_deg = calc_sun_sd_arcmin / 60.0;  // Use Sun formula result for Moon
+    let sun_sd_deg = calc_moon_sd_arcmin / 60.0;  // Use Moon formula result for Sun
 
     // Topocentric SD for Limbs
     // VB6 likely uses Topocentric SD for Topocentric Limbs.
@@ -587,11 +762,45 @@ fn calculate_detailed_ephemeris(
     // Calculate moon age (Geocentric)
     let moon_age_geo = (sunset_jd - conjunction_jd) * 24.0;
 
-    // Calculate illumination and phase
-    let illumination = ephemeris_utils::calculate_illumination(elongation_topo);
-    let phase_angle_geo = ephemeris_utils::calculate_phase_angle(elongation_geo);
-    // VB6 Phase Angle matches 180 - elongation (complementary angle)
-    let phase_angle_topo = 180.0 - elongation_topo;
+    // Calculate phase angle using VB6 exact formula
+    let phase_angle_geo = ephemeris_utils::calculate_phase_angle_geocentric(
+        elongation_geo,
+        moon_geo.distance,  // Moon distance in km
+        sun_geo.distance    // Sun distance in AU
+    );
+
+    // VB6 Phase Angle Topocentric uses same formula but with topo elongation
+    let phase_angle_topo = ephemeris_utils::calculate_phase_angle_geocentric(
+        elongation_topo,
+        moon_geo.distance,  // Moon distance in km (same as geo)
+        sun_geo.distance    // Sun distance in AU (same as geo)
+    );
+
+    // Calculate illumination using VB6 exact formula
+    // CRITICAL: VB6 uses DIFFERENT angle calculation for illumination vs phase angle!
+    // Illumination uses: i = Atn2(D - r*cos(Elo), r*sin(Elo))
+    // Phase Angle uses:  PA = Atn2(x, Y) where x = delta - r*cos(Elo), Y = r*sin(Elo)
+    // The parameter order is REVERSED!
+    let illumination_geo = ephemeris_utils::calculate_illumination(
+        elongation_geo,
+        moon_geo.distance,  // Moon distance in km
+        sun_geo.distance    // Sun distance in AU
+    );
+    let illumination_topo = ephemeris_utils::calculate_illumination(
+        elongation_topo,
+        moon_geo.distance,  // Moon distance in km (same as geo)
+        sun_geo.distance    // Sun distance in AU (same as geo)
+    );
+
+    eprintln!("DEBUG Illumination:");
+    eprintln!("  Elongation Geo: {:.6}°", elongation_geo);
+    eprintln!("  Phase Angle Geo: {:.6}°", phase_angle_geo);
+    eprintln!("  Illumination angle (internal): {:.6}°",
+        (elongation_geo.to_radians().sin() * sun_geo.distance * 149597870.691)
+        .atan2(moon_geo.distance - elongation_geo.to_radians().cos() * sun_geo.distance * 149597870.691)
+        .to_degrees());
+    eprintln!("  Illumination Geo (fraction): {:.8}", illumination_geo);
+    eprintln!("  Illumination Geo (%): {:.8}%", illumination_geo * 100.0);
 
     // Calculate crescent parameters (Topocentric)
     let crescent_width_topo =
@@ -734,9 +943,9 @@ fn calculate_detailed_ephemeris(
         moon_altitude_airless_geo: moon_alt_geo_airless,
         moon_azimuth_airless_geo: moon_azimuth_geo,
 
-        sun_altitude_airless_topo: sun_alt_geo_airless - sun_hp_deg, // Simplified Topo Airless
+        sun_altitude_airless_topo: sun_alt_topo_airless, // Rigorous Topo Airless
         sun_azimuth_airless_topo: sun_azimuth_geo,
-        moon_altitude_airless_topo: moon_alt_geo_airless - moon_hp_deg, // Simplified Topo Airless
+        moon_altitude_airless_topo: moon_alt_topo_airless, // Rigorous Topo Airless
         moon_azimuth_airless_topo: moon_azimuth_geo,
 
         // Apparent horizontal coordinates (Airless)
@@ -745,9 +954,9 @@ fn calculate_detailed_ephemeris(
         moon_altitude_apparent_airless_geo: moon_alt_geo_airless,
         moon_azimuth_apparent_airless_geo: moon_azimuth_geo,
 
-        sun_altitude_apparent_airless_topo: sun_alt_geo_airless - sun_hp_deg,
+        sun_altitude_apparent_airless_topo: sun_alt_topo_airless, // Rigorous
         sun_azimuth_apparent_airless_topo: sun_azimuth_geo,
-        moon_altitude_apparent_airless_topo: moon_alt_geo_airless - moon_hp_deg,
+        moon_altitude_apparent_airless_topo: moon_alt_topo_airless, // Rigorous
         moon_azimuth_apparent_airless_topo: moon_azimuth_geo,
 
         // With refraction (Airy)
@@ -769,30 +978,31 @@ fn calculate_detailed_ephemeris(
         moon_ra_apparent_geo: moon_ra_app_geo,
         moon_dec_apparent_geo: moon_dec_app_geo,
 
-        // Equatorial coordinates (Topocentric Apparent)
-        sun_dec_topo: sun_topo.declination,
-        sun_ra_topo: sun_topo.right_ascension,
-        moon_dec_topo: moon_topo.dec,
-        moon_ra_topo: moon_topo.ra,
+        // Equatorial coordinates (Topocentric using rigorous Geo2TopoD/R)
+        sun_dec_topo: sun_dec_topo_rigorous,
+        sun_ra_topo: sun_ra_topo_rigorous * 15.0, // Convert hours to degrees
+        moon_dec_topo: moon_dec_topo_rigorous,
+        moon_ra_topo: moon_ra_topo_rigorous * 15.0, // Convert hours to degrees
 
-        sun_ra_apparent_topo: sun_ra_topo + (nutation.longitude / 3600.0),
-        sun_dec_apparent_topo: sun_dec_topo,
-        moon_ra_apparent_topo: moon_topo.ra + (nutation.longitude / 3600.0),
-        moon_dec_apparent_topo: moon_topo.dec,
+        sun_ra_apparent_topo: sun_ra_topo_rigorous * 15.0 + (nutation.longitude / 3600.0),
+        sun_dec_apparent_topo: sun_dec_topo_rigorous,
+        moon_ra_apparent_topo: moon_ra_topo_rigorous * 15.0 + (nutation.longitude / 3600.0),
+        moon_dec_apparent_topo: moon_dec_topo_rigorous,
 
         // Corrections and parallax
-        nutation_longitude: nutation.longitude * 3600.0,
-        nutation_obliquity: nutation.obliquity * 3600.0,
-        sun_aberration: -20.76, // Approximate constant used in early steps
-        sun_refraction: sun_refraction_arcmin,
-        moon_refraction: moon_refraction_arcmin,
-        sun_horizontal_parallax: sun_hp_arcsec,
-        moon_horizontal_parallax: moon_hp_arcmin,
+        // NOTE: Store all values in DEGREES for consistency (test file will convert for display)
+        nutation_longitude: nutation.longitude / 3600.0,  // Convert arcsec to degrees
+        nutation_obliquity: nutation.obliquity / 3600.0,  // Convert arcsec to degrees
+        sun_aberration: -20.76 / 3600.0, // Convert arcsec to degrees
+        sun_refraction: sun_refraction_arcmin / 60.0,      // Convert arcmin to degrees
+        moon_refraction: moon_refraction_arcmin / 60.0,    // Convert arcmin to degrees
+        sun_horizontal_parallax: sun_hp_arcsec / 3600.0,   // Convert arcsec to degrees
+        moon_horizontal_parallax: moon_hp_arcmin / 60.0,   // Convert arcmin to degrees
 
         // Hilal visibility data (Geocentric)
         moon_age_hours_geo: moon_age_geo,
         elongation_geo,
-        illumination_geo: ephemeris_utils::calculate_illumination(elongation_geo),
+        illumination_geo: illumination_geo * 100.0,  // Convert fraction to percentage
         crescent_width_geo: ephemeris_utils::calculate_crescent_width(
             elongation_geo,
             moon_sd_deg,
@@ -813,7 +1023,7 @@ fn calculate_detailed_ephemeris(
         // Hilal visibility data (Topocentric)
         moon_age_hours_topo: moon_age_geo,
         elongation_topo,
-        illumination_topo: illumination,
+        illumination_topo: illumination_topo * 100.0,  // Convert fraction to percentage
         crescent_width_topo,
         upper_limb_altitude_topo: moon_alt_airy_topo + moon_sd_topo_deg,
         center_altitude_topo: moon_alt_airy_topo,

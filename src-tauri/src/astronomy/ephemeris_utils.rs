@@ -373,20 +373,173 @@ pub fn calculate_lag_time(sunset: f64, moonset: f64) -> String {
     format!("{}{}h {:02}m {:02}s", sign, hours, minutes, seconds)
 }
 
-/// Calculate illumination of the moon
-/// illumination = (1 + cos(elongation)) / 2 * 100%
-pub fn calculate_illumination(elongation_deg: f64) -> f64 {
-    let elongation_rad = elongation_deg.to_radians();
-    let illumination = (1.0 - elongation_rad.cos()) / 2.0;
-    illumination * 100.0
+/// Calculate illumination of the moon using VB6 exact formula
+/// EVIDENCE from VB6 Visibility.bas lines 258-265:
+/// ```vb
+/// Elo = deg2rad(EV_GeoMoonElongation(Year, Month, Day))
+/// r = VSOP_GeoSunDistance(Year, Month, Day) * 149597870.691
+/// D = ELP_GeoMoonDistance(Year, Month, Day)
+/// i = Atn2(D - r * cos(Elo), r * sin(Elo))  ' NOT the same as Phase Angle!
+/// k = (1 + cos(i)) / 2#
+/// EV_GeoMoonIllumination = k
+/// ```
+///
+/// CRITICAL: VB6 uses DIFFERENT atan2 parameter order for illumination vs phase angle!
+/// - Illumination: i = Atn2(D - r*cos(Elo), r*sin(Elo))
+/// - Phase Angle:  PA = Atn2(x, Y) where x = delta - r*cos(Elo), Y = r*sin(Elo)
+///
+/// The parameter order to Atn2 is REVERSED! This means illumination angle != phase angle!
+///
+/// Returns fraction (0-1), NOT percentage
+pub fn calculate_illumination(
+    elongation_deg: f64,
+    moon_distance_km: f64,
+    sun_distance_au: f64
+) -> f64 {
+    let elo_rad = elongation_deg.to_radians();
+    let sun_distance_km = sun_distance_au * 149597870.691;
+
+    // VB6 Visibility.bas lines 258-265
+    // i = Atn2(D - r * cos(Elo), r * sin(Elo))
+    // Note: This is OPPOSITE parameter order from phase angle calculation!
+    let first_param = moon_distance_km - sun_distance_km * elo_rad.cos();
+    let second_param = sun_distance_km * elo_rad.sin();
+
+    // VB6 Atn2(first, second) = atan2(second, first) in Rust
+    let i = second_param.atan2(first_param);
+
+    // k = (1 + cos(i)) / 2
+    let illumination = (1.0 + i.cos()) / 2.0;
+    illumination  // Return as fraction, not percentage
 }
 
-/// Calculate phase angle from elongation
+/// Calculate phase angle (GEOCENTRIC) using VB6 exact formula
 /// Phase angle is the Sun-Moon-Earth angle
-pub fn calculate_phase_angle(elongation_deg: f64) -> f64 {
-    // Phase angle = elongation for simple calculation
-    // More accurately, this depends on the Moon's distance ratio
-    elongation_deg
+///
+/// EVIDENCE from VB6 Visibility.bas lines 407-414:
+/// ```vb
+/// Elo = deg2rad(EV_GeoMoonElongation(Year, Month, Day))
+/// delta = ELP_GeoMoonDistance(Year, Month, Day)
+/// r = VSOP_GeoSunDistance(Year, Month, Day) * 149597871#
+/// Y = r * sin(Elo)
+/// x = delta - r * cos(Elo)
+/// EV_GeoMoonPhaseAngle = rad2deg(Atn2(x, Y))
+/// ```
+pub fn calculate_phase_angle_geocentric(
+    elongation_deg: f64,
+    moon_distance_km: f64,
+    sun_distance_au: f64
+) -> f64 {
+    let elo_rad = elongation_deg.to_radians();
+    let sun_distance_km = sun_distance_au * 149597871.0;
+
+    let y = sun_distance_km * elo_rad.sin();
+    let x = moon_distance_km - sun_distance_km * elo_rad.cos();
+
+    // VB6 uses Atn2(x, Y) which matches atan2(Y, x) in most languages
+    // Rust's atan2 is y.atan2(x), so we use y.atan2(x)
+    y.atan2(x).to_degrees()
+}
+
+/// Convert geocentric declination to topocentric declination using rigorous formula
+/// EVIDENCE from VB6 Transformasi.bas lines 53-77
+///
+/// Parameters:
+/// - latitude_deg: Observer's latitude in degrees
+/// - lst_hours: Local Sidereal Time in hours
+/// - dec_geo_deg: Geocentric declination in degrees
+/// - ra_geo_hours: Geocentric right ascension in hours
+/// - parallax_deg: Horizontal parallax in degrees
+///
+/// Returns: Topocentric declination in degrees
+pub fn geo2topo_declination(
+    latitude_deg: f64,
+    lst_hours: f64,
+    dec_geo_deg: f64,
+    ra_geo_hours: f64,
+    parallax_deg: f64,
+) -> f64 {
+    // WGS84 ellipsoid parameters
+    let a = 6378137.0; // Semi-major axis in meters
+    let b = 6356752.314245; // Semi-minor axis in meters
+    let f = 1.0 / 298.257223563; // Flattening
+
+    let h = 0.0; // Height of observer (VB6 uses 0)
+
+    // Convert to radians
+    let par = parallax_deg.to_radians();
+    // VB6: HA = deg2rad(15# * Modulus(LST - r / 15#, 24#))
+    // ra_geo_hours is already in hours, so no need to divide by 15
+    let ha = (15.0 * modulus_vb6(lst_hours - ra_geo_hours, 24.0)).to_radians();
+    let dec = dec_geo_deg.to_radians();
+    let la = latitude_deg.to_radians();
+
+    // Calculate ellipsoid parameters
+    let b_a = 1.0 - f;
+    let u = (b_a * b_a * la.tan()).atan();
+
+    let rsin = b_a * u.sin() + h * la.sin() / a;
+    let rcos = u.cos() + h * la.cos() / a;
+
+    let rsin_spar = rsin * par.sin();
+    let rcos_spar = rcos * par.sin();
+
+    // Calculate topocentric declination
+    let dra = (-rcos_spar * ha.sin() / (dec.cos() - rcos_spar * ha.cos())).atan();
+    let topo_dec = ((dec.sin() - rsin_spar) * dra.cos() / (dec.cos() - rcos_spar * ha.cos())).atan();
+
+    topo_dec.to_degrees()
+}
+
+/// Convert geocentric right ascension to topocentric right ascension using rigorous formula
+/// EVIDENCE from VB6 Transformasi.bas lines 79-102
+///
+/// Parameters:
+/// - latitude_deg: Observer's latitude in degrees
+/// - lst_hours: Local Sidereal Time in hours
+/// - dec_geo_deg: Geocentric declination in degrees
+/// - ra_geo_hours: Geocentric right ascension in hours
+/// - parallax_deg: Horizontal parallax in degrees
+///
+/// Returns: Topocentric right ascension in hours
+pub fn geo2topo_ra(
+    latitude_deg: f64,
+    lst_hours: f64,
+    dec_geo_deg: f64,
+    ra_geo_hours: f64,
+    parallax_deg: f64,
+) -> f64 {
+    // WGS84 ellipsoid parameters
+    let a = 6378137.0; // Semi-major axis in meters
+    let b = 6356752.314245; // Semi-minor axis in meters
+    let f = 1.0 / 298.257223563; // Flattening
+
+    let h = 0.0; // Height of observer (VB6 uses 0)
+
+    // Convert to radians
+    let par = parallax_deg.to_radians();
+    // VB6: HA = deg2rad(15# * Modulus(LST - r / 15#, 24#))
+    // ra_geo_hours is already in hours, so no need to divide by 15
+    let ha = (15.0 * modulus_vb6(lst_hours - ra_geo_hours, 24.0)).to_radians();
+    let dec = dec_geo_deg.to_radians();
+    let ra = (ra_geo_hours * 15.0).to_radians(); // Convert hours to degrees, then to radians
+    let la = latitude_deg.to_radians();
+
+    // Calculate ellipsoid parameters
+    let b_a = 1.0 - f;
+    let u = (b_a * b_a * la.tan()).atan();
+
+    let rsin = b_a * u.sin() + h * la.sin() / a;
+    let rcos = u.cos() + h * la.cos() / a;
+
+    let rsin_spar = rsin * par.sin();
+    let rcos_spar = rcos * par.sin();
+
+    // Calculate topocentric right ascension
+    let dra = (-rcos_spar * ha.sin() / (dec.cos() - rcos_spar * ha.cos())).atan();
+    let topo_ra = modulus_vb6((ra + dra).to_degrees(), 360.0);
+
+    topo_ra / 15.0 // Convert degrees back to hours
 }
 
 /// Calculate crescent width (hilal arc) in arcminutes

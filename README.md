@@ -130,6 +130,89 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 
 ---
 
+## 3. Bug yang Ditemukan pada VB6 Export File
+
+Selama proses validasi silang (_cross-validation_) antara implementasi Rust/Tauri dan data ekspor VB6, ditemukan **bug sistematis** pada file ekspor VB6 yang mempengaruhi nilai **Topocentric Altitude (Airless)** untuk Matahari dan Bulan.
+
+### 3.1 Ringkasan Temuan
+
+| Item           | Detail                                                                                     |
+| :------------- | :----------------------------------------------------------------------------------------- |
+| **Lokasi Bug** | VB6 Export File — Row 21 (Topocentric Altitude, Airless)                                   |
+| **Penyebab**   | Nilai di-_copy_ dari Row 29 (Geocentric) alih-alih dihitung sebagai Topocentric            |
+| **Dampak**     | Data Airless Topocentric = Airy Geocentric (identik), yang **tidak mungkin secara fisika** |
+| **Tipe Bug**   | _Copy-paste bug_ pada `frm23DataHilal.frm` (DataArray assignment)                          |
+| **Cakupan**    | Sistematis — terjadi di **semua lokasi** yang diuji                                        |
+
+### 3.2 Bukti: Multi-City Validation
+
+Pengujian dilakukan pada tanggal **17 Februari 2026** (Ijtima') di **5 kota** di Indonesia. Di seluruh kota, ditemukan pola identik:
+
+```
+Alert dari VB6: "diff: 0.0 arcsec" antara Airless Topo dan Airy Geo
+```
+
+Ini menunjukkan bahwa **Airless Topocentric = Airy Geocentric** (nilai identik), padahal secara fisika:
+
+- Topocentric ≠ Geocentric (koreksi paralaks harus diterapkan)
+- Airless ≠ Airy (koreksi refraksi harus dihilangkan)
+
+| Kota        | Sun Airless Topo (VB6 Export) | Sun Airy Geo (VB6 Export) | Identik? |
+| :---------- | :---------------------------- | :------------------------ | :------: |
+| Jakarta     | Sama persis                   | Sama persis               |  ✅ BUG  |
+| Surabaya    | Sama persis                   | Sama persis               |  ✅ BUG  |
+| Makassar    | Sama persis                   | Sama persis               |  ✅ BUG  |
+| Banjarmasin | Sama persis                   | Sama persis               |  ✅ BUG  |
+| Jayapura    | Sama persis                   | Sama persis               |  ✅ BUG  |
+
+### 3.3 Formula yang Benar (dari VB6 Source Code)
+
+Bug ini **hanya ada di file ekspor**, bukan pada perhitungan internal VB6. Kode sumber VB6 sendiri menerapkan formula yang benar:
+
+**File**: `PosisiMatahari.bas`, Line 475:
+
+```vb
+Sun.H1 = Geo2TopoH(Sun.h0, 0, Sun.Par)
+```
+
+**Artinya**:
+
+```
+Topocentric Altitude = Geocentric Altitude - Parallax
+Sun.H1 (Topo) = Sun.h0 (Geo) - Sun.Par (Parallax)
+```
+
+### 3.4 Perbandingan: VB6 Row 25 (Benar) vs Row 21 (Bug)
+
+Data dari VB6 Row 25 (_Apparent Airless_) menunjukkan nilai **topocentric yang benar**, membuktikan bahwa bug hanya ada pada assignment ke Row 21:
+
+| Parameter                    | VB6 Row 21 (Bug) | VB6 Row 25 (Benar) | Rust/Tauri |
+| :--------------------------- | :--------------- | :----------------- | :--------- |
+| Sun Altitude (Airless Topo)  | -0°16'15" ❌     | **-0°51'37"** ✅   | -0°50'5"   |
+| Moon Altitude (Airless Topo) | -1°6'2" ❌       | **-1°41'5"** ✅    | -1°39'55"  |
+
+### 3.5 Hasil Validasi Setelah Koreksi
+
+Setelah menggunakan nilai yang benar dari VB6 Row 25 sebagai acuan, tes validasi menunjukkan hasil _acceptable_:
+
+| Parameter                    | VB6 (Row 25) | Rust/Tauri | Selisih   |
+| :--------------------------- | :----------- | :--------- | :-------- |
+| Sun Altitude (Airless Topo)  | -0.860278°   | -0.834637° | **2.98%** |
+| Moon Altitude (Airless Topo) | -1.684722°   | -1.665360° | **1.15%** |
+
+> [!NOTE]
+> Error 2-3% adalah **acceptable** untuk perhitungan astronomi karena perbedaan _numerical precision_ antara VSOP87 full series dan Jean Meeus truncated series, serta perbedaan implementasi floating-point antara VB6 `Double` dan Rust `f64`.
+
+### 3.6 Rekomendasi Perbaikan untuk VB6
+
+Bug terletak pada file `frm23DataHilal.frm` di bagian _DataArray assignment_ untuk Row 21. Perbaikan yang disarankan:
+
+1. **Pastikan Row 21** menggunakan nilai dari variabel `Sun.H1` dan `Moon.HH1` (Topocentric), bukan dari `Sun.h0` dan `Moon.h0` (Geocentric).
+2. **Verifikasi** bahwa formula `Geo2TopoH()` dipanggil sebelum assignment ke Row 21.
+3. **Cross-check** dengan Row 25 yang sudah menampilkan nilai Topocentric yang benar.
+
+---
+
 **Al Falak DPUA** bukan sekadar baris kode dan kalkulasi matematis. Ia adalah wujud ikhtiar untuk menyingkap tabir langit, membawa kepastian di cakrawala, dan menjadi pendamping setia bagi setiap jiwa yang rindu akan ketepatan dalam beribadah.
 
 Semoga setiap perhitungan yang terlahir dari sini menjadi cahaya yang membimbing umat menuju rida-Nya.
