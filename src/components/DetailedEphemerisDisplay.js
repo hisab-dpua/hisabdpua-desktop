@@ -373,6 +373,11 @@ export class DetailedEphemerisDisplay extends HTMLElement {
                   <tr><td>${this.t("results.deltaT", "Delta T")}</td><td class="text-right font-mono" colspan="2">${eph?.delta_t?.toFixed(2) ?? "N/A"}${s}</td></tr>
                 </tbody>
               </table>
+              ${eph?.ephemeris_note ? `
+              <div class="bg-warning/10 border border-warning/30 rounded-lg px-4 py-2 mx-4 mb-3 mt-2 text-sm">
+                <span class="font-bold text-warning">⚠ Catatan:</span> ${eph.ephemeris_note}
+              </div>
+              ` : ''}
             </div>
           </div>
         </div>
@@ -403,6 +408,11 @@ export class DetailedEphemerisDisplay extends HTMLElement {
                 <tr><td>${this.t("results.deltaT", "Delta T")}</td><td class="text-right font-mono">${eph?.delta_t?.toFixed(2) ?? "N/A"}${s}</td></tr>
               </tbody>
             </table>
+            ${eph?.ephemeris_note ? `
+            <div class="bg-warning/10 border border-warning/30 rounded-lg px-4 py-2 mx-4 mb-3 mt-2 text-sm">
+              <span class="font-bold text-warning">⚠ Catatan:</span> ${eph.ephemeris_note}
+            </div>
+            ` : ''}
           </div>
         </div>
       </div>

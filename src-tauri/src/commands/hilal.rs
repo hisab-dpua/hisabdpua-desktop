@@ -179,6 +179,9 @@ pub struct DetailedEphemeris {
 
     pub observation_date_hijri: String,
     pub day_name: String,
+
+    // Catatan untuk zona waktu barat (tz < -6)
+    pub ephemeris_note: Option<String>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
@@ -1118,6 +1121,19 @@ fn calculate_detailed_ephemeris(
         day_name: crate::calendar::javanese::get_full_day_name(crate::calendar::gregorian_to_jd(
             observation_date,
         )),
+
+        ephemeris_note: if is_western_tz {
+            let ut_day = observation_date.day as u8 + 1;
+            let ut_month = observation_date.month;
+            Some(format!(
+                "Zona waktu barat (UTC{:.0}): waktu lokal sore hari {}/{}/{} jatuh pada tanggal {}/{}/{} UT. Perhitungan moonset menggunakan data hari UT tersebut (+1 hari).",
+                location.timezone,
+                observation_date.day as u8, ut_month, observation_date.year,
+                ut_day, ut_month, observation_date.year
+            ))
+        } else {
+            None
+        },
     }
 }
 
