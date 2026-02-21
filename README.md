@@ -15,6 +15,8 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 - **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.7_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64-setup.exe)
 - **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.7_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64_en-US.msi)
 
+⚠️ **macOS Users**: Aplikasi belum memiliki Apple Developer signature. Lihat [Installation Guide](INSTALLATION.md) untuk cara membuka aplikasi dengan aman.
+
 ### Versi Sebelumnya
 
 Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases):
