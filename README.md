@@ -6,24 +6,6 @@ Aplikasi Hisab Rukyat Hilal berbasis Tauri untuk perhitungan awal bulan Hijriah.
 
 Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari dan Bulan, serta menerapkan berbagai kriteria rukyat hilal untuk menentukan awal bulan Hijriah.
 
-## Screenshots
-
-Berikut adalah beberapa tangkapan layar dari aplikasi:
-
-![Halaman Utama](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2011.48.38.png)
-_Halaman utama aplikasi dengan menu navigasi._
-
-![Multi Bahasa](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2011.49.09.png)
-_Interface bahasa arab._
-
-![Hasil Perhitungan](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2012.45.32.png)
-_Hasil perhitungan kriteria rukyat hilal._
-
-![Pengaturan Mode](src/assets/Dokumentasi/Screenshot%202026-01-27%20at%2011.50.37.png)
-_Mode gelap._
-
-[Lihat Dokumentasi Lengkap](./src/assets/Dokumentasi/)
-
 ## Download
 
 ### Versi Terbaru: v2.1.7 (Hybrid Engine)
@@ -71,6 +53,7 @@ Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mub
 Versi 2.1.7 memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna memilih mesin kalkulasi sesuai kebutuhan:
 
 ### Classic Engine (Jean Meeus)
+
 - **Basis**: Algoritma Jean Meeus (Astronomical Algorithms, 2nd Edition)
 - **Akurasi**: High (International Standard) - presisi arcminute
 - **Kecepatan**: Very Fast (Native Rust implementation)
@@ -78,6 +61,7 @@ Versi 2.1.7 memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna
 - **Ephemeris**: VSOP87 (Sun), ELP2000 (Moon)
 
 ### Modern Engine (Astronomy-Engine)
+
 - **Basis**: NASA/JPL Development Ephemeris DE430/431
 - **Akurasi**: Very High (NASA/JPL Data) - presisi sub-arcsecond
 - **Kecepatan**: Fast (Hybrid C/Rust via FFI)
@@ -87,19 +71,24 @@ Versi 2.1.7 memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna
 ### Advanced Physics Models
 
 #### Schaefer Visibility Model
+
 Model visibilitas lanjutan yang mempertimbangkan:
+
 - **Atmospheric Extinction**: Pelemahan cahaya akibat atmosfer (formula Krisciunas-Schaefer)
 - **Contrast Threshold**: Batas kontras minimal untuk deteksi visual hilal
 - **Physiological Factors**: Faktor fisiologis mata manusia
 - **Optical Parameters**: Ukuran pupil, luminance background, magnifikasi teleskop
 
 #### Delta T Models
+
 Implementasi multiple model untuk koreksi rotasi Bumi:
+
 - **Espenak-Meeus 2024**: 11 time period ranges (-2000 to +3000)
 - **Morrison-Stephenson 2004**: Historical data parabolic fits
 - **Polynomial Models**: Simple polynomial approximations
 
 ### Switching Engines
+
 Pengguna dapat beralih mesin kalkulasi secara real-time melalui UI tanpa restart aplikasi. Preferensi disimpan di localStorage dan diterapkan pada semua perhitungan.
 
 ## Perbedaan Algoritma & Formula (Tauri vs VB6)
