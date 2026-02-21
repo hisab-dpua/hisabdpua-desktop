@@ -5,6 +5,8 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
+  // Base path for GitHub Pages deployment (uncomment if needed)
+  // base: '/your-repo-name/',
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
@@ -14,7 +16,7 @@ export default defineConfig(async () => ({
   server: {
     port: 1420,
     strictPort: true,
-    host: host || '0.0.0.0',
+    host: host || "0.0.0.0",
     hmr: host
       ? {
           protocol: "ws",
@@ -27,15 +29,15 @@ export default defineConfig(async () => ({
       ignored: ["**/src-tauri/**"],
     },
   },
-  
+
   // 3. Build options
   build: {
     // Target modern browsers for CSS to support @property (used by DaisyUI)
-    cssTarget: ['chrome100', 'safari15', 'firefox128'],
+    cssTarget: ["chrome100", "safari15", "firefox128"],
   },
 
   // Optimize dependencies for Tauri
   optimizeDeps: {
-    exclude: ['@tauri-apps/api']
+    exclude: ["@tauri-apps/api"],
   },
 }));
