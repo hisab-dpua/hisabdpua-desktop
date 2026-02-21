@@ -16,11 +16,14 @@ export class DataStore {
       // UI state
       selectedLocation: null,
       selectedDate: new Date(),
-      selectedCriteria: 'MABIMS',
+      selectedCriteria: "MABIMS",
+
+      // Engine type for calculations (meeus or modern)
+      engineType: localStorage.getItem("engine-type") || "meeus",
 
       // Loading states
       isCalculating: false,
-      isLoadingZones: false
+      isLoadingZones: false,
     };
 
     this.listeners = new Map();
@@ -61,34 +64,38 @@ export class DataStore {
   notifyListeners(oldState, newState) {
     // Check for specific changes and notify relevant listeners
     if (oldState.calculationResult !== newState.calculationResult) {
-      this.notifyEvent('calculation-updated', newState.calculationResult);
+      this.notifyEvent("calculation-updated", newState.calculationResult);
     }
 
     if (oldState.visibilityData !== newState.visibilityData) {
-      this.notifyEvent('visibility-updated', newState.visibilityData);
+      this.notifyEvent("visibility-updated", newState.visibilityData);
     }
 
     if (oldState.selectedLocation !== newState.selectedLocation) {
-      this.notifyEvent('location-changed', newState.selectedLocation);
+      this.notifyEvent("location-changed", newState.selectedLocation);
     }
 
     if (oldState.selectedDate !== newState.selectedDate) {
-      this.notifyEvent('date-changed', newState.selectedDate);
+      this.notifyEvent("date-changed", newState.selectedDate);
     }
 
     if (oldState.selectedCriteria !== newState.selectedCriteria) {
-      this.notifyEvent('criteria-changed', newState.selectedCriteria);
+      this.notifyEvent("criteria-changed", newState.selectedCriteria);
+    }
+
+    if (oldState.engineType !== newState.engineType) {
+      this.notifyEvent("engine-changed", newState.engineType);
     }
 
     // Notify general state change
-    this.notifyEvent('state-changed', newState);
+    this.notifyEvent("state-changed", newState);
   }
 
   // Notify specific event type
   notifyEvent(eventType, data) {
     const listeners = this.listeners.get(eventType);
     if (listeners) {
-      listeners.forEach(callback => {
+      listeners.forEach((callback) => {
         try {
           callback(data);
         } catch (error) {
@@ -119,10 +126,18 @@ export class DataStore {
     this.setState({ selectedCriteria: criteria });
   }
 
+  setEngineType(engineType) {
+    this.setState({ engineType });
+  }
+
+  getEngineType() {
+    return this.state.engineType;
+  }
+
   setLoading(isCalculating, isLoadingZones = false) {
     this.setState({
       isCalculating,
-      isLoadingZones: isLoadingZones || isCalculating
+      isLoadingZones: isLoadingZones || isCalculating,
     });
   }
 
@@ -130,7 +145,7 @@ export class DataStore {
   cacheAstronomicalData(key, data) {
     this.state.astronomicalData.set(key, {
       data,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
   }
 
@@ -174,3 +189,6 @@ export class DataStore {
     return this.state.isLoadingZones;
   }
 }
+
+// Export singleton instance
+export const dataStore = new DataStore();

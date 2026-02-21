@@ -1,8 +1,8 @@
 [package]
 name = "tauri-app"
-version = "2.1.1"
-description = "A Tauri App"
-authors = ["you"]
+version = "2.1.7"
+description = "Aplikasi Hisab Hilal Al Falak DPUA"
+authors = ["DPUA-Team"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -46,4 +46,5 @@ tower-http = { version = "0.5", features = ["cors"] }
 image = { version = "0.25", features = ["png"] }
 rayon = "1.10"
 base64 = "0.22"
+astronomy-engine-bindings = "2.1.19"
 

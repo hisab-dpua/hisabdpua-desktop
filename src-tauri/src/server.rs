@@ -16,6 +16,7 @@ use crate::commands::hilal::{
 };
 use crate::get_prayer_times; // From lib.rs
 use crate::GeoLocation;
+use crate::astronomy::astro_provider::EngineType;
 
 // Input wrapper structs since Axum needs to deserialize JSON body
 #[derive(Deserialize)]
@@ -24,6 +25,7 @@ pub struct CalculateHilalPayload {
     pub year: i32,
     pub month: u8,
     pub day: u8,
+    pub engine_type: EngineType,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +34,7 @@ pub struct CalculateHilalHijriPayload {
     pub hijri_year: i32,
     pub hijri_month: u8,
     pub hijri_day: u8,
+    pub engine_type: EngineType,
 }
 
 #[derive(Deserialize)]
@@ -66,6 +69,7 @@ async fn handle_calculate_hilal(
         payload.year,
         payload.month,
         payload.day,
+        payload.engine_type,
     ) {
         Ok(result) => (StatusCode::OK, Json(result)).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e).into_response(),
@@ -81,6 +85,7 @@ async fn handle_calculate_hilal_hijri(
         payload.hijri_year,
         payload.hijri_month,
         payload.hijri_day,
+        payload.engine_type,
     ) {
         Ok(result) => (StatusCode::OK, Json(result)).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e).into_response(),

@@ -345,6 +345,28 @@
     "philosophyTitle": "Filosofi & Ikhtiar",
     "philosophyContent": "**Al Falak DPUA** bukan sekadar baris kode dan kalkulasi matematis. Ia adalah wujud ikhtiar untuk menyingkap tabir langit, membawa kepastian di cakrawala, dan menjadi pendamping setia bagi setiap jiwa yang rindu akan ketepatan dalam beribadah. Semoga setiap perhitungan yang terlahir dari sini menjadi cahaya yang membimbing umat menuju rida-Nya.",
     "quranQuote": "\"Dan Dialah yang menjadikan matahari bersinar dan bulan bercahaya, dan Dialah yang menetapkan tempat-tempat orbitnya, agar kamu mengetahui bilangan tahun dan perhitungan (waktu).\" (QS. Yunus: 5)",
-    "developedBy": "Dikembangkan oleh Tim Riset DPUA"
+    "developedBy": "Dikembangkan oleh Tim Riset DPUA",
+    "engine": {
+      "label": "Mesin Kalkulasi",
+      "accuracy": "Akurasi",
+      "speed": "Kecepatan",
+      "compare": "Bandingkan Mesin",
+      "reset": "Reset ke Default",
+      "tooltip": {
+        "title": "Informasi Mesin"
+      },
+      "classic": {
+        "name": "Klasik (Jean Meeus)",
+        "description": "Algoritma falak tradisional mengikuti standar internasional",
+        "accuracy": "Tinggi (Standar Internasional)",
+        "speed": "Sangat Cepat (Native Rust)"
+      },
+      "modern": {
+        "name": "Modern (Astronomy-Engine)",
+        "description": "Presisi tingkat NASA/JPL untuk analisis sains",
+        "accuracy": "Sangat Tinggi (Data NASA/JPL)",
+        "speed": "Cepat (Hybrid C/Rust)"
+      }
+    }
   }
 }

@@ -1,13 +1,14 @@
 //! Astronomical data command handler
 
-use crate::{CelestialPosition, GeoLocation, GregorianDate};
+use crate::astronomy::astro_provider::{create_provider, EngineType, ProviderPosition};
+use crate::{GeoLocation, GregorianDate};
 
 #[derive(serde::Serialize, serde::Deserialize, Debug)]
 pub struct AstronomicalDataResponse {
     pub observation_date: GregorianDate,
     pub location: GeoLocation,
-    pub sun_position: CelestialPosition,
-    pub moon_position: CelestialPosition,
+    pub sun_position: ProviderPosition,
+    pub moon_position: ProviderPosition,
     pub moon_phase: f64,       // 0-1 (0=new, 0.5=full, 1=new)
     pub moon_age_hours: f64,   // Jam sejak new moon
     pub moon_altitude: f64,    // Altitude di atas horizon
@@ -26,6 +27,7 @@ pub fn get_astronomical_data_command(
     day: u8,
     hour: f64,
     minute: f64,
+    engine_type: EngineType,
 ) -> Result<AstronomicalDataResponse, String> {
     // Validate input
     if hour < 0.0 || hour >= 24.0 {
@@ -45,22 +47,37 @@ pub fn get_astronomical_data_command(
     // Convert to Julian Day
     let jd = crate::calendar::gregorian_to_jd(&observation_date);
 
-    // Get celestial positions
-    let sun_pos = crate::astronomy::sun_position(jd);
-    let moon_pos = crate::astronomy::moon_position(jd);
+    // Create provider based on requested engine
+    let provider = create_provider(&engine_type);
+
+    // Get celestial positions using Provider
+    let sun_pos = provider
+        .get_sun_position(jd, &location)
+        .map_err(|e| format!("Failed calculating sun position: {}", e))?;
+    let moon_pos = provider
+        .get_moon_position(jd, &location)
+        .map_err(|e| format!("Failed calculating moon position: {}", e))?;
 
     // Get lunar information
-    let moon_phase = crate::astronomy::phase(jd);
+    let moon_phase = provider
+        .get_moon_phase(jd)
+        .map_err(|e| format!("Failed calculating moon phase: {}", e))?;
+
+    // Fallback age since new moon & altitude until traits are expanded or calculating manually
+    // MeeusProvider returns precise distance in km, while EngineProvider varies.
+    // Provider trait already standardizes distance to km for moon.
     let moon_age_hours = crate::astronomy::age_since_new_moon(jd);
 
     // Get sunset time
-    let sunset_hour = crate::astronomy::calculate_sunset(&location, &observation_date);
+    let sunset_hour = provider
+        .calculate_sunset(&location, &observation_date)
+        .map_err(|e| format!("Failed calculating sunset: {}", e))?;
 
-    // Get moon altitude at observation time
+    // Get moon altitude at observation time (fallback to classic temporarily)
     let moon_altitude = crate::astronomy::altitude_at_sunset(&location, &observation_date, false);
 
-    // Convert moon distance from AU to km
-    let moon_distance_km = moon_pos.distance * 149_597_870.7;
+    // Moon distance (provider returns direct distances)
+    let moon_distance_km = moon_pos.distance;
 
     Ok(AstronomicalDataResponse {
         observation_date,
@@ -86,6 +103,7 @@ pub fn get_astronomical_data_hijri_command(
     hijri_day: u8,
     hour: f64,
     minute: f64,
+    engine_type: EngineType,
 ) -> Result<AstronomicalDataResponse, String> {
     // Validate time input
     if hour < 0.0 || hour >= 24.0 {
@@ -107,6 +125,7 @@ pub fn get_astronomical_data_hijri_command(
         gregorian_date.day as u8,
         hour,
         minute,
+        engine_type,
     )
 }
 
@@ -124,7 +143,8 @@ mod tests {
             timezone: 7.0,
         };
 
-        let result = get_astronomical_data_command(location, 2024, 1, 15, 25.0, 0.0);
+        let result =
+            get_astronomical_data_command(location, 2024, 1, 15, 25.0, 0.0, EngineType::Meeus);
         assert!(result.is_err());
     }
 
@@ -138,7 +158,8 @@ mod tests {
             timezone: 7.0,
         };
 
-        let result = get_astronomical_data_command(location, 2024, 1, 15, 12.0, 0.0);
+        let result =
+            get_astronomical_data_command(location, 2024, 1, 15, 12.0, 0.0, EngineType::Meeus);
         assert!(result.is_ok());
     }
 }

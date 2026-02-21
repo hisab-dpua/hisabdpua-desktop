@@ -26,29 +26,81 @@ _Mode gelap._
 
 ## Download
 
-Unduh versi terbaru aplikasi dari GitHub Releases:
+### Versi Terbaru: v2.1.7 (Hybrid Engine)
 
-- **macOS (Universal)**: [Al.Falak.DPUA_2.1.1_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.1/Al.Falak.DPUA_2.1.1_universal.dmg)
-- **macOS (Apple Silicon/ARM64)**: [Al.Falak.DPUA_2.1.1_aarch64.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.1/Al.Falak.DPUA_2.1.1_aarch64.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.1_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.1/Al.Falak.DPUA_2.1.1_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.1_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.1/Al.Falak.DPUA_2.1.1_x64_en-US.msi)
+- **macOS (Universal)**: [Al.Falak.DPUA_2.1.7_universal.dmg](./releases/Al.Falak.DPUA_2.1.7_universal.dmg)
+- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.1.7_aarch64.dmg](./releases/Al%20Falak%20DPUA_2.1.7_aarch64.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.7_x64-setup.exe](./releases/Al.Falak.DPUA_2.1.7_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.7_x64_en-US.msi](./releases/Al.Falak.DPUA_2.1.7_x64_en-US.msi)
+
+### Versi Sebelumnya
+
+Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases):
+
+- **[v2.1.7 - Hybrid Engine](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.7)** (Latest)
+- **[v2.1.1 - Stable](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.1)**
+- **[v2.1.0](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.0)**
+- **[Semua Versi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases)**
 
 ## Teknologi
 
 - **Frontend**: Vanilla JavaScript ES6+, HTML, CSS
 - **Backend**: Rust dengan Tauri 2.0
-- **Astronomi**: Algoritma Meeus dan validasi terhadap VB6
+- **Astronomi**: Hybrid Engine - Jean Meeus (Classic) & Astronomy-Engine (Modern NASA/JPL)
 
 ## Fitur
 
-- Perhitungan posisi Matahari dan Bulan yang presisi.
-- Implementasi berbagai kriteria rukyat hilal (MABIMS, Wujudul Hilal, dll.).
-- **Dukungan Hari Pasaran Jawa** (Legi, Pahing, Pon, Wage, Kliwon) di seluruh output data.
-- **Konversi Kalender Hijriah Terpadu** menggunakan algoritma _Civil Hijri (Tabular)_ yang robust.
-- Visualisasi peta lokasi dan kurva visibilitas.
-- Dukungan multi-bahasa (Indonesia, English, Arabic).
-- Validasi ketat terhadap hasil referensi VB6.
-- Label zona waktu dinamis (WIB, WITA, WIT) berdasarkan offset lokasi.
+### Versi 2.1.7 - Hybrid Engine 🚀
+
+- **Dual Calculation Engine**: Pilih antara Classic (Jean Meeus) atau Modern (Astronomy-Engine) dengan NASA/JPL DE430/431 ephemeris precision
+- **Advanced Physics Models**:
+  - Schaefer Visibility Model (atmospheric extinction, contrast threshold, physiological factors)
+  - Multiple Delta T Models (Espenak-Meeus 2024, Morrison-Stephenson, Polynomial)
+- **Trait-Based Abstraction**: Polymorphic engine switching dengan arsitektur modular
+- Perhitungan posisi Matahari dan Bulan yang presisi (sub-arcsecond dengan Modern engine)
+- Implementasi berbagai kriteria rukyat hilal (MABIMS, Wujudul Hilal, ODEH, dll.)
+- **Dukungan Hari Pasaran Jawa** (Legi, Pahing, Pon, Wage, Kliwon) di seluruh output data
+- **Konversi Kalender Hijriah Terpadu** menggunakan algoritma _Civil Hijri (Tabular)_ yang robust
+- Visualisasi peta lokasi dan kurva visibilitas
+- Dukungan multi-bahasa (Indonesia, English, Arabic)
+- Validasi ketat terhadap hasil referensi VB6
+- Label zona waktu dinamis (WIB, WITA, WIT) berdasarkan offset lokasi
+
+## Arsitektur Hybrid Engine (v2.1.7)
+
+Versi 2.1.7 memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna memilih mesin kalkulasi sesuai kebutuhan:
+
+### Classic Engine (Jean Meeus)
+- **Basis**: Algoritma Jean Meeus (Astronomical Algorithms, 2nd Edition)
+- **Akurasi**: High (International Standard) - presisi arcminute
+- **Kecepatan**: Very Fast (Native Rust implementation)
+- **Kegunaan**: Perhitungan rukyat standar, backward compatibility dengan VB6
+- **Ephemeris**: VSOP87 (Sun), ELP2000 (Moon)
+
+### Modern Engine (Astronomy-Engine)
+- **Basis**: NASA/JPL Development Ephemeris DE430/431
+- **Akurasi**: Very High (NASA/JPL Data) - presisi sub-arcsecond
+- **Kecepatan**: Fast (Hybrid C/Rust via FFI)
+- **Kegunaan**: Analisis ilmiah, penelitian, perbandingan presisi tinggi
+- **Ephemeris**: JPL Horizons-equivalent precision
+
+### Advanced Physics Models
+
+#### Schaefer Visibility Model
+Model visibilitas lanjutan yang mempertimbangkan:
+- **Atmospheric Extinction**: Pelemahan cahaya akibat atmosfer (formula Krisciunas-Schaefer)
+- **Contrast Threshold**: Batas kontras minimal untuk deteksi visual hilal
+- **Physiological Factors**: Faktor fisiologis mata manusia
+- **Optical Parameters**: Ukuran pupil, luminance background, magnifikasi teleskop
+
+#### Delta T Models
+Implementasi multiple model untuk koreksi rotasi Bumi:
+- **Espenak-Meeus 2024**: 11 time period ranges (-2000 to +3000)
+- **Morrison-Stephenson 2004**: Historical data parabolic fits
+- **Polynomial Models**: Simple polynomial approximations
+
+### Switching Engines
+Pengguna dapat beralih mesin kalkulasi secara real-time melalui UI tanpa restart aplikasi. Preferensi disimpan di localStorage dan diterapkan pada semua perhitungan.
 
 ## Perbedaan Algoritma & Formula (Tauri vs VB6)
 

@@ -1,5 +1,17 @@
 //! Module untuk perhitungan astronomi dasar
+//!
+//! Sejak v2.1.2, module ini juga mengekspor abstraksi `AstroProvider` trait
+//! yang memungkinkan pergantian mesin kalkulasi (Meeus / Astronomy-Engine).
 
+// ─── Phase 1: AstroProvider Trait Abstraction ──────────────────────────────
+pub mod astro_provider;
+pub mod engine_provider;
+pub mod meeus_provider;
+
+// ─── Delta T Models (Phase 4.2) ────────────────────────────────────────────────
+pub mod delta_t;
+
+// ─── Core Astronomy Modules ────────────────────────────────────────────────
 pub mod arcv;
 pub mod conjunction;
 pub mod coordinates;
@@ -15,6 +27,7 @@ pub mod nutation;
 pub mod observer;
 pub mod parallax;
 pub mod prayer;
+pub mod schaefer_model; // NEW: Schaefer's Dynamic Visibility Model
 pub mod sun;
 pub mod sun_meeus;
 pub mod sun_vb6;
@@ -58,3 +71,17 @@ pub use ephemeris_utils::{
 };
 pub use moonrise_moonset::calculate_moonset_corrected;
 pub use observer::AstroObserver;
+
+// Re-export Schaefer visibility model
+pub use schaefer_model::{
+    quick_visibility_check, ExperienceLevel, ObserverConfig, SchaeferModel, VisibilityResult,
+    WeatherData,
+};
+
+// Re-export Phase 1: AstroProvider trait system
+pub use astro_provider::{
+    create_provider, AstroError, AstroProvider, EngineType, ProviderPosition,
+};
+
+// Re-export Delta T models (Phase 4.2)
+pub use delta_t::{calculate_delta_t as calculate_delta_t_model, delta_t_from_jd, DeltaTModel};

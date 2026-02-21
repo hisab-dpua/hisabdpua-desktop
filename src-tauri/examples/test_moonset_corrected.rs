@@ -20,9 +20,9 @@ fn main() {
     println!("=== TESTING CORRECTED MOONSET CALCULATION ===\n");
 
     // VB6 Reference values
-    let vb6_moonset = 18.2275; // hours (18:13:39)
-    let vb6_sunset = 18.2877; // hours (18:17:21)
-    let vb6_lag = -0.0617; // hours (-00h 03m 42s)
+    let vb6_moonset: f64 = 18.2275; // hours (18:13:39)
+    let vb6_sunset: f64 = 18.2877; // hours (18:17:21)
+    let vb6_lag: f64 = -0.0617; // hours (-00h 03m 42s)
 
     // Calculate using corrected method
     let moonset_corrected = calculate_moonset_corrected(&location, &date);

@@ -20,9 +20,12 @@ import "./components/PrayerTimesDisplay.js";
 import "./components/CalculateButton.js";
 import "./components/ModernCriteriaSelector.js";
 import "./components/MoonPhaseVisualizer.js";
+import "./components/CrescentVisualizer3D.js";
+import "./components/EngineComparisonOverlay.js";
 import "./components/LocationSelector.js";
 import "./components/LanguageSwitcher.js";
 import "./components/ThemeToggle.js";
+import "./components/EngineSelector.js";
 import "./components/AboutModal.js";
 import "./components/HijriDateInput.js";
 

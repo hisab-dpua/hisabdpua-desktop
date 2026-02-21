@@ -1,0 +1,143 @@
+    Checking tauri-app v2.1.3 (/Users/sugengrifqimubaroq/Not Sync icloud/Github/Aplikasi hisab/Al Falak DPUA-tauri/hisab-hilal-tauri/src-tauri)
+error[E0308]: mismatched types
+  --> src/commands/astronomical.rs:85:23
+   |
+85 |         sun_position: sun_pos,
+   |                       ^^^^^^^ expected `CelestialPosition`, found `ProviderPosition`
+
+error[E0308]: mismatched types
+  --> src/commands/astronomical.rs:86:24
+   |
+86 |         moon_position: moon_pos,
+   |                        ^^^^^^^^ expected `CelestialPosition`, found `ProviderPosition`
+
+warning: value assigned to `sum` is never read
+ --> src/astronomy/sun_meeus.rs:6:19
+  |
+6 |     let mut sum = 0.0;
+  |                   ^^^
+  |
+  = help: maybe it is overwritten before being read?
+  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `sum` is never read
+  --> src/astronomy/sun_meeus.rs:75:19
+   |
+75 |     let mut sum = 0.0;
+   |                   ^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:114:19
+    |
+114 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:139:19
+    |
+139 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:151:19
+    |
+151 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:159:19
+    |
+159 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:165:19
+    |
+165 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:175:19
+    |
+175 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:182:19
+    |
+182 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:227:19
+    |
+227 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:242:19
+    |
+242 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:253:19
+    |
+253 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `sum` is never read
+   --> src/astronomy/sun_meeus.rs:260:19
+    |
+260 |     let mut sum = 0.0;
+    |                   ^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `dt` is never read
+  --> src/astronomy/sun_vb6.rs:97:18
+   |
+97 |     let mut dt = 0.0;
+   |                  ^^^
+   |
+   = help: maybe it is overwritten before being read?
+
+warning: unused variable: `moon_pos`
+   --> src/commands/hilal.rs:367:9
+    |
+367 |     let moon_pos = provider
+    |         ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_moon_pos`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `sun_pos`
+   --> src/commands/hilal.rs:370:9
+    |
+370 |     let sun_pos = provider
+    |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_sun_pos`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `tauri-app` (lib) generated 16 warnings
+error: could not compile `tauri-app` (lib) due to 2 previous errors; 16 warnings emitted
