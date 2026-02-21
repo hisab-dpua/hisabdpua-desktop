@@ -22,17 +22,17 @@ jobs:
       matrix:
         include:
           - platform: "macos-latest"
-            args: "--target universal-apple-darwin"
-            target_name: "macos-universal"
+            target: "universal-apple-darwin"
+            bundles: ""
           - platform: "macos-latest"
-            args: "--target aarch64-apple-darwin"
-            target_name: "macos-arm64"
+            target: "aarch64-apple-darwin"
+            bundles: ""
           - platform: "windows-latest"
-            args: "--target x86_64-pc-windows-msvc"
-            target_name: "windows-x64"
+            target: "x86_64-pc-windows-msvc"
+            bundles: ""
           - platform: "windows-latest"
-            args: "--target x86_64-pc-windows-msvc --bundles msi"
-            target_name: "windows-msi"
+            target: "x86_64-pc-windows-msvc"
+            bundles: "msi"
 
     runs-on: ${{ matrix.platform }}
 
@@ -47,7 +47,7 @@ jobs:
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.args }}
+          targets: ${{ matrix.target }}
 
       - name: install frontend dependencies
         run: npm ci
@@ -75,4 +75,4 @@ jobs:
             - Multi-language support
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }}
+          args: --target ${{ matrix.target }} ${{ matrix.bundles }}
