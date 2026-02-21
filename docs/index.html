@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Al Falak DPUA - Aplikasi Hisab Rukyat Hilal</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --primary: #1e3a5f;
+        --secondary: #2d5a87;
+        --accent: #d4a853;
+        --light: #f5f7fa;
+        --dark: #1a1a2e;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        line-height: 1.6;
+        color: var(--dark);
+        background: var(--light);
+      }
+
+      .hero {
+        background: linear-gradient(
+          135deg,
+          var(--primary) 0%,
+          var(--dark) 100%
+        );
+        color: white;
+        padding: 80px 20px;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .hero::before {
+        content: "🌙";
+        font-size: 200px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        opacity: 0.1;
+      }
+
+      .hero h1 {
+        font-size: 3rem;
+        margin-bottom: 10px;
+        position: relative;
+      }
+
+      .hero .subtitle {
+        font-size: 1.3rem;
+        opacity: 0.9;
+        position: relative;
+      }
+
+      .container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+
+      .section {
+        background: white;
+        border-radius: 12px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      }
+
+      .section h2 {
+        color: var(--primary);
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 3px solid var(--accent);
+        display: inline-block;
+      }
+
+      .download-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+      }
+
+      .download-card {
+        border: 2px solid #eee;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+      }
+
+      .download-card:hover {
+        border-color: var(--accent);
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      }
+
+      .download-card h3 {
+        color: var(--secondary);
+        margin-bottom: 10px;
+      }
+
+      .download-btn {
+        display: inline-block;
+        background: var(--accent);
+        color: var(--dark);
+        padding: 12px 25px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: bold;
+        margin-top: 15px;
+        transition: all 0.3s ease;
+      }
+
+      .download-btn:hover {
+        background: #c49a45;
+        transform: scale(1.05);
+      }
+
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+      }
+
+      .feature-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 25px;
+        border-radius: 10px;
+        border-left: 4px solid var(--accent);
+      }
+
+      .feature-card h3 {
+        color: var(--primary);
+        margin-bottom: 10px;
+      }
+
+      .tech-badge {
+        display: inline-block;
+        background: var(--primary);
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        margin: 5px;
+        font-size: 0.9rem;
+      }
+
+      .visibility-model {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 15px;
+      }
+
+      .visibility-model h4 {
+        color: var(--secondary);
+        margin-bottom: 15px;
+      }
+
+      .visibility-model ul {
+        list-style: none;
+        padding-left: 0;
+      }
+
+      .visibility-model li {
+        padding: 8px 0;
+        padding-left: 25px;
+        position: relative;
+      }
+
+      .visibility-model li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: var(--accent);
+        font-weight: bold;
+      }
+
+      .version-info {
+        background: linear-gradient(135deg, var(--accent) 0%, #c49a45 100%);
+        color: var(--dark);
+        padding: 15px 25px;
+        border-radius: 10px;
+        text-align: center;
+        font-weight: bold;
+        margin-bottom: 20px;
+      }
+
+      footer {
+        background: var(--dark);
+        color: white;
+        text-align: center;
+        padding: 40px 20px;
+        margin-top: 60px;
+      }
+
+      footer p {
+        opacity: 0.8;
+        margin-bottom: 10px;
+      }
+
+      .quran-quote {
+        font-style: italic;
+        opacity: 0.9;
+        max-width: 600px;
+        margin: 20px auto 0;
+      }
+
+      @media (max-width: 768px) {
+        .hero h1 {
+          font-size: 2rem;
+        }
+        .hero .subtitle {
+          font-size: 1rem;
+        }
+        .container {
+          padding: 20px 15px;
+        }
+        .section {
+          padding: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <h1>Al Falak DPUA</h1>
+      <p class="subtitle">Aplikasi Hisab Rukyat Hilal Berbasis Tauri</p>
+    </header>
+
+    <div class="container">
+      <div class="version-info">📦 Versi Terbaru: v2.1.7 (Hybrid Engine)</div>
+
+      <section class="section">
+        <h2>Deskripsi</h2>
+        <p>
+          Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi
+          Matahari dan Bulan, serta menerapkan berbagai kriteria rukyat hilal
+          untuk menentukan awal bulan Hijriah.
+        </p>
+      </section>
+
+      <section class="section">
+        <h2>Download Aplikasi</h2>
+        <div class="download-grid">
+          <div class="download-card">
+            <h3>🍎 macOS</h3>
+            <p>Universal (Intel + Apple Silicon)</p>
+            <a
+              href="https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_universal.dmg"
+              class="download-btn"
+              >Download .dmg</a
+            >
+          </div>
+          <div class="download-card">
+            <h3>🪟 Windows</h3>
+            <p>Windows 10/11 (x64)</p>
+            <a
+              href="https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64-setup.exe"
+              class="download-btn"
+              >Download .exe</a
+            >
+          </div>
+          <div class="download-card">
+            <h3>📦 Windows MSI</h3>
+            <p>Windows Installer</p>
+            <a
+              href="https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64_en-US.msi"
+              class="download-btn"
+              >Download .msi</a
+            >
+          </div>
+        </div>
+        <p style="margin-top: 20px; text-align: center">
+          <a
+            href="https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases"
+            target="_blank"
+            style="color: var(--secondary)"
+            >Lihat Semua Versi →</a
+          >
+        </p>
+      </section>
+
+      <section class="section">
+        <h2>Teknologi</h2>
+        <div>
+          <span class="tech-badge">Rust + Tauri 2.0</span>
+          <span class="tech-badge">Vanilla JavaScript</span>
+          <span class="tech-badge">HTML/CSS</span>
+          <span class="tech-badge">NASA/JPL DE430/431</span>
+          <span class="tech-badge">Jean Meeus</span>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Fitur Utama</h2>
+        <div class="features-grid">
+          <div class="feature-card">
+            <h3>🔄 Dual Engine</h3>
+            <p>
+              Pilih antara Classic (Jean Meeus) atau Modern (Astronomy-Engine)
+              dengan NASA/JPL ephemeris precision
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3>🎯 Schaefer Visibility Model</h3>
+            <p>
+              Model visibilitas lanjutan dengan atmospheric extinction, contrast
+              threshold, dan faktor fisiologis
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3>📊 Multiple Kriteria</h3>
+            <p>
+              MABIMS, Wujudul Hilal, ODEH, Turki, KHGT, dan kriteria lainnya
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3>🌍 Multi-Language</h3>
+            <p>Dukungan Bahasa Indonesia, English, dan العربية (Arab)</p>
+          </div>
+          <div class="feature-card">
+            <h3>📅 Pasaran Jawa</h3>
+            <p>Dukungan hari Pasaran Jawa (Legi, Pahing, Pon, Wage, Kliwon)</p>
+          </div>
+          <div class="feature-card">
+            <h3>🗺️ Visualisasi Peta</h3>
+            <p>Peta lokasi dan kurva visibilitas hilal di seluruh dunia</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Schaefer Visibility Model</h2>
+        <div class="visibility-model">
+          <h4>Model visibilitas lanjutan yang mempertimbangkan:</h4>
+          <ul>
+            <li>
+              <strong>Atmospheric Extinction:</strong> Pelemahan cahaya akibat
+              atmosfer (formula Krisciunas-Schaefer)
+            </li>
+            <li>
+              <strong>Contrast Threshold:</strong> Batas kontras minimal untuk
+              deteksi visual hilal
+            </li>
+            <li>
+              <strong>Physiological Factors:</strong> Faktor fisiologis mata
+              manusia
+            </li>
+            <li>
+              <strong>Optical Parameters:</strong> Ukuran pupil, luminance
+              background, magnifikasi teleskop
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Arsitektur Hybrid Engine</h2>
+        <div class="features-grid">
+          <div class="feature-card">
+            <h3>⚙️ Classic Engine</h3>
+            <p><strong>Basis:</strong> Jean Meeus (Astronomical Algorithms)</p>
+            <p><strong>Akurasi:</strong> High (arcminute)</p>
+            <p><strong>Ephemeris:</strong> VSOP87 (Sun), ELP2000 (Moon)</p>
+          </div>
+          <div class="feature-card">
+            <h3>🚀 Modern Engine</h3>
+            <p><strong>Basis:</strong> NASA/JPL DE430/431</p>
+            <p><strong>Akurasi:</strong> Very High (sub-arcsecond)</p>
+            <p><strong>Ephemeris:</strong> JPL Horizons-equivalent</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      <p>Al Falak DPUA - Menyongsong Cahaya di Cakrawala</p>
+      <p class="quran-quote">
+        "Dan Dialah yang menjadikan matahari bersinar dan bulan bercahaya, dan
+        Dialah yang menetapkan tempat-tempat orbitnya, agar kamu mengetahui
+        bilangan tahun dan perhitungan (waktu)."
+        <br />— (QS. Yunus: 5)
+      </p>
+      <p style="margin-top: 20px; opacity: 0.6">
+        © 2024-2026 Al Falak DPUA |
+        <a
+          href="https://github.com/mubaroqadb/Al-Falak-DPUA-tauri"
+          style="color: var(--accent)"
+          >GitHub Repository</a
+        >
+      </p>
+    </footer>
+  </body>
+</html>
