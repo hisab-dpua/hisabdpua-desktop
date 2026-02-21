@@ -775,7 +775,17 @@ fn calculate_detailed_ephemeris(
     let sunset_hour_str = sunset_day_fraction * 24.0;
 
     // Calculate moonset and lag
-    let moonset_hour = ephemeris_utils::calculate_moonset(location, &observation_date);
+    // Untuk tz < -6, sore lokal jatuh di hari UT berikutnya — gunakan date+1
+    let moonset_hour = if location.timezone < -6.0 {
+        let next_date = GregorianDate {
+            year: observation_date.year,
+            month: observation_date.month,
+            day: observation_date.day + 1.0,
+        };
+        ephemeris_utils::calculate_moonset(location, &next_date)
+    } else {
+        ephemeris_utils::calculate_moonset(location, &observation_date)
+    };
     let _lag_time = ephemeris_utils::calculate_lag_time(sunset_hour_str, moonset_hour);
 
     // Calculate moon age (Geocentric)
@@ -840,8 +850,18 @@ fn calculate_detailed_ephemeris(
     // Recalculate sunset_hours for lag calculation (cheap)
     let sunset_hours_local = astronomy::calculate_sunset(location, &observation_date);
 
-    // Moonset
-    let moonset_hours_local = ephemeris_utils::calculate_moonset(location, &observation_date);
+    // Moonset — untuk tz < -6 gunakan date+1
+    let is_western_tz = location.timezone < -6.0;
+    let moonset_hours_local = if is_western_tz {
+        let next_date = GregorianDate {
+            year: observation_date.year,
+            month: observation_date.month,
+            day: observation_date.day + 1.0,
+        };
+        ephemeris_utils::calculate_moonset(location, &next_date)
+    } else {
+        ephemeris_utils::calculate_moonset(location, &observation_date)
+    };
     let _moonset_time_str = format!(
         "{} {}",
         ephemeris_utils::format_time_hms(moonset_hours_local),
@@ -870,15 +890,27 @@ fn calculate_detailed_ephemeris(
             * 60.0) as i32,
         tz_label
     );
-    let moonset_time_str = format!(
-        "{:02}:{:02}:{:02} {}",
-        moonset_hour as i32,
-        ((moonset_hour - moonset_hour.floor()) * 60.0) as i32,
-        (((moonset_hour - moonset_hour.floor()) * 60.0
-            - ((moonset_hour - moonset_hour.floor()) * 60.0).floor())
-            * 60.0) as i32,
-        tz_label
-    );
+    let moonset_time_str = if is_western_tz {
+        format!(
+            "{:02}:{:02}:{:02} {} (+1 hari)",
+            moonset_hour as i32,
+            ((moonset_hour - moonset_hour.floor()) * 60.0) as i32,
+            (((moonset_hour - moonset_hour.floor()) * 60.0
+                - ((moonset_hour - moonset_hour.floor()) * 60.0).floor())
+                * 60.0) as i32,
+            tz_label
+        )
+    } else {
+        format!(
+            "{:02}:{:02}:{:02} {}",
+            moonset_hour as i32,
+            ((moonset_hour - moonset_hour.floor()) * 60.0) as i32,
+            (((moonset_hour - moonset_hour.floor()) * 60.0
+                - ((moonset_hour - moonset_hour.floor()) * 60.0).floor())
+                * 60.0) as i32,
+            tz_label
+        )
+    };
     // Debug: Print conjunction JD to verify it's valid
     println!("DEBUG: conjunction_jd = {}", conjunction_jd);
     println!(
