@@ -180,11 +180,15 @@ impl MapGenerator {
                         age_r.draw_pixel(i as i32, *_j as i32, colors.moon_line, 255);
                     }
 
-                    // Moon altitude contour (integer degrees) - Dark Red, dotted pattern
+                    // Moon altitude contour lines (integer degrees only)
                     let m_alt: f64 = *moon_alt;
+                    let alt_int = m_alt.round() as i32;
+                    // Only draw on integer degree boundaries (fractional part near 0)
+                    // Use very tight threshold (0.01°) and sparse dotted pattern for thin lines
                     if *obs_jd > 0.0
-                        && (m_alt * 40.0).round() as i32 % 40 == 0
-                        && (i as i32 + *_j as i32) % 2 == 0
+                        && alt_int > 0
+                        && (m_alt - alt_int as f64).abs() < 0.01  // Very tight threshold for thin lines
+                        && (i as i32 + *_j as i32) % 4 == 0  // Sparse dotted pattern (every 4th pixel)
                     {
                         alt_r.draw_pixel(i as i32, *_j as i32, colors.altitude_line, 255);
                     }

@@ -153,13 +153,13 @@ export class MapVisualization extends HTMLElement {
                   </div>
             </div>
             
-            <div class="card-body p-0 relative flex-grow overflow-hidden bg-white cursor-grab active:cursor-grabbing" id="map-interaction-area">
+            <div class="card-body p-0 relative flex-grow overflow-hidden cursor-grab active:cursor-grabbing" id="map-interaction-area" style="background-color: #f9fafb;">
                 <!-- Proportional Container (1440:720) -->
                 <div class="map-main-area relative w-full h-full flex items-center justify-center overflow-hidden p-4">
-                   <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden transition-transform duration-75 ease-out" 
-                        id="map-proportional-wrapper" 
+                   <div class="relative shadow-2xl border border-white/10 rounded-lg overflow-hidden transition-transform duration-75 ease-out"
+                        id="map-proportional-wrapper"
                         style="width: 100%; max-width: 100%; min-height: 500px; aspect-ratio: 1440 / 720; transform: scale(${this.zoom}) translate(${this.offsetX}px, ${this.offsetY}px); transform-origin: center;">
-                      <div id="map-image-container" class="absolute inset-0 flex items-center justify-center bg-white">
+                      <div id="map-image-container" class="absolute inset-0 flex items-center justify-center" style="background-color: #f9fafb;">
                         <!-- Layer 1: Visibility Overlay (Fill - Bottom) -->
                         <img id="visibility-overlay" class="absolute inset-0 w-full h-full object-contain pointer-events-none transition-opacity duration-500 opacity-0 z-0 ${this.showVisibility ? "block" : "hidden"}" style="opacity: 0.5;" />
 
