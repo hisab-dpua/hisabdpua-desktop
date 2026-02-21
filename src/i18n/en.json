@@ -337,7 +337,7 @@
   },
   "aboutDetails": {
     "title": "About Al Falak DPUA",
-    "version": "Version 2.1.1",
+    "version": "Version 2.2.0",
     "description": "Al Falak DPUA is a high-precision astronomical calculation tool developed to assist the Islamic community in hilal visibility prediction and prayer time scheduling.",
     "coreFeatures": "Core Features",
     "feature1": "Multi-criteria Hilal visibility assessment (MABIMS, Odeh, Turkey, etc.)",

@@ -8,12 +8,12 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 
 ## Download
 
-### Versi Terbaru: v2.1.7 (Hybrid Engine)
+### Versi Terbaru: v2.2.0 (Verification & Accuracy Fix)
 
-- **macOS (Universal)**: [Al.Falak.DPUA_2.1.7_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_universal.dmg)
-- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.1.7_aarch64.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_aarch64.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.7_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.7_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64_en-US.msi)
+- **macOS (Universal)**: [Al.Falak.DPUA_2.2.0_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_universal.dmg)
+- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.2.0_aarch64.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_aarch64.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.2.0_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.2.0_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_x64_en-US.msi)
 
 ⚠️ **macOS Users**: Aplikasi belum memiliki Apple Developer signature. Lihat [Installation Guide](INSTALLATION.md) untuk cara membuka aplikasi dengan aman.
 
@@ -21,7 +21,8 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 
 Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases):
 
-- **[v2.1.7 - Hybrid Engine](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.7)** (Latest)
+- **[v2.2.0 - Verification & Accuracy Fix](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.2.0)** (Latest)
+- **[v2.1.7 - Hybrid Engine](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.7)**
 - **[v2.1.1 - Stable](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.1)**
 - **[v2.1.0](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.0)**
 - **[Semua Versi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases)**
@@ -33,6 +34,14 @@ Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mub
 - **Astronomi**: Hybrid Engine - Jean Meeus (Classic) & Astronomy-Engine (Modern NASA/JPL)
 
 ## Fitur
+
+### Versi 2.2.0 - Verification & Accuracy Fix 🔬
+
+- **Verifikasi Odeh & Yallop**: Panel verifikasi baru untuk membandingkan hasil Menu (single-point) vs Peta (map) pada 12 lokasi uji global (Jakarta, Surabaya, Mecca, Dubai, New York, LA, Anchorage, London, Paris, Cairo, Tokyo, Sydney)
+- **Fix Moonset Western Hemisphere**: Perbaikan kalkulasi moonset untuk zona waktu barat (tz < -6) di mana sore lokal jatuh pada hari UT berikutnya. Algoritma VB6 port dipertahankan utuh, koreksi ditangani di sisi pemanggil (call-site fix)
+- **Koreksi Toposentrik**: Menu Odeh & Yallop kini menggunakan koordinat toposentrik (sama seperti metode Peta) alih-alih geosentrik, menghilangkan error paralaks ~1° pada ARCV
+- **Perbaikan Zona I/J Odeh**: Distinsi akurat antara zona I (setelah konjungsi, lag negatif) dan zona J (sebelum konjungsi, lag negatif) menggunakan parameter conjunction_jd
+- **Hasil Verifikasi**: Odeh 100% match (8/8 lokasi), Yallop 100% match (8/8 lokasi) antara metode Menu dan Peta
 
 ### Versi 2.1.7 - Hybrid Engine 🚀
 
@@ -50,9 +59,9 @@ Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mub
 - Validasi ketat terhadap hasil referensi VB6
 - Label zona waktu dinamis (WIB, WITA, WIT) berdasarkan offset lokasi
 
-## Arsitektur Hybrid Engine (v2.1.7)
+## Arsitektur Hybrid Engine (v2.1.7+)
 
-Versi 2.1.7 memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna memilih mesin kalkulasi sesuai kebutuhan:
+Sejak versi 2.1.7, aplikasi memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna memilih mesin kalkulasi sesuai kebutuhan:
 
 ### Classic Engine (Jean Meeus)
 
