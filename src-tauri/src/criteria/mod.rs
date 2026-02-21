@@ -286,18 +286,18 @@ pub fn evaluate_all_criteria(
         ),
     );
 
-    // Evaluasi KHGT (Global Scan)
+    // Evaluasi KHGT (Global Scan — dari timur ke barat)
     let khgt_result = evaluate_khgt(location, date, true);
     let mut khgt_params = vec![
         CriterionParameter::boolean("Ijtima Before Midnight UTC", khgt_result.ijtima_ok),
-        CriterionParameter::boolean("Global Visible (di mana pun)", khgt_result.global_visible),
-        CriterionParameter::new("Best Altitude (Global)", khgt_result.best_altitude, "°", 5.0),
-        CriterionParameter::new("Best Elongation (Global)", khgt_result.best_elongation, "°", 8.0),
+        CriterionParameter::boolean("Global Visible", khgt_result.global_visible),
     ];
-    // Tambahkan info lokasi terbaik jika global visible
+    // Tambahkan info lokasi paling timur yang memenuhi
     if khgt_result.global_visible {
-        khgt_params.push(CriterionParameter::new("Best Lat", khgt_result.best_lat, "°", 0.0));
-        khgt_params.push(CriterionParameter::new("Best Lon", khgt_result.best_lon, "°", 0.0));
+        khgt_params.push(CriterionParameter::new("Earliest Altitude", khgt_result.earliest_altitude, "°", 5.0));
+        khgt_params.push(CriterionParameter::new("Earliest Elongation", khgt_result.earliest_elongation, "°", 8.0));
+        khgt_params.push(CriterionParameter::new("Earliest Lat", khgt_result.earliest_lat, "°", 0.0));
+        khgt_params.push(CriterionParameter::new("Earliest Lon", khgt_result.earliest_lon, "°", 0.0));
     }
     // Info lokasi user
     khgt_params.push(CriterionParameter::new("Moon Altitude (lokal)", khgt_result.moon_altitude, "°", 5.0));
@@ -305,17 +305,14 @@ pub fn evaluate_all_criteria(
 
     let khgt_info = if khgt_result.is_visible {
         format!(
-            "Global Visible — lokasi terbaik: ({:.0}°, {:.0}°) Alt: {:.2}°, Elo: {:.2}°",
-            khgt_result.best_lat, khgt_result.best_lon,
-            khgt_result.best_altitude, khgt_result.best_elongation
+            "Global Visible — lokasi paling timur: ({:.0}°, {:.0}°) Alt: {:.2}°, Elo: {:.2}°",
+            khgt_result.earliest_lat, khgt_result.earliest_lon,
+            khgt_result.earliest_altitude, khgt_result.earliest_elongation
         )
     } else if !khgt_result.ijtima_ok {
         "Not Visible — Ijtimak belum terjadi sebelum 00:00 UTC".to_string()
     } else {
-        format!(
-            "Not Visible — Tidak ada lokasi yang memenuhi (best alt: {:.2}°)",
-            khgt_result.best_altitude
-        )
+        "Not Visible — Tidak ada lokasi di dunia yang memenuhi kriteria".to_string()
     };
 
     results.insert(

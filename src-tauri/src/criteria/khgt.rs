@@ -8,6 +8,8 @@
 //    - Elongasi (Geosentrik) ≥ 8°
 //
 // Jika ada SATU SAJA lokasi di dunia yang memenuhi, maka hasilnya Visible.
+// Lokasi yang dilaporkan adalah lokasi PALING TIMUR yang memenuhi
+// (sunset paling awal = pengamat pertama yang bisa melihat hilal).
 
 use crate::{GeoLocation, GregorianDate};
 
@@ -27,19 +29,22 @@ pub struct KhgtResult {
     pub ijtima_ok: bool,
     /// Apakah kriteria terpenuhi secara global (di mana pun di dunia)
     pub global_visible: bool,
-    /// Altitude terbaik yang ditemukan di global scan
-    pub best_altitude: f64,
-    /// Elongasi terbaik yang ditemukan di global scan
-    pub best_elongation: f64,
-    /// Latitude lokasi terbaik
-    pub best_lat: f64,
-    /// Longitude lokasi terbaik
-    pub best_lon: f64,
+    /// Altitude di lokasi paling timur yang memenuhi
+    pub earliest_altitude: f64,
+    /// Elongasi di lokasi paling timur yang memenuhi
+    pub earliest_elongation: f64,
+    /// Latitude lokasi paling timur yang memenuhi
+    pub earliest_lat: f64,
+    /// Longitude lokasi paling timur yang memenuhi
+    pub earliest_lon: f64,
 }
 
 /// Evaluasi kriteria KHGT (Kalender Hijriah Global Tunggal)
 /// Melakukan scan global untuk mencari apakah ada lokasi di dunia
 /// yang memenuhi kriteria altitude ≥ 5° dan elongasi ≥ 8°.
+///
+/// Scan dimulai dari timur (longitude +180) ke barat (-180),
+/// sehingga lokasi pertama yang memenuhi adalah yang sunset paling awal.
 pub fn evaluate_khgt(
     location: &GeoLocation,
     date: &GregorianDate,
@@ -58,21 +63,24 @@ pub fn evaluate_khgt(
     let altitude_ok = moon_altitude >= 5.0;
     let elongation_ok = elongation >= 8.0;
 
-    // === 3. Global scan ===
+    // === 3. Global scan — dari timur ke barat ===
     // Scan grid: setiap 15° longitude, setiap 15° latitude (-60 s/d 60)
-    // Total: 24 × 9 = 216 titik — cukup cepat
-    let mut best_altitude: f64 = f64::NEG_INFINITY;
-    let mut best_elongation: f64 = 0.0;
-    let mut best_lat: f64 = 0.0;
-    let mut best_lon: f64 = 0.0;
+    // Mulai dari lon +180 (paling timur) ke -165 (paling barat)
+    // Lokasi pertama yang ditemukan = sunset paling awal
+    let mut earliest_altitude: f64 = 0.0;
+    let mut earliest_elongation: f64 = 0.0;
+    let mut earliest_lat: f64 = 0.0;
+    let mut earliest_lon: f64 = 0.0;
     let mut global_visible = false;
 
     if ijtima_ok {
-        for lat_step in -4..=4_i32 {
-            let lat = lat_step as f64 * 15.0; // -60, -45, -30, -15, 0, 15, 30, 45, 60
-            for lon_step in 0..24_i32 {
-                let lon = -180.0 + lon_step as f64 * 15.0;
-                let tz = (lon / 15.0).round(); // approximate timezone
+        // Scan dari timur ke barat: 180, 165, 150, ..., -150, -165
+        'outer: for lon_step in 0..24_i32 {
+            let lon = 180.0 - lon_step as f64 * 15.0; // 180, 165, 150, ..., -165
+            let tz = (lon / 15.0).round();
+
+            for lat_step in -4..=4_i32 {
+                let lat = lat_step as f64 * 15.0; // -60 s/d 60
 
                 let scan_loc = GeoLocation {
                     name: None,
@@ -85,27 +93,16 @@ pub fn evaluate_khgt(
                 let alt = crate::astronomy::altitude_at_sunset(&scan_loc, date, true);
                 let elo = crate::astronomy::elongation_at_sunset(&scan_loc, date, false);
 
-                if alt > best_altitude {
-                    best_altitude = alt;
-                    best_elongation = elo;
-                    best_lat = lat;
-                    best_lon = lon;
-                }
-
                 if alt >= 5.0 && elo >= 8.0 {
                     global_visible = true;
-                    // Terus scan untuk mencari lokasi terbaik
+                    earliest_altitude = alt;
+                    earliest_elongation = elo;
+                    earliest_lat = lat;
+                    earliest_lon = lon;
+                    break 'outer; // Lokasi paling timur ditemukan
                 }
             }
         }
-    }
-
-    // Fallback jika tidak ada scan (ijtima gagal)
-    if best_altitude == f64::NEG_INFINITY {
-        best_altitude = moon_altitude;
-        best_elongation = elongation;
-        best_lat = location.latitude;
-        best_lon = location.longitude;
     }
 
     let is_visible = ijtima_ok && global_visible;
@@ -118,9 +115,9 @@ pub fn evaluate_khgt(
         elongation_ok,
         ijtima_ok,
         global_visible,
-        best_altitude,
-        best_elongation,
-        best_lat,
-        best_lon,
+        earliest_altitude,
+        earliest_elongation,
+        earliest_lat,
+        earliest_lon,
     }
 }
