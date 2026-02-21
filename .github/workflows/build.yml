@@ -3,6 +3,13 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
+      - '.mailmap'
+      - '.gitignore'
+      - 'LICENSE'
+      - 'docs/**'
+      - '.vscode/**'
   workflow_dispatch:
 
 jobs:
