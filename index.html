@@ -603,6 +603,27 @@
                 </svg>
                 <span data-i18n="tabLabels.prayerTimes">Prayer Times</span>
               </a>
+              <a
+                role="tab"
+                class="tab h-12 rounded-xl font-bold uppercase text-xs tracking-widest transition-all duration-200 hover:bg-base-200"
+                data-tab="verification"
+              >
+                <svg
+                  class="w-5 h-5 mr-1"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+                  />
+                </svg>
+                <span>Verifikasi</span>
+              </a>
             </div>
 
             <!-- Tab Content -->
@@ -622,9 +643,9 @@
                 <criteria-results-display></criteria-results-display>
               </div>
 
-              <!-- Prayer Times Tab -->
-              <div class="tab-content hidden" id="tab-prayerTimes">
-                <prayer-times-display></prayer-times-display>
+              <!-- Verification Tab (Odeh & Yallop) -->
+              <div class="tab-content hidden" id="tab-verification">
+                <odeh-yallop-verification-panel></odeh-yallop-verification-panel>
               </div>
             </div>
           </div>

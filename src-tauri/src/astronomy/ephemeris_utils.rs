@@ -197,7 +197,13 @@ pub fn ymd_to_jd(y: i32, m: u8, d: f64) -> f64 {
 /// Returns hours from midnight in local time
 ///
 /// EXACT PORT from VB6 Astro.bas: Moonset function (lines 504-557)
-/// Uses parabolic interpolation and iterative correction
+/// Uses parabolic interpolation and iterative correction (Meeus Ch.15).
+///
+/// CATATAN: Algoritma ini menghitung moonset relatif 0h UT hari d.
+/// Untuk timezone negatif (barat, tz < -6), sore lokal jatuh di hari UT
+/// berikutnya sehingga hasil moonset bisa salah hari.
+/// Pemanggil (evaluate_odeh/yallop) harus menangani ini dengan memanggil
+/// calculate_moonset(date+1) untuk tz < -6.
 pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
     use super::sun_vb6::delta_t;
 
@@ -216,10 +222,7 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
     // JDE for the date
     let jde = ymd_to_jd(y, m, d);
 
-    // dL = d + Tz/24 (convert local time to UTC for moon position calculation)
-    // VB6 Astro.bas line 518: dL = d + Tz / 24#
-    // For UTC+7: local midnight Feb 17 = 00:00 Feb 17 local = 17:00 UTC Feb 16
-    // dL = 17 + 7/24 = 17.2917 (fractional day for 17:00 UTC Feb 16)
+    // dL = d + Tz/24 (VB6 Astro.bas line 518)
     let d_l = d + tz / 24.0;
 
     // Get moon positions for M-1, M, M+1 (for interpolation)
@@ -327,14 +330,8 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
     let jd_result = jde + mx + tz / 24.0 - dt;
     let jd_start_of_day = ymd_to_jd(y, m, d.floor());
 
-    // Calculate local time in hours
-    // The formula already includes Tz/24 conversion, so no additional + tz needed
     let mut moonset_hours = (jd_result - jd_start_of_day) * 24.0;
 
-    // CRITICAL FIX: The iterative algorithm may converge to the wrong solution
-    // (moonset on the next day instead of the current day)
-    // If moonset > 24 hours, subtract 24 to get the correct time on the current day
-    // This happens when Mx wraps around due to the iterative nature of the algorithm
     while moonset_hours > 24.0 {
         moonset_hours -= 24.0;
     }

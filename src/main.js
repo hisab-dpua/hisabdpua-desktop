@@ -28,6 +28,7 @@ import "./components/ThemeToggle.js";
 import "./components/EngineSelector.js";
 import "./components/AboutModal.js";
 import "./components/HijriDateInput.js";
+import "./components/OdehYallopVerificationPanel.js";
 
 // Theme Management
 class ThemeManager {

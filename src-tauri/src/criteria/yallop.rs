@@ -48,9 +48,21 @@ pub fn evaluate_yallop(
     let jd_cal = crate::calendar::gregorian_to_jd(date);
 
     // 1. Hitung Sunset/Sunrise & Moonset/Moonrise menggunakan algoritma presisi
+    // Untuk tz < -6 (western hemisphere), sore lokal jatuh di hari UT berikutnya.
+    // Algoritma VB6 calculate_moonset berpusat pada 0h UT, sehingga untuk tz negatif
+    // hasilnya adalah moonset hari lokal sebelumnya. Fix: panggil dengan date+1.
     let (sun_hour, moon_hour) = if is_evening {
         let sunset = crate::astronomy::sun::calculate_sunset(location, date);
-        let moonset = crate::astronomy::ephemeris_utils::calculate_moonset(location, date);
+        let moonset = if location.timezone < -6.0 {
+            let next_date = GregorianDate {
+                year: date.year,
+                month: date.month,
+                day: date.day + 1.0,
+            };
+            crate::astronomy::ephemeris_utils::calculate_moonset(location, &next_date)
+        } else {
+            crate::astronomy::ephemeris_utils::calculate_moonset(location, date)
+        };
         (sunset, moonset)
     } else {
         let sunrise = crate::astronomy::sun::calculate_sunrise(location, date);
@@ -107,17 +119,16 @@ pub fn evaluate_yallop(
     let best_time_ut = best_time_local - location.timezone;
     let best_time_jd = jd_cal + (best_time_ut / 24.0);
 
-    // 7. Hitung posisi matahari dan bulan (GEOSENTRIS) pada Best Time
+    // 7. Hitung posisi matahari dan bulan pada Best Time
     let sun_geo = crate::astronomy::sun_position(best_time_jd);
     let moon_geo = crate::astronomy::moon_position(best_time_jd);
 
-    // 8. Hitung altitude GEOSENTRIS relatif terhadap horizon observer (Tanpa refraksi/paralaks)
-    // Sesuai definisi Yallop 1998 untuk Arc of Vision (ARCV)
-    let observer = crate::astronomy::AstroObserver::from(location);
-    let sun_alt = calculate_geocentric_altitude(&observer, best_time_jd, &sun_geo);
-    let moon_alt = calculate_geocentric_altitude(&observer, best_time_jd, &moon_geo);
+    // 8. Hitung altitude TOPOSENTRIS (sama seperti Map method)
+    // Moon parallax ~1° signifikan, harus koreksi toposentris
+    let sun_alt = calculate_topocentric_altitude(location, best_time_jd, &sun_geo, true);
+    let moon_alt = calculate_topocentric_altitude(location, best_time_jd, &moon_geo, false);
 
-    // 9. Hitung ARCV (Arc of Vision)
+    // 9. Hitung ARCV (Arc of Vision) = topocentric altitude difference
     let arcv = moon_alt - sun_alt;
 
     // 10. Hitung Crescent Width (w) menggunakan elongasi geosentris (ARCL)
@@ -181,18 +192,34 @@ fn create_empty_result(code: VisibilityCode, jd: f64) -> YallopResult {
     }
 }
 
-/// Helper: Hitung altitude GEOSENTRIS relatif terhadap horizon observer (Tanpa refraksi/paralaks)
-fn calculate_geocentric_altitude(
-    observer: &crate::astronomy::AstroObserver,
+/// Helper: Hitung altitude TOPOSENTRIS (sama seperti yallop_map.rs)
+/// Menggunakan moon_topocentric_position untuk koreksi parallax
+fn calculate_topocentric_altitude(
+    location: &GeoLocation,
     jd: f64,
     pos: &crate::CelestialPosition,
+    is_sun: bool,
 ) -> f64 {
+    // Koreksi toposentris (parallax)
+    let distance_km = if is_sun {
+        pos.distance * 149_597_870.7
+    } else {
+        pos.distance
+    };
+
+    let topo = crate::astronomy::topocentric::moon_topocentric_position(
+        location, jd,
+        pos.right_ascension, pos.declination,
+        distance_km, pos.longitude, pos.latitude,
+    );
+
+    // Hitung altitude dari topocentric RA/Dec
     let lst_hours =
-        crate::astronomy::topocentric::local_sidereal_time_hours(observer.longitude, jd);
+        crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, jd);
     let lst_deg = lst_hours * 15.0;
-    let ha_rad = (lst_deg - pos.right_ascension).to_radians();
-    let lat_rad = observer.latitude.to_radians();
-    let dec_rad = pos.declination.to_radians();
+    let ha_rad = (lst_deg - topo.ra).to_radians();
+    let lat_rad = location.latitude.to_radians();
+    let dec_rad = topo.dec.to_radians();
 
     let sin_alt = lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos();
     sin_alt.asin().to_degrees()

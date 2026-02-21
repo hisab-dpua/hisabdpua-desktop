@@ -65,6 +65,7 @@ export class HilalApp {
       "detailed-ephemeris-display",
       "prayer-times-display",
       "hijri-date-input",
+      "odeh-yallop-verification-panel",
     ];
 
     for (const component of components) {

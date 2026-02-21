@@ -685,4 +685,76 @@ export class HilalAPI {
       throw new Error(`Failed to generate map image: ${message}`);
     }
   }
+
+  /**
+   * Jalankan verifikasi Odeh & Yallop untuk 12 lokasi uji global
+   * Membandingkan Metode Peta (Best Time) vs Metode Menu (Sunset/Best Time)
+   * @param {Object} params - Parameters
+   * @param {number} params.year - Tahun
+   * @param {number} params.month - Bulan (1-12)
+   * @param {number} params.day - Hari (1-31)
+   * @param {boolean} params.isEvening - Apakah perhitungan sore (true) atau pagi (false)
+   * @returns {Promise<Object>} Hasil verifikasi dengan perbandingan semua lokasi
+   */
+  async runOdehYallopVerification(params) {
+    try {
+      console.log("API Call - runOdehYallopVerification:", params);
+      const invoke = await getInvoke();
+      const result = await invoke("run_odeh_yallop_verification", {
+        year: params.year,
+        month: params.month,
+        day: params.day,
+        isEvening: params.isEvening !== undefined ? params.isEvening : true,
+      });
+      console.log("API Response - runOdehYallopVerification:", result);
+      return result;
+    } catch (error) {
+      console.error("API Error - runOdehYallopVerification:", error);
+      const message =
+        error.message ||
+        (typeof error === "string" ? error : JSON.stringify(error));
+      throw new Error(`Gagal menjalankan verifikasi Odeh & Yallop: ${message}`);
+    }
+  }
+
+  /**
+   * Calculate criteria at specific location using map method (best time)
+   * This extracts criteria data from map calculation for a specific coordinate
+   * @param {Object} params - Parameters
+   * @param {number} params.latitude - Latitude
+   * @param {number} params.longitude - Longitude
+   * @param {number} params.elevation - Elevation in meters
+   * @param {number} params.timezone - Timezone offset
+   * @param {number} params.year - Year
+   * @param {number} params.month - Month (1-12)
+   * @param {number} params.day - Day (1-31)
+   * @param {string} params.criteria - Criteria: "odeh" or "yallop"
+   * @param {boolean} params.isEvening - Is evening calculation
+   * @returns {Promise<Object>} Criteria result {visibility_code, visibility_description, sunset_jd, moon_altitude_at_sunset, calculation_type}
+   */
+  async calculateCriteriaAtLocation(params) {
+    try {
+      console.log("API Call - calculateCriteriaAtLocation:", params);
+      const invoke = await getInvoke();
+      const result = await invoke("calculate_criteria_at_location", {
+        latitude: params.latitude,
+        longitude: params.longitude,
+        elevation: params.elevation,
+        timezone: params.timezone,
+        year: params.year,
+        month: params.month,
+        day: params.day,
+        criteria: params.criteria,
+        isEvening: params.isEvening,
+      });
+      console.log("API Response - calculateCriteriaAtLocation:", result);
+      return result;
+    } catch (error) {
+      console.error("API Error - calculateCriteriaAtLocation:", error);
+      const message =
+        error.message ||
+        (typeof error === "string" ? error : JSON.stringify(error));
+      throw new Error(`Failed to calculate criteria at location: ${message}`);
+    }
+  }
 }

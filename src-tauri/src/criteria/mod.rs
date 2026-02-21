@@ -25,9 +25,11 @@ pub use khgt::{evaluate_khgt, KhgtResult};
 pub use lfnu::{evaluate_lfnu, LfnuResult};
 pub use mabims::{evaluate_criteria as evaluate_mabims, evaluate_new_mabims, MabimsResult};
 pub use odeh::{evaluate_odeh, OdehResult};
+pub use odeh_map::{evaluate_odeh_for_map, evaluate_odeh_for_map_detailed, OdehMapResult};
 pub use turkey::{evaluate_turkey, TurkeyResult};
 pub use wujudul_hilal::{evaluate_wujudul_hilal, WujudulHilalResult};
 pub use yallop::{evaluate_yallop, YallopResult};
+pub use yallop_map::{evaluate_yallop_for_map, evaluate_yallop_for_map_detailed, YallopMapResult};
 
 use crate::{GeoLocation, GregorianDate};
 
@@ -233,7 +235,7 @@ pub fn evaluate_all_criteria(
     );
 
     // Evaluasi Odeh - Default to true for is_evening as it's the standard for Hilal calculation
-    let odeh_result = evaluate_odeh(location, date, true);
+    let odeh_result = evaluate_odeh(location, date, true, conjunction_jd);
     // Map visibility code to a more readable format
     let odeh_visibility_label = match odeh_result.visibility_code {
         crate::map::color::VisibilityCode::A => "Easily Visible",

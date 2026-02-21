@@ -5,6 +5,194 @@
 use crate::map::color::VisibilityCode;
 use crate::{CelestialPosition, GeoLocation, GregorianDate};
 
+/// Struktur hasil evaluasi Odeh untuk Map Generation dengan detail lengkap
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct OdehMapResult {
+    pub is_visible: bool,
+    pub visibility_code: VisibilityCode,
+    pub visibility_type: String,
+    pub observation_jd: f64,
+    pub best_time_jd: f64,
+    pub lag_time_hours: f64,
+    pub moon_altitude_at_sunset: f64,
+    pub moon_altitude_at_best: f64,
+    pub sun_altitude_at_best: f64,
+    pub arcl: f64,
+    pub arcv: f64,
+    pub daz: f64,
+    pub crescent_width: f64,
+    pub v_value: f64,
+}
+
+impl Default for OdehMapResult {
+    fn default() -> Self {
+        Self {
+            is_visible: false,
+            visibility_code: VisibilityCode::F,
+            visibility_type: "F".to_string(),
+            observation_jd: 0.0,
+            best_time_jd: 0.0,
+            lag_time_hours: 0.0,
+            moon_altitude_at_sunset: 0.0,
+            moon_altitude_at_best: 0.0,
+            sun_altitude_at_best: 0.0,
+            arcl: 0.0,
+            arcv: 0.0,
+            daz: 0.0,
+            crescent_width: 0.0,
+            v_value: 0.0,
+        }
+    }
+}
+
+/// Evaluate Odeh criteria for map generation with detailed results
+pub fn evaluate_odeh_for_map_detailed(
+    location: &GeoLocation,
+    date: &GregorianDate,
+    is_evening: bool,
+    conj_jd_prev: f64,
+    conj_jd_next: f64,
+) -> OdehMapResult {
+    // 1. Base Time: Noon UT on the selected date
+    let base_jd = crate::calendar::gregorian_to_jd(date) + 0.5;
+
+    // 2. Search start point: noon adjusted by longitude
+    let search_start = base_jd - location.longitude / 360.0;
+
+    // 3. Find Sunset and Moonset
+    let sun_target_alt = -0.8333;
+    let moon_target_alt = 0.125;
+
+    let sun_event_jd =
+        match find_next_event(location, search_start, is_evening, true, sun_target_alt) {
+            Some(jd) => jd,
+            None => return OdehMapResult::default(),
+        };
+
+    let moon_event_jd =
+        match find_next_event(location, search_start, is_evening, false, moon_target_alt) {
+            Some(jd) => jd,
+            None => return OdehMapResult::default(),
+        };
+
+    // 4. Calculate Lag Time (UT difference)
+    let lag_time = (moon_event_jd - sun_event_jd) * if is_evening { 1.0 } else { -1.0 };
+
+    // 5. Best Time (4/9 of lag time after sunset)
+    let best_time_jd = if lag_time <= 0.0 {
+        sun_event_jd
+    } else {
+        sun_event_jd + (lag_time * 4.0 / 9.0) * if is_evening { 1.0 } else { -1.0 }
+    };
+
+    // 6. Check for negative conditions (I, G, J)
+    let new_moon_nearest =
+        if (sun_event_jd - conj_jd_prev).abs() <= (conj_jd_next - sun_event_jd).abs() {
+            conj_jd_prev
+        } else {
+            conj_jd_next
+        };
+
+    let before_new_moon =
+        (sun_event_jd - new_moon_nearest) * if is_evening { 1.0 } else { -1.0 } < 0.0;
+
+    let moon_alt_at_sunset = if sun_event_jd > 0.0 {
+        let moon_at_sunset = crate::astronomy::moon_position(sun_event_jd);
+        calculate_altitude(location, sun_event_jd, &moon_at_sunset)
+    } else {
+        0.0
+    };
+
+    // Handle negative conditions
+    let code = if lag_time < 0.0 && before_new_moon {
+        VisibilityCode::J
+    } else if lag_time < 0.0 {
+        VisibilityCode::I
+    } else if before_new_moon {
+        VisibilityCode::G
+    } else {
+        VisibilityCode::F
+    };
+
+    if code != VisibilityCode::F {
+        return OdehMapResult {
+            is_visible: false,
+            visibility_code: code,
+            visibility_type: format!("{:?}", code),
+            observation_jd: sun_event_jd,
+            best_time_jd,
+            lag_time_hours: lag_time * 24.0,
+            moon_altitude_at_sunset: moon_alt_at_sunset,
+            moon_altitude_at_best: 0.0,
+            sun_altitude_at_best: 0.0,
+            arcl: 0.0,
+            arcv: 0.0,
+            daz: 0.0,
+            crescent_width: 0.0,
+            v_value: -1.0,
+        };
+    }
+
+    // 7. Calculate Odeh Parameters at Best Time
+    let sun_best = crate::astronomy::sun_position(best_time_jd);
+    let moon_best = crate::astronomy::moon_position(best_time_jd);
+
+    let sun_topo = calculate_topocentric_pos(location, best_time_jd, &sun_best, true);
+    let moon_topo = calculate_topocentric_pos(location, best_time_jd, &moon_best, false);
+
+    let arcl_topo = calculate_angular_separation(&sun_topo, &moon_topo);
+
+    let sun_az = calculate_azimuth(location, best_time_jd, &sun_topo);
+    let moon_az = calculate_azimuth(location, best_time_jd, &moon_topo);
+    let daz = (sun_az - moon_az).abs();
+
+    let cos_arcv = arcl_topo.to_radians().cos() / daz.to_radians().cos();
+    let arcv = cos_arcv.clamp(-1.0, 1.0).acos().to_degrees();
+
+    let earth_radius_km = 6378.14;
+    let hp_rad = (earth_radius_km / moon_best.distance).asin();
+    let k_yallop = 0.27245;
+    let sd_arcmin = hp_rad.to_degrees() * 60.0 * k_yallop;
+
+    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_topo);
+    let sd_topo = sd_arcmin * (1.0 + moon_alt_topo.to_radians().sin() * hp_rad.sin());
+    let w_topo = sd_topo * (1.0 - arcl_topo.to_radians().cos());
+
+    let v_value =
+        arcv - (7.1651 - 6.3226 * w_topo + 0.7319 * w_topo.powi(2) - 0.1018 * w_topo.powi(3));
+
+    let sun_alt_topo = calculate_altitude(location, best_time_jd, &sun_topo);
+
+    let visibility_code = if v_value >= 5.65 {
+        VisibilityCode::A
+    } else if v_value >= 2.00 {
+        VisibilityCode::C
+    } else if v_value >= -0.96 {
+        VisibilityCode::E
+    } else {
+        VisibilityCode::F
+    };
+
+    let is_visible = matches!(visibility_code, VisibilityCode::A | VisibilityCode::B | VisibilityCode::C);
+
+    OdehMapResult {
+        is_visible,
+        visibility_code,
+        visibility_type: format!("{:?}", visibility_code),
+        observation_jd: sun_event_jd,
+        best_time_jd,
+        lag_time_hours: lag_time * 24.0,
+        moon_altitude_at_sunset: moon_alt_at_sunset,
+        moon_altitude_at_best: moon_alt_topo,
+        sun_altitude_at_best: sun_alt_topo,
+        arcl: arcl_topo,
+        arcv,
+        daz,
+        crescent_width: w_topo,
+        v_value,
+    }
+}
+
 /// Evaluate Odeh criteria for map generation
 pub fn evaluate_odeh_for_map(
     location: &GeoLocation,
