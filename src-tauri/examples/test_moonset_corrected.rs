@@ -1,5 +1,5 @@
 // Test corrected moonset calculation
-use tauri_app_lib::astronomy::moonset_fix::calculate_moonset_corrected;
+use tauri_app_lib::astronomy::moonrise_moonset::calculate_moonset_corrected;
 use tauri_app_lib::*;
 
 fn main() {

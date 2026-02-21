@@ -1,6 +1,5 @@
 #[cfg(test)]
 mod tests {
-    use tauri_app_lib::commands::hilal::calculate_hilal_visibility_command;
     use tauri_app_lib::GeoLocation;
 
     #[test]
@@ -35,7 +34,14 @@ mod tests {
             elevation: 50.0,
             timezone: 7.0,
         };
-        let result = calculate_hilal_visibility_command(location, 2026, 2, 17).unwrap();
+        let result = tauri_app_lib::commands::hilal::calculate_hilal_visibility_command(
+            location.clone(),
+            2026,
+            2,
+            17,
+            tauri_app_lib::astronomy::astro_provider::EngineType::Meeus,
+        )
+        .unwrap();
         let ep = result.ephemeris;
 
         let sun_alt = ep.sun_altitude_airy_geo - (ep.sun_refraction / 60.0); // Recover approx airless

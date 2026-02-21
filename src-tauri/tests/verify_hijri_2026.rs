@@ -32,7 +32,7 @@ fn verify_hijri_dates_2026_mabims() {
     println!("\n=== Hijri Verification 2026 (MABIMS Baru: 3°/6.4°) ===\n");
     let mut failures = 0;
 
-    for (g_year, g_month, g_day, h_year, h_month_name) in test_cases {
+    for (g_year, g_month, g_day, _h_year, h_month_name) in test_cases {
         // To verify if "g_day" is the 1st of the month, we check the sunset of the previous day.
         // If visible on (g_day - 1) sunset -> 1st is g_day.
         // If NOT visible on (g_day - 1) sunset -> 1st is g_day + 1. (Mismatch)

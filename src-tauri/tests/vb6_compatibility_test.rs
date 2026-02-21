@@ -70,6 +70,7 @@ fn test_verify_vb6_output_feb_2026_sukabumi_complete() {
         2026,
         2,
         17,
+        tauri_app_lib::astronomy::astro_provider::EngineType::Meeus,
     );
     assert!(result.is_ok());
     let data = result.unwrap();
