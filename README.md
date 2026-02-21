@@ -10,10 +10,10 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 
 ### Versi Terbaru: v2.1.7 (Hybrid Engine)
 
-- **macOS (Universal)**: [Al.Falak.DPUA_2.1.7_universal.dmg](./releases/Al.Falak.DPUA_2.1.7_universal.dmg)
-- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.1.7_aarch64.dmg](./releases/Al%20Falak%20DPUA_2.1.7_aarch64.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.7_x64-setup.exe](./releases/Al.Falak.DPUA_2.1.7_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.7_x64_en-US.msi](./releases/Al.Falak.DPUA_2.1.7_x64_en-US.msi)
+- **macOS (Universal)**: [Al.Falak.DPUA_2.1.7_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_universal.dmg)
+- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.1.7_aarch64.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_aarch64.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.7_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.7_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.1.7/Al.Falak.DPUA_2.1.7_x64_en-US.msi)
 
 ### Versi Sebelumnya
 
