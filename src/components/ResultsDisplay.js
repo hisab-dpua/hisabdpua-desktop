@@ -172,7 +172,7 @@ export class ResultsDisplay extends HTMLElement {
                 </moon-phase-visualizer>
                 
                 <div class="glass-panel p-4 rounded-xl">
-                    <h4 class="text-sm font-bold uppercase opacity-70 mb-3">🌙 ${this.t("results.moonPosition", "Moon Position")}</h4>
+                    <h4 class="text-sm font-bold uppercase opacity-70 mb-3"><svg class="w-4 h-4 inline-block mr-1" fill="currentColor" viewBox="0 0 24 24"><path d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Z"/></svg> ${this.t("results.moonPosition", "Moon Position")}</h4>
                     <div class="space-y-2 text-sm">
                          <div class="flex justify-between"><span>${this.t("results.altitude", "Altitude")}:</span> <span class="font-mono font-bold">${result.ephemeris?.moon_altitude_airy_topo ? result.ephemeris.moon_altitude_airy_topo.toFixed(4) + "°" : "N/A"}</span></div>
                          <div class="flex justify-between"><span>${this.t("results.azimuth", "Azimuth")}:</span> <span class="font-mono">${result.ephemeris?.moon_azimuth_airless_topo ? result.ephemeris.moon_azimuth_airless_topo.toFixed(4) + "°" : "N/A"}</span></div>
@@ -437,7 +437,7 @@ export class ResultsDisplay extends HTMLElement {
     return `
       <div class="result-item conjunction-info" style="flex-direction: column; align-items: flex-start;">
         <div class="conjunction-header" style="font-weight: bold; margin-bottom: 4px; color: var(--primary);">
-          🌙 ${this.t("results.conjunction", "Conjunction (Ijtimak)")}
+          <svg class="w-4 h-4 inline-block mr-1" fill="currentColor" viewBox="0 0 24 24"><path d="M21.64,13a1,1,0,0,0-1.05-.14,8.05,8.05,0,0,1-3.37.73A8.15,8.15,0,0,1,9.08,5.49a8.59,8.59,0,0,1,.25-2A1,1,0,0,0,8,2.36,10.14,10.14,0,1,0,22,14.05,1,1,0,0,0,21.64,13Z"/></svg> ${this.t("results.conjunction", "Conjunction (Ijtimak)")}
         </div>
         <div class="conjunction-table" style="width: 100%; font-size: 0.9em;">
           <div class="conj-row" style="display: flex; justify-content: space-between; padding: 2px 0;">

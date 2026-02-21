@@ -284,6 +284,8 @@
     "moonAgeHours": "Moon Age (Hours)",
     "timeSinceNewMoon": "Time since new moon",
     "conjunction": "Conjunction (Ijtima')",
+    "ijtimaTopocentric": "Topocentric Conjunction",
+    "localTime": "Local Time",
     "arcv": "ARCV (Arc of Vision)",
     "crescentWidth": "Crescent Width",
     "moonDistance": "Moon Distance",
