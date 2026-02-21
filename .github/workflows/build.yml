@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-desktop:
     permissions:
       contents: write
     strategy:
@@ -23,36 +23,34 @@ jobs:
         include:
           - platform: "macos-latest"
             target: "universal-apple-darwin"
-            bundles: ""
-          - platform: "macos-latest"
-            target: "aarch64-apple-darwin"
-            bundles: ""
           - platform: "windows-latest"
             target: "x86_64-pc-windows-msvc"
-            bundles: ""
-          - platform: "windows-latest"
-            target: "x86_64-pc-windows-msvc"
-            bundles: "msi"
 
     runs-on: ${{ matrix.platform }}
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: setup node
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: lts/*
+          cache: "npm"
 
-      - name: install Rust stable
+      - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.target }}${{ matrix.platform == 'macos-latest' && ',x86_64-apple-darwin,aarch64-apple-darwin' || '' }}
 
-      - name: install frontend dependencies
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install Frontend Dependencies
         run: npm ci
 
-      - name: Build Tauri app
+      - name: Build Tauri App
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -64,15 +62,60 @@ jobs:
 
             ### Download Files
             - macOS Universal (Intel + Apple Silicon): `Al.Falak.DPUA_v__VERSION__-universal.dmg`
-            - macOS ARM64 (Apple Silicon): `Al.Falak.DPUA_v__VERSION__-aarch64.dmg`
             - Windows x64: `Al.Falak.DPUA_v__VERSION__-x64-setup.exe`
             - Windows MSI: `Al.Falak.DPUA_v__VERSION__-x64.msi`
+            - Android: See APKs below.
 
             ### Features
             - Dual Calculation Engine (Classic + Modern)
             - Schaefer Visibility Model
             - NASA/JPL DE430/431 Ephemeris
-            - Multi-language support
           releaseDraft: false
           prerelease: false
-          args: --target ${{ matrix.target }} ${{ matrix.bundles }}
+          args: --bundle --target ${{ matrix.target }}
+
+  build-android:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: "npm"
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-android,i686-linux-android,x86_64-linux-android
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Build Android App
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Al Falak DPUA v__VERSION__"
+          releaseDraft: false
+          prerelease: false
+          args: --bundle --target aarch64-linux-android,armv7-linux-android,i686-linux-android,x86_64-linux-android
