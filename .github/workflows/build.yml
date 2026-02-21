@@ -1,15 +1,16 @@
 name: Build and Release
+
 on:
   push:
     branches:
       - main
     paths-ignore:
-      - '**.md'
-      - '.mailmap'
-      - '.gitignore'
-      - 'LICENSE'
-      - 'docs/**'
-      - '.vscode/**'
+      - "**.md"
+      - ".mailmap"
+      - ".gitignore"
+      - "LICENSE"
+      - "docs/**"
+      - ".vscode/**"
   workflow_dispatch:
 
 jobs:
@@ -22,12 +23,19 @@ jobs:
         include:
           - platform: "macos-latest"
             args: "--target universal-apple-darwin"
-            targets: "aarch64-apple-darwin,x86_64-apple-darwin"
+            target_name: "macos-universal"
+          - platform: "macos-latest"
+            args: "--target aarch64-apple-darwin"
+            target_name: "macos-arm64"
           - platform: "windows-latest"
             args: "--target x86_64-pc-windows-msvc"
-            targets: "x86_64-pc-windows-msvc"
+            target_name: "windows-x64"
+          - platform: "windows-latest"
+            args: "--target x86_64-pc-windows-msvc --bundles msi"
+            target_name: "windows-msi"
 
     runs-on: ${{ matrix.platform }}
+
     steps:
       - uses: actions/checkout@v4
 
@@ -39,38 +47,32 @@ jobs:
       - name: install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.targets }}
+          targets: ${{ matrix.args }}
 
       - name: install frontend dependencies
         run: npm ci
 
-      - uses: tauri-apps/tauri-action@v0
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v__VERSION__ # the action automatically replaces \_\_VERSION\_\_ with the app version
-          releaseName: "Al Falak DPUA v__VERSION__ - Hybrid Engine"
+          tagName: v__VERSION__
+          releaseName: "Al Falak DPUA v__VERSION__"
           releaseBody: |
-            ## Al Falak DPUA v__VERSION__ - Hybrid Engine 🚀
+            ## Al Falak DPUA v__VERSION__ - Hybrid Engine
 
-            ### Major Features
-            - **Dual Calculation Engine**: Pilih antara Classic (Jean Meeus) atau Modern (Astronomy-Engine)
-            - **NASA/JPL Precision**: DE430/431 ephemeris dengan akurasi sub-arcsecond
-            - **Schaefer Visibility Model**: Advanced atmospheric & physiological modeling
-            - **Multiple Delta T Models**: Espenak-Meeus 2024, Morrison-Stephenson, Polynomial
-            - **Trait-Based Architecture**: Polymorphic engine switching
+            ### Download Files
+            - macOS Universal (Intel + Apple Silicon): `Al.Falak.DPUA_v__VERSION__-universal.dmg`
+            - macOS ARM64 (Apple Silicon): `Al.Falak.DPUA_v__VERSION__-aarch64.dmg`
+            - Windows x64: `Al.Falak.DPUA_v__VERSION__-x64-setup.exe`
+            - Windows MSI: `Al.Falak.DPUA_v__VERSION__-x64.msi`
 
-            ### Improvements
-            - Sub-arcsecond precision dengan Modern engine
-            - Real-time engine switching tanpa restart
-            - Enhanced visibility calculations
-            - Backward compatibility dengan VB6 reference
-
-            ### Technical Stack
-            - Rust + Tauri 2.0
-            - Astronomy-Engine FFI bindings (v2.1.19)
-            - Native VSOP87/ELP2000 (Classic)
-            - JPL Horizons-equivalent (Modern)
-          releaseDraft: true
+            ### Features
+            - Dual Calculation Engine (Classic + Modern)
+            - Schaefer Visibility Model
+            - NASA/JPL DE430/431 Ephemeris
+            - Multi-language support
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
