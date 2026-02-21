@@ -26,12 +26,21 @@ _Mode gelap._
 
 ## Download
 
-Unduh versi terbaru aplikasi langsung dari folder `releases/` di repository ini:
+### Versi Terbaru: v2.1.7 (Hybrid Engine)
 
 - **macOS (Universal)**: [Al.Falak.DPUA_2.1.7_universal.dmg](./releases/Al.Falak.DPUA_2.1.7_universal.dmg)
 - **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.1.7_aarch64.dmg](./releases/Al%20Falak%20DPUA_2.1.7_aarch64.dmg)
 - **Windows (x64 Setup)**: [Al.Falak.DPUA_2.1.7_x64-setup.exe](./releases/Al.Falak.DPUA_2.1.7_x64-setup.exe)
 - **Windows (x64 MSI)**: [Al.Falak.DPUA_2.1.7_x64_en-US.msi](./releases/Al.Falak.DPUA_2.1.7_x64_en-US.msi)
+
+### Versi Sebelumnya
+
+Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases):
+
+- **[v2.1.7 - Hybrid Engine](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.7)** (Latest)
+- **[v2.1.1 - Stable](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.1)**
+- **[v2.1.0](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.0)**
+- **[Semua Versi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases)**
 
 ## Teknologi
 
