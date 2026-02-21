@@ -1,6 +1,8 @@
 // API Service for communicating with Tauri Rust backend
 // Handles all invoke calls to Rust functions
 
+import { getEngineType } from "../components/EngineSelector.js";
+
 // Helper to safely obtain Tauri invoke (works in tauri dev/build, guards plain vite)
 let cachedInvoke = null;
 let isTauriContext = false;
@@ -108,13 +110,15 @@ async function getInvoke() {
           year: args[1],
           month: args[2],
           day: args[3],
+          engineType: args[4] || getEngineType(),
         };
       } else if (command === "calculate_hilal_visibility_hijri_command") {
         requestBody = {
           location: args[0],
-          hijri_year: args[1],
-          hijri_month: args[2],
-          hijri_day: args[3],
+          hijriYear: args[1],
+          hijriMonth: args[2],
+          hijriDay: args[3],
+          engineType: args[4] || getEngineType(),
         };
       } else if (command === "validate_location_command") {
         requestBody = {
@@ -191,6 +195,7 @@ export class HilalAPI {
    * @param {number} params.year - Gregorian year
    * @param {number} params.month - Gregorian month (1-12)
    * @param {number} params.day - Gregorian day (1-31)
+   * @param {string} [params.engine_type="meeus"] - Engine calculation type
    * @returns {Promise<Object>} All criteria results with visibility
    */
   async calculateHilalAllCriteria(params) {
@@ -202,6 +207,7 @@ export class HilalAPI {
         year: params.year,
         month: params.month,
         day: params.day,
+        engineType: params.engine_type || params.engineType || getEngineType(),
       });
 
       console.log("API Response - calculateHilalAllCriteria:", result);
@@ -365,6 +371,7 @@ export class HilalAPI {
    * @param {number} params.day - Gregorian day (1-31)
    * @param {number} params.hour - Hour (0-23)
    * @param {number} params.minute - Minute (0-59)
+   * @param {string} [params.engine_type="meeus"] - Engine calculation type
    * @returns {Promise<Object>} Astronomical data with sun/moon positions
    */
   async getAstronomicalDataNew(params) {
@@ -378,6 +385,7 @@ export class HilalAPI {
         day: params.day,
         hour: params.hour || 12,
         minute: params.minute || 0,
+        engineType: params.engine_type || params.engineType || getEngineType(),
       });
 
       console.log("API Response - getAstronomicalDataNew:", result);
@@ -576,6 +584,7 @@ export class HilalAPI {
    * @param {number} params.hijriYear - Hijri year
    * @param {number} params.hijriMonth - Hijri month (1-12)
    * @param {number} params.hijriDay - Hijri day (1-30)
+   * @param {string} [params.engine_type="meeus"] - Engine calculation type
    * @returns {Promise<Object>} All criteria results with visibility
    */
   async calculateHilalAllCriteriaHijri(params) {
@@ -584,9 +593,10 @@ export class HilalAPI {
       const invoke = await getInvoke();
       const result = await invoke("calculate_hilal_visibility_hijri_command", {
         location: params.location,
-        hijri_year: params.hijri_year,
-        hijri_month: params.hijri_month,
-        hijri_day: params.hijri_day,
+        hijriYear: params.hijri_year || params.hijriYear,
+        hijriMonth: params.hijri_month || params.hijriMonth,
+        hijriDay: params.hijri_day || params.hijriDay,
+        engineType: params.engine_type || params.engineType || getEngineType(),
       });
 
       console.log("API Response - calculateHilalAllCriteriaHijri:", result);

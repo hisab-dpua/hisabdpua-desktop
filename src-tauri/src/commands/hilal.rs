@@ -1,5 +1,6 @@
 //! Hilal visibility command handler
 
+use crate::astronomy::astro_provider::{create_provider, EngineType};
 use crate::{GeoLocation, GregorianDate};
 use std::collections::HashMap;
 
@@ -201,18 +202,18 @@ pub fn calculate_hilal_visibility_command(
     year: i32,
     month: u8,
     day: u8,
+    engine_type: EngineType,
 ) -> Result<HilalCalculationResult, String> {
-    calculate_hilal_visibility_internal(location, year, month, day, false)
+    calculate_hilal_visibility_internal(location, year, month, day, false, engine_type)
 }
 
-/// Calculate hilal visibility dengan input tanggal Hijriah
-/// Input: tahun, bulan Hijriah, dan hari (biasanya 29 atau 30 untuk akhir bulan)
 #[tauri::command]
 pub fn calculate_hilal_visibility_hijri_command(
     location: GeoLocation,
     hijri_year: i32,
     hijri_month: u8,
     hijri_day: u8,
+    engine_type: EngineType,
 ) -> Result<HilalCalculationResult, String> {
     // Konversi tanggal Hijriah ke Gregorian
     let hijri_date = crate::calendar::HijriDate::new(hijri_year, hijri_month, hijri_day);
@@ -234,16 +235,17 @@ pub fn calculate_hilal_visibility_hijri_command(
         gregorian_date.month,
         gregorian_date.day as u8,
         true, // Flag untuk menandai input dari Hijriah
+        engine_type,
     )
 }
 
-/// Internal function untuk menghitung hilal visibility
 fn calculate_hilal_visibility_internal(
     location: GeoLocation,
     year: i32,
     month: u8,
     day: u8,
     _is_hijri_input: bool,
+    engine_type: EngineType,
 ) -> Result<HilalCalculationResult, String> {
     // Log received location untuk debugging
     println!(
@@ -291,8 +293,13 @@ fn calculate_hilal_visibility_internal(
 
     // Calculate detailed ephemeris
     // Note: detailed ephemeris calculation might need the localized sunset time for display
-    let ephemeris =
-        calculate_detailed_ephemeris(&location, conjunction.jd_utc, sunset_jd, &observation_date);
+    let ephemeris = calculate_detailed_ephemeris(
+        &location,
+        conjunction.jd_utc,
+        sunset_jd,
+        &observation_date,
+        &engine_type,
+    );
 
     // Evaluasi semua kriteria
     let criteria_results =
@@ -341,18 +348,30 @@ fn calculate_hilal_visibility_internal(
     Ok(result)
 }
 
-/// Calculate detailed ephemeris data like VB6 output
 fn calculate_detailed_ephemeris(
     location: &GeoLocation,
     conjunction_jd: f64,
     sunset_jd: f64,
     observation_date: &GregorianDate,
+    engine_type: &EngineType,
 ) -> DetailedEphemeris {
     use crate::astronomy;
     use crate::astronomy::ephemeris_utils;
     use crate::astronomy::nutation;
 
-    // Get geocentric positions at sunset
+    // TODO: Phase 4/5 integration will fully utilize provider across all methods.
+    // For now, let's inject provider for core sun/moon calls.
+    let provider = create_provider(engine_type);
+
+    // Get geocentric positions at sunset using the selected provider
+    let moon_pos = provider
+        .get_moon_position(sunset_jd, location)
+        .unwrap_or_default();
+    let sun_pos = provider
+        .get_sun_position(sunset_jd, location)
+        .unwrap_or_default();
+
+    // Fallback to strict astronomy library structures that rest of code expects
     let moon_geo = astronomy::moon_position(sunset_jd);
     let sun_geo = astronomy::sun_position(sunset_jd);
 
@@ -874,7 +893,7 @@ mod tests {
             timezone: 7.0,
         };
 
-        let result = calculate_hilal_visibility_command(location, 2024, 13, 1);
+        let result = calculate_hilal_visibility_command(location, 2024, 13, 1, EngineType::Meeus);
         assert!(result.is_err());
     }
 
@@ -888,7 +907,7 @@ mod tests {
             timezone: 7.0,
         };
 
-        let result = calculate_hilal_visibility_command(location, 2024, 1, 32);
+        let result = calculate_hilal_visibility_command(location, 2024, 1, 32, EngineType::Meeus);
         assert!(result.is_err());
     }
 }

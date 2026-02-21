@@ -15,6 +15,8 @@ use std::fmt;
 
 use crate::{GeoLocation, GregorianDate};
 
+use super::delta_t::DeltaTModel;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Error Type
 // ─────────────────────────────────────────────────────────────────────────────
@@ -159,6 +161,16 @@ pub trait AstroProvider: Send + Sync {
     ///
     /// Formula: `(1 - cos(phase_angle)) / 2`
     fn get_moon_phase(&self, jd: f64) -> Result<f64, AstroError>;
+
+    /// Hitung Delta T (TT - UT) dalam detik untuk tanggal tertentu.
+    ///
+    /// # Arguments
+    /// * `year` — Tahun Masehi
+    /// * `month` — Bulan (1-12)
+    fn get_delta_t(&self, year: i32, month: u8) -> f64;
+
+    /// Dapatkan model Delta T yang digunakan oleh provider ini.
+    fn delta_t_model(&self) -> DeltaTModel;
 
     /// Nama mesin untuk keperluan logging dan UI
     fn engine_name(&self) -> &'static str;

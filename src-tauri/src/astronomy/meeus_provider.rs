@@ -9,6 +9,7 @@
 //! dengan mengubah satu baris di `create_provider()`.
 
 use super::astro_provider::{AstroError, AstroProvider, ProviderPosition};
+use super::delta_t::DeltaTModel;
 use crate::{GeoLocation, GregorianDate};
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,6 +105,16 @@ impl AstroProvider for MeeusProvider {
     /// Fase Bulan (0.0 = new moon, 1.0 = full moon).
     fn get_moon_phase(&self, jd: f64) -> Result<f64, AstroError> {
         Ok(crate::astronomy::phase(jd))
+    }
+
+    /// Delta T using classic formula (same as VB6).
+    fn get_delta_t(&self, year: i32, month: u8) -> f64 {
+        crate::astronomy::calculate_delta_t_model(year, month, DeltaTModel::Classic)
+    }
+
+    /// Model Delta T yang digunakan: Classic.
+    fn delta_t_model(&self) -> DeltaTModel {
+        DeltaTModel::Classic
     }
 }
 

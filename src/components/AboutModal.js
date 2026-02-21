@@ -88,8 +88,8 @@ class AboutModal extends HTMLElement {
                  <div>
                     <h2 class="text-3xl font-black tracking-tight text-base-content" data-i18n="aboutDetails.title">About Al Falak DPUA</h2>
                     <div class="flex items-center justify-center gap-2 mt-1">
-                      <span class="badge badge-primary badge-sm font-bold" data-i18n="aboutDetails.version">Version 2.1.1</span>
-                      <span class="badge badge-ghost badge-sm opacity-50">STABLE</span>
+                      <span class="badge badge-primary badge-sm font-bold" data-i18n="aboutDetails.version">Version 2.1.7</span>
+                      <span class="badge badge-secondary badge-sm font-bold">HYBRID ENGINE</span>
                     </div>
                  </div>
               </div>
@@ -114,19 +114,27 @@ class AboutModal extends HTMLElement {
                   <ul class="space-y-3.5">
                     <li class="flex items-start gap-3 group">
                       <div class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0"></div>
-                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature1">Multi-criteria Hilal assessment</span>
+                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature1">🚀 Dual Engine System (Classic + Modern)</span>
                     </li>
                     <li class="flex items-start gap-3 group">
                       <div class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0"></div>
-                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature2">Interactive visibility maps</span>
+                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature2">🌙 Multi-criteria Hilal assessment</span>
                     </li>
                     <li class="flex items-start gap-3 group">
                       <div class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0"></div>
-                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature3">Precision prayer times</span>
+                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature3">🗺️ Interactive visibility maps</span>
                     </li>
                     <li class="flex items-start gap-3 group">
                       <div class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0"></div>
-                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature4">Detailed astronomical data</span>
+                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature4">⏰ Precision prayer times</span>
+                    </li>
+                    <li class="flex items-start gap-3 group">
+                      <div class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0"></div>
+                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature5">📊 Schaefer Visibility Model</span>
+                    </li>
+                    <li class="flex items-start gap-3 group">
+                      <div class="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary/40 group-hover:bg-primary transition-colors shrink-0"></div>
+                      <span class="text-sm font-medium text-base-content/80 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.feature6">🔬 Advanced Delta T Models</span>
                     </li>
                   </ul>
                 </div>
@@ -140,10 +148,12 @@ class AboutModal extends HTMLElement {
                     <span>Technology</span>
                   </h3>
                   <div class="space-y-5">
-                    <p class="text-sm font-medium text-base-content/80 leading-relaxed" data-i18n="aboutDetails.techStack">Built with Rust, Tauri, and Modern Web Standards</p>
+                    <p class="text-sm font-medium text-base-content/80 leading-relaxed" data-i18n="aboutDetails.techStack">Hybrid Calculation Engine with NASA/JPL Precision</p>
                     <div class="flex flex-wrap gap-2 pt-2">
                       <span class="badge badge-ghost border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">RUST</span>
-                      <span class="badge badge-ghost border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">TAURI</span>
+                      <span class="badge badge-ghost border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">TAURI 2</span>
+                      <span class="badge badge-secondary border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">ASTRO-ENGINE</span>
+                      <span class="badge badge-ghost border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">MEEUS</span>
                       <span class="badge badge-ghost border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">JS/ESM</span>
                       <span class="badge badge-ghost border-base-content/10 font-black text-[9px] tracking-widest px-3 py-3">VITE</span>
                     </div>
@@ -180,11 +190,23 @@ class AboutModal extends HTMLElement {
                         </div>
                         <div class="flex items-start gap-3 group px-1 min-w-0">
                           <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
-                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern4">IMCCE - Institut de Mécanique Céleste</span>
+                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern4">🚀 NASA JPL - DE430/431 Ephemeris</span>
                         </div>
                         <div class="flex items-start gap-3 group px-1 min-w-0">
                           <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
-                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern5">Turkey/Diyanet Criteria</span>
+                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern5">Astronomy-Engine (Modern FFI)</span>
+                        </div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
+                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern6">Espenak-Meeus 2024 ΔT Model</span>
+                        </div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
+                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern7">Schaefer - Limits of Vision</span>
+                        </div>
+                        <div class="flex items-start gap-3 group px-1 min-w-0">
+                          <div class="mt-1 w-1.5 h-1.5 rounded-full bg-secondary/30 group-hover:bg-secondary transition-colors shrink-0"></div>
+                          <span class="text-xs font-semibold text-base-content/70 group-hover:text-base-content transition-colors" data-i18n="aboutDetails.modern8">Turkey/Diyanet Criteria</span>
                         </div>
                       </div>
                     </div>

@@ -9,6 +9,8 @@ use astronomy_engine_bindings::{
     Astronomy_TimeFromDays,
 };
 
+use super::delta_t::DeltaTModel;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Utilitas Helper
 // ─────────────────────────────────────────────────────────────────────────────
@@ -228,6 +230,16 @@ impl AstroProvider for EngineProvider {
 
             Ok(fraction)
         }
+    }
+
+    /// Delta T for EngineProvider - uses Espenak-Meeus 2024 for modern dates
+    fn get_delta_t(&self, year: i32, month: u8) -> f64 {
+        crate::astronomy::calculate_delta_t_model(year, month, DeltaTModel::EspenakMeeus2024)
+    }
+
+    /// Model Delta T yang digunakan: EspenakMeeus2024
+    fn delta_t_model(&self) -> DeltaTModel {
+        DeltaTModel::EspenakMeeus2024
     }
 }
 
