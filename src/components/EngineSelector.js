@@ -196,9 +196,16 @@ export class EngineSelector extends HTMLElement {
         }
 
         .engine-btn-icon {
-          font-size: 24px;
-          display: block;
-          margin-bottom: 4px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-bottom: 8px;
+          height: 48px;
+        }
+
+        .engine-btn-icon svg {
+          width: 32px;
+          height: 32px;
         }
 
         .engine-btn-label {
@@ -305,7 +312,7 @@ export class EngineSelector extends HTMLElement {
             role="radio"
             aria-checked="${this._engineType === "meeus"}"
           >
-            <span class="engine-btn-icon"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg></span>
+            <span class="engine-btn-icon"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg></span>
             <span class="engine-btn-label">${i18n.t("engine.classic.name", "Classic (Jean Meeus)")}</span>
           </button>
 
@@ -315,7 +322,7 @@ export class EngineSelector extends HTMLElement {
             role="radio"
             aria-checked="${this._engineType === "modern"}"
           >
-            <span class="engine-btn-icon"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/></svg></span>
+            <span class="engine-btn-icon"><svg fill="currentColor" viewBox="0 0 20 20"><path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z"/></svg></span>
             <span class="engine-btn-label">${i18n.t("engine.modern.name", "Modern (Astronomy-Engine)")}</span>
           </button>
         </div>
