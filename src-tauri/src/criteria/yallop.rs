@@ -208,9 +208,13 @@ fn calculate_topocentric_altitude(
     };
 
     let topo = crate::astronomy::topocentric::moon_topocentric_position(
-        location, jd,
-        pos.right_ascension, pos.declination,
-        distance_km, pos.longitude, pos.latitude,
+        location,
+        jd,
+        pos.right_ascension,
+        pos.declination,
+        distance_km,
+        pos.longitude,
+        pos.latitude,
     );
 
     // Hitung altitude dari topocentric RA/Dec

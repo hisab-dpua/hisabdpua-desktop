@@ -295,8 +295,9 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
     // EXACT PORT from VB6 - no modifications!
     // dm = 1
     // While dm > 0.0000001
+    // CRITICAL: VB6 uses dm > 0.0000001 (positive only), NOT abs(dm)!
     let mut dm: f64 = 1.0;
-    while dm.abs() > 0.0000001 {
+    while dm > 0.0000001 {
         // theta = Moon0.GMST + 360.985647 * Mx
         let theta = moon0.gmst + 360.985647 * mx;
 
@@ -325,21 +326,137 @@ pub fn calculate_moonset(location: &GeoLocation, date: &GregorianDate) -> f64 {
         mx += dm;
     }
 
+    // CRITICAL FIX for Young Crescent (Hilal) calculations:
+    // If dm became negative, the Meeus parabolic interpolation fails for this case.
+    // This happens when the moon's position changes rapidly (young crescent near conjunction).
+    // Use a robust binary search to find the moonset between 0h and 24h UT.
+    if dm < 0.0 {
+        // Calculate actual sunset time in mx units (days from 0h UT)
+        // Sunset calculation from calculate_sunset function
+        let sunset_hour = super::calculate_sunset(location, date);
+        let sunset_ut = sunset_hour - tz;
+        let sunset_mx = (sunset_ut / 24.0).max(0.0);
+
+        mx = find_moonset_binary_search(
+            location, y, m, d_l, tz, la, b, hset, dt, moon0.gmst, sunset_mx,
+        );
+    }
+
     // Moonset = ((JDE + Mx + Tz/24 - dt) - YMD2JD(y, m, Int(d))) * 24
     // EXACT PORT from VB6 Astro.bas line 553
     let jd_result = jde + mx + tz / 24.0 - dt;
     let jd_start_of_day = ymd_to_jd(y, m, d.floor());
 
-    let mut moonset_hours = (jd_result - jd_start_of_day) * 24.0;
+    let moonset_hours = (jd_result - jd_start_of_day) * 24.0;
 
-    while moonset_hours > 24.0 {
-        moonset_hours -= 24.0;
-    }
-    while moonset_hours < 0.0 {
-        moonset_hours += 24.0;
+    // Normalize moonset to 0-24 hour range
+    // This ensures consistent results regardless of which day the moonset occurs
+    let moonset_normalized = if moonset_hours < 0.0 {
+        moonset_hours + 24.0
+    } else if moonset_hours >= 24.0 {
+        moonset_hours - 24.0
+    } else {
+        moonset_hours
+    };
+
+    moonset_normalized
+}
+
+/// Binary search to find moonset time when Meeus parabolic interpolation fails.
+/// Used for young crescent (Hilal) cases where the moon's position changes rapidly.
+///
+/// This function searches for the time when the moon's altitude equals hset
+/// (the setting altitude accounting for refraction and parallax).
+///
+/// Returns Mx: days from 0h UT of the reference day to moonset.
+/// This version specifically looks for moonset AFTER sunset for young crescent calculations.
+fn find_moonset_binary_search(
+    location: &GeoLocation,
+    y: i32,
+    m: u8,
+    d_l: f64,       // Local day with timezone offset
+    tz: f64,        // Timezone offset
+    lat_rad: f64,   // Latitude in radians
+    lon_deg: f64,   // Longitude in degrees
+    hset_deg: f64,  // Setting altitude in degrees
+    _dt_days: f64,  // Delta T in days (not used in binary search but kept for consistency)
+    gmst0_deg: f64, // GMST at M0 (0h UT reference)
+    sunset_mx: f64, // Actual sunset time in days from 0h UT
+) -> f64 {
+    // For young crescent, we need the moonset AFTER sunset on the observation date
+    // Use the actual calculated sunset time as the starting point
+
+    // Search range: from sunset to 1 day later (sufficient for moonset after sunset)
+
+    // Helper function to calculate moon altitude at a given time offset from 0h UT
+    let moon_altitude = |mx: f64| -> f64 {
+        // Get moon position at this time
+        // mx is days from 0h UT of reference day, so local time = d_l + mx
+        let moon = get_moon_position_data(location, y, m, d_l + mx, tz);
+
+        // Use the GMST directly from the moon position data
+        // (get_moon_position_data already calculated GMST for the correct time)
+        let theta = moon.gmst;
+
+        // Hour angle = theta + longitude - right ascension
+        let ha_deg = theta + lon_deg - moon.ra;
+        let ha_rad = ha_deg.to_radians();
+        let dec_rad = moon.dec.to_radians();
+
+        // sin(alt) = sin(lat)*sin(dec) + cos(lat)*cos(dec)*cos(ha)
+        let sin_alt = lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos();
+
+        sin_alt.asin().to_degrees()
+    };
+
+    // Binary search: find where altitude crosses hset
+    // For moonset, we want the transition from above hset to below hset
+    let mut low = sunset_mx.max(0.0);
+    let mut high = 1.0; // Search within 1 day (sufficient for moonset after sunset)
+
+    // Get initial altitudes
+    let mut alt_low = moon_altitude(low);
+    let mut alt_high = moon_altitude(high);
+
+    for _ in 0..50 {
+        // 50 iterations gives ~2^-50 precision
+        let mid = (low + high) / 2.0;
+        let alt_mid = moon_altitude(mid);
+
+        // Check if moonset happens between low and mid, or mid and high
+        // Moonset: altitude goes from > hset to < hset
+        if alt_low > hset_deg && alt_mid < hset_deg {
+            // Moonset between low and mid
+            high = mid;
+            alt_high = alt_mid;
+        } else if alt_mid > hset_deg && alt_high < hset_deg {
+            // Moonset between mid and high
+            low = mid;
+            alt_low = alt_mid;
+        } else if alt_mid > hset_deg {
+            // Both low and mid are above horizon, moonset must be later
+            low = mid;
+            alt_low = alt_mid;
+        } else {
+            // Both mid and high are below horizon (or both below hset)
+            // Check if we need to search earlier
+            if alt_low < hset_deg && alt_mid < hset_deg {
+                // Both below hset, search earlier
+                high = mid;
+                alt_high = alt_mid;
+            } else {
+                // Moonset is between low and mid
+                high = mid;
+                alt_high = alt_mid;
+            }
+        }
+
+        if (high - low) < 1e-10 {
+            break;
+        }
     }
 
-    moonset_hours
+    (low + high) / 2.0
 }
 
 /// Calculate lag time (difference between sunset and moonset) in minutes
@@ -391,7 +508,7 @@ pub fn calculate_lag_time(sunset: f64, moonset: f64) -> String {
 pub fn calculate_illumination(
     elongation_deg: f64,
     moon_distance_km: f64,
-    sun_distance_au: f64
+    sun_distance_au: f64,
 ) -> f64 {
     let elo_rad = elongation_deg.to_radians();
     let sun_distance_km = sun_distance_au * 149597870.691;
@@ -407,7 +524,7 @@ pub fn calculate_illumination(
 
     // k = (1 + cos(i)) / 2
     let illumination = (1.0 + i.cos()) / 2.0;
-    illumination  // Return as fraction, not percentage
+    illumination // Return as fraction, not percentage
 }
 
 /// Calculate phase angle (GEOCENTRIC) using VB6 exact formula
@@ -425,7 +542,7 @@ pub fn calculate_illumination(
 pub fn calculate_phase_angle_geocentric(
     elongation_deg: f64,
     moon_distance_km: f64,
-    sun_distance_au: f64
+    sun_distance_au: f64,
 ) -> f64 {
     let elo_rad = elongation_deg.to_radians();
     let sun_distance_km = sun_distance_au * 149597871.0;
@@ -483,7 +600,8 @@ pub fn geo2topo_declination(
 
     // Calculate topocentric declination
     let dra = (-rcos_spar * ha.sin() / (dec.cos() - rcos_spar * ha.cos())).atan();
-    let topo_dec = ((dec.sin() - rsin_spar) * dra.cos() / (dec.cos() - rcos_spar * ha.cos())).atan();
+    let topo_dec =
+        ((dec.sin() - rsin_spar) * dra.cos() / (dec.cos() - rcos_spar * ha.cos())).atan();
 
     topo_dec.to_degrees()
 }

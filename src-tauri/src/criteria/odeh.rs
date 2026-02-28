@@ -47,7 +47,12 @@ pub struct OdehResult {
 /// - ARCV = acos(cos(ARCL) / cos(DAZ))
 /// - ARCL = topocentric elongation (vector angle)
 /// - Crescent width = sd_topo * (1.0 - cos(ARCL))
-pub fn evaluate_odeh(location: &GeoLocation, date: &GregorianDate, is_evening: bool, conjunction_jd: f64) -> OdehResult {
+pub fn evaluate_odeh(
+    location: &GeoLocation,
+    date: &GregorianDate,
+    is_evening: bool,
+    conjunction_jd: f64,
+) -> OdehResult {
     // Hitung sunset/sunrise dan moonset/moonrise untuk cek lag_time
     let jd = crate::calendar::gregorian_to_jd(date);
     let event_hour = if is_evening {
@@ -220,16 +225,24 @@ fn calculate_topocentric_radec(location: &GeoLocation, jd: f64) -> (f64, f64, f6
     // Sun: parallax sangat kecil (~8.8"), cukup konversi ekliptika→ekuatorial
     let sun_distance_km = sun_pos.distance * 149_597_870.7;
     let sun_topo = crate::astronomy::topocentric::moon_topocentric_position(
-        location, jd,
-        sun_pos.right_ascension, sun_pos.declination,
-        sun_distance_km, sun_pos.longitude, sun_pos.latitude,
+        location,
+        jd,
+        sun_pos.right_ascension,
+        sun_pos.declination,
+        sun_distance_km,
+        sun_pos.longitude,
+        sun_pos.latitude,
     );
 
     // Moon: parallax signifikan (~1°), HARUS koreksi toposentris
     let moon_topo = crate::astronomy::topocentric::moon_topocentric_position(
-        location, jd,
-        moon_pos.right_ascension, moon_pos.declination,
-        moon_pos.distance, moon_pos.longitude, moon_pos.latitude,
+        location,
+        jd,
+        moon_pos.right_ascension,
+        moon_pos.declination,
+        moon_pos.distance,
+        moon_pos.longitude,
+        moon_pos.latitude,
     );
 
     (sun_topo.ra, sun_topo.dec, moon_topo.ra, moon_topo.dec)
@@ -237,13 +250,9 @@ fn calculate_topocentric_radec(location: &GeoLocation, jd: f64) -> (f64, f64, f6
 
 /// Hitung azimuth dan altitude dari RA/Dec
 /// Menggunakan LST dari modul topocentric (sama seperti Map)
-fn calculate_azimuth_altitude(
-    ra: f64,
-    dec: f64,
-    location: &GeoLocation,
-    jd: f64,
-) -> (f64, f64) {
-    let lst_hours = crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, jd);
+fn calculate_azimuth_altitude(ra: f64, dec: f64, location: &GeoLocation, jd: f64) -> (f64, f64) {
+    let lst_hours =
+        crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, jd);
     let lst_deg = lst_hours * 15.0;
     let ha_rad = (lst_deg - ra).to_radians();
     let lat_rad = location.latitude.to_radians();
