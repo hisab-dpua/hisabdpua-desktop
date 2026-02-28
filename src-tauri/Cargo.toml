@@ -1,6 +1,6 @@
 [package]
 name = "tauri-app"
-version = "2.2.0"
+version = "2.2.1"
 description = "Aplikasi Hisab Hilal Al Falak DPUA"
 authors = ["DPUA-Team"]
 edition = "2021"
