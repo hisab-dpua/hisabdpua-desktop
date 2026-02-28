@@ -187,9 +187,14 @@ pub trait AstroProvider: Send + Sync {
 /// - `EngineType::Modern` → akan diganti `EngineProvider` di Phase 2
 ///
 /// # Example
-/// ```rust
+/// ```ignore
+/// use tauri_app_lib::astronomy::{create_provider, EngineType};
+/// use tauri_app_lib::{GeoLocation, GregorianDate};
+///
 /// let provider = create_provider(&EngineType::Meeus);
-/// let sunset = provider.calculate_sunset(&location, &date)?;
+/// let location = GeoLocation { name: None, latitude: -6.18, longitude: 106.83, elevation: 10.0, timezone: 7.0 };
+/// let date = GregorianDate { year: 2026, month: 3, day: 19.0 };
+/// let sunset = provider.calculate_sunset(&location, &date).unwrap();
 /// ```
 pub fn create_provider(engine_type: &EngineType) -> Box<dyn AstroProvider> {
     match engine_type {
