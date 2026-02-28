@@ -351,6 +351,115 @@ fn calculate_hilal_visibility_internal(
     Ok(result)
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Tests for Dual Engine Implementation
+// ─────────────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod dual_engine_tests {
+    use super::*;
+    use crate::astronomy::astro_provider::{create_provider, EngineType};
+
+    /// Lokasi test: Jakarta
+    fn test_location() -> GeoLocation {
+        GeoLocation {
+            name: Some("Jakarta".to_string()),
+            latitude: -6.2,
+            longitude: 106.816666,
+            elevation: 8.0,
+            timezone: 7.0,
+        }
+    }
+
+    fn test_date() -> GregorianDate {
+        GregorianDate {
+            year: 2026,
+            month: 2,
+            day: 18.0,
+        }
+    }
+
+    #[test]
+    fn test_provider_returns_different_results() {
+        // Verify that Meeus and Modern providers return different moon positions
+        // This confirms the dual engine is actually working
+        let location = test_location();
+        let jd = crate::calendar::gregorian_to_jd(&test_date());
+
+        let meeus_provider = create_provider(&EngineType::Meeus);
+        let modern_provider = create_provider(&EngineType::Modern);
+
+        let meeus_moon = meeus_provider.get_moon_position(jd, &location).unwrap();
+        let modern_moon = modern_provider.get_moon_position(jd, &location).unwrap();
+
+        // The positions should be slightly different (not identical)
+        // Allow for very small differences due to different calculation methods
+        let longitude_diff = (meeus_moon.longitude - modern_moon.longitude).abs();
+        let latitude_diff = (meeus_moon.latitude - modern_moon.latitude).abs();
+
+        println!(
+            "Meeus Moon: lon={}, lat={}",
+            meeus_moon.longitude, meeus_moon.latitude
+        );
+        println!(
+            "Modern Moon: lon={}, lat={}",
+            modern_moon.longitude, modern_moon.latitude
+        );
+        println!(
+            "Difference: lon_diff={}°, lat_diff={}°",
+            longitude_diff, latitude_diff
+        );
+
+        // The engines should produce different results (more than 0.001 degrees difference)
+        assert!(
+            longitude_diff > 0.001 || latitude_diff > 0.001,
+            "Meeus and Modern engines should produce measurably different results"
+        );
+    }
+
+    #[test]
+    fn test_ephemeris_uses_provider_results() {
+        // Verify that calculate_detailed_ephemeris uses provider results
+        // by checking that moon_geo comes from the provider, not from direct library call
+        let location = test_location();
+        let date = test_date();
+        let jd = crate::calendar::gregorian_to_jd(&date);
+        let sunset_hour = crate::astronomy::calculate_sunset(&location, &date);
+        let sunset_jd = jd + ((sunset_hour - location.timezone) / 24.0);
+
+        // Calculate with Meeus engine
+        let meeus_provider = create_provider(&EngineType::Meeus);
+        let meeus_moon_pos = meeus_provider
+            .get_moon_position(sunset_jd, &location)
+            .unwrap();
+
+        // Calculate ephemeris with Meeus
+        let ephemeris_meeus = calculate_detailed_ephemeris(
+            &location,
+            jd, // conjunction_jd placeholder
+            sunset_jd,
+            &date,
+            &EngineType::Meeus,
+        );
+
+        // The ephemeris moon longitude should match the provider result
+        // (allowing for small floating point differences)
+        let longitude_diff = (ephemeris_meeus.moon_longitude_geo - meeus_moon_pos.longitude).abs();
+        println!(
+            "Ephemeris Moon Longitude: {}",
+            ephemeris_meeus.moon_longitude_geo
+        );
+        println!("Provider Moon Longitude: {}", meeus_moon_pos.longitude);
+        println!("Difference: {}°", longitude_diff);
+
+        assert!(
+            longitude_diff < 0.0001,
+            "Ephemeris should use provider results: diff={}",
+            longitude_diff
+        );
+    }
+}
+
 fn calculate_detailed_ephemeris(
     location: &GeoLocation,
     conjunction_jd: f64,
@@ -362,8 +471,7 @@ fn calculate_detailed_ephemeris(
     use crate::astronomy::ephemeris_utils;
     use crate::astronomy::nutation;
 
-    // TODO: Phase 4/5 integration will fully utilize provider across all methods.
-    // For now, let's inject provider for core sun/moon calls.
+    // Create provider based on selected engine type
     let provider = create_provider(engine_type);
 
     // Get geocentric positions at sunset using the selected provider
@@ -374,9 +482,22 @@ fn calculate_detailed_ephemeris(
         .get_sun_position(sunset_jd, location)
         .unwrap_or_default();
 
-    // Fallback to strict astronomy library structures that rest of code expects
-    let moon_geo = astronomy::moon_position(sunset_jd);
-    let sun_geo = astronomy::sun_position(sunset_jd);
+    // Convert ProviderPosition to CelestialPosition-compatible structure
+    // Use provider results directly - this ensures Modern engine data is used when selected
+    let moon_geo = crate::CelestialPosition {
+        longitude: moon_pos.longitude,
+        latitude: moon_pos.latitude,
+        right_ascension: moon_pos.right_ascension,
+        declination: moon_pos.declination,
+        distance: moon_pos.distance,
+    };
+    let sun_geo = crate::CelestialPosition {
+        longitude: sun_pos.longitude,
+        latitude: sun_pos.latitude,
+        right_ascension: sun_pos.right_ascension,
+        declination: sun_pos.declination,
+        distance: sun_pos.distance,
+    };
 
     // Get geocentric data to pass to topocentric functions
     let moon_topo = astronomy::topocentric::moon_topocentric_position(
