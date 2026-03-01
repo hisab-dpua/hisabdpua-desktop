@@ -458,6 +458,126 @@ mod dual_engine_tests {
             longitude_diff
         );
     }
+
+    #[test]
+    fn test_compare_engines_march_19_2026() {
+        // Compare Classic (Meeus) vs Modern (JPL) engine results for March 19, 2026
+        let location = GeoLocation {
+            name: Some("Jakarta".to_string()),
+            latitude: -6.2,
+            longitude: 106.816666,
+            elevation: 8.0,
+            timezone: 7.0,
+        };
+
+        let date = GregorianDate {
+            year: 2026,
+            month: 3,
+            day: 19.0,
+        };
+
+        let jd = crate::calendar::gregorian_to_jd(&date);
+        let sunset_hour = crate::astronomy::calculate_sunset(&location, &date);
+        let sunset_jd = jd + ((sunset_hour - location.timezone) / 24.0);
+
+        let meeus_provider = create_provider(&EngineType::Meeus);
+        let modern_provider = create_provider(&EngineType::Modern);
+
+        // Get positions from both engines
+        let meeus_moon = meeus_provider
+            .get_moon_position(sunset_jd, &location)
+            .unwrap();
+        let modern_moon = modern_provider
+            .get_moon_position(sunset_jd, &location)
+            .unwrap();
+        let meeus_sun = meeus_provider
+            .get_sun_position(sunset_jd, &location)
+            .unwrap();
+        let modern_sun = modern_provider
+            .get_sun_position(sunset_jd, &location)
+            .unwrap();
+
+        println!("\n=== COMPARISON: March 19, 2026 - Jakarta ===");
+        println!("Sunset JD: {}", sunset_jd);
+        println!();
+
+        // MOON Comparison
+        println!("--- MOON POSITIONS ---");
+        println!(
+            "Meeus  Moon: lon={:.6}°, lat={:.6}°, ra={:.6}°, dec={:.6}°",
+            meeus_moon.longitude,
+            meeus_moon.latitude,
+            meeus_moon.right_ascension,
+            meeus_moon.declination
+        );
+        println!(
+            "Modern Moon: lon={:.6}°, lat={:.6}°, ra={:.6}°, dec={:.6}°",
+            modern_moon.longitude,
+            modern_moon.latitude,
+            modern_moon.right_ascension,
+            modern_moon.declination
+        );
+        println!(
+            "Moon Diff:   dlon={:.6}°, dlat={:.6}°, dra={:.6}°, ddec={:.6}°",
+            (meeus_moon.longitude - modern_moon.longitude).abs(),
+            (meeus_moon.latitude - modern_moon.latitude).abs(),
+            (meeus_moon.right_ascension - modern_moon.right_ascension).abs(),
+            (meeus_moon.declination - modern_moon.declination).abs()
+        );
+        println!();
+
+        // SUN Comparison
+        println!("--- SUN POSITIONS ---");
+        println!(
+            "Meeus  Sun:  lon={:.6}°, lat={:.6}°, ra={:.6}°, dec={:.6}°",
+            meeus_sun.longitude,
+            meeus_sun.latitude,
+            meeus_sun.right_ascension,
+            meeus_sun.declination
+        );
+        println!(
+            "Modern Sun:  lon={:.6}°, lat={:.6}°, ra={:.6}°, dec={:.6}°",
+            modern_sun.longitude,
+            modern_sun.latitude,
+            modern_sun.right_ascension,
+            modern_sun.declination
+        );
+        println!(
+            "Sun Diff:    dlon={:.6}°, dlat={:.6}°, dra={:.6}°, ddec={:.6}°",
+            (meeus_sun.longitude - modern_sun.longitude).abs(),
+            (meeus_sun.latitude - modern_sun.latitude).abs(),
+            (meeus_sun.right_ascension - modern_sun.right_ascension).abs(),
+            (meeus_sun.declination - modern_sun.declination).abs()
+        );
+        println!();
+
+        // Verify sun latitude is reasonable (should be close to 0)
+        println!("--- SUN LATITUDE CHECK ---");
+        println!("Meeus Sun Latitude:  {:.6}°", meeus_sun.latitude);
+        println!("Modern Sun Latitude: {:.6}°", modern_sun.latitude);
+
+        // Sun latitude should be very small (within arcseconds of 0)
+        assert!(
+            meeus_sun.latitude.abs() < 0.01,
+            "Meeus sun latitude should be near 0"
+        );
+        assert!(
+            modern_sun.latitude.abs() < 0.01,
+            "Modern sun latitude should be near 0"
+        );
+
+        // Verify results are not all zeros (the previous bug)
+        assert!(
+            modern_sun.longitude != 0.0,
+            "Modern sun longitude should not be 0"
+        );
+        assert!(
+            modern_moon.longitude != 0.0,
+            "Modern moon longitude should not be 0"
+        );
+
+        println!("\n✅ Test passed - both engines producing valid coordinates!");
+    }
 }
 
 fn calculate_detailed_ephemeris(

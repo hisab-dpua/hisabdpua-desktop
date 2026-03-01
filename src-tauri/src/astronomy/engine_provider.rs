@@ -91,11 +91,23 @@ impl AstroProvider for EngineProvider {
                 ));
             }
 
+            // RA dari astronomy-engine dalam jam, konversi ke derajat
+            let ra_deg = equator.ra * 15.0;
+            let dec_deg = equator.dec;
+
+            // Konversi RA/Dec ke longitude/latitude ekliptika
+            let obliquity = crate::astronomy::coordinates::true_obliquity(jd);
+            let (lon_rad, lat_rad) = crate::astronomy::coordinates::equatorial_to_ecliptic(
+                ra_deg.to_radians(),
+                dec_deg.to_radians(),
+                obliquity,
+            );
+
             Ok(ProviderPosition {
-                longitude: 0.0,
-                latitude: 0.0,
-                right_ascension: equator.ra * 15.0, // Convert jam sidereal ke derajat
-                declination: equator.dec,
+                longitude: lon_rad.to_degrees(),
+                latitude: lat_rad.to_degrees(),
+                right_ascension: ra_deg,
+                declination: dec_deg,
                 distance: equator.dist, // AU
                 altitude: 0.0,
                 azimuth: 0.0,
@@ -126,11 +138,23 @@ impl AstroProvider for EngineProvider {
                 ));
             }
 
+            // RA dari astronomy-engine dalam jam, konversi ke derajat
+            let ra_deg = equator.ra * 15.0;
+            let dec_deg = equator.dec;
+
+            // Konversi RA/Dec ke longitude/latitude ekliptika
+            let obliquity = crate::astronomy::coordinates::true_obliquity(jd);
+            let (lon_rad, lat_rad) = crate::astronomy::coordinates::equatorial_to_ecliptic(
+                ra_deg.to_radians(),
+                dec_deg.to_radians(),
+                obliquity,
+            );
+
             Ok(ProviderPosition {
-                longitude: 0.0,
-                latitude: 0.0,
-                right_ascension: equator.ra * 15.0,
-                declination: equator.dec,
+                longitude: lon_rad.to_degrees(),
+                latitude: lat_rad.to_degrees(),
+                right_ascension: ra_deg,
+                declination: dec_deg,
                 distance: equator.dist * 149597870.7, // Convert AU ke Km
                 altitude: 0.0,
                 azimuth: 0.0,
