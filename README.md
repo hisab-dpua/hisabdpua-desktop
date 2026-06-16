@@ -8,12 +8,11 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 
 ## Download
 
-### Versi Terbaru: v2.2.0 (Verification & Accuracy Fix)
+### Versi Terbaru: v2.2.1 (Bug Fixes)
 
-- **macOS (Universal)**: [Al.Falak.DPUA_2.2.0_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_universal.dmg)
-- **macOS (Apple Silicon/ARM64)**: [Al Falak DPUA_2.2.0_aarch64.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_aarch64.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.2.0_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.2.0_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.0/Al.Falak.DPUA_2.2.0_x64_en-US.msi)
+- **macOS (Universal — Intel + Apple Silicon)**: [Al.Falak.DPUA_2.2.1_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.1/Al.Falak.DPUA_2.2.1_universal.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.2.1_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.1/Al.Falak.DPUA_2.2.1_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.2.1_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.1/Al.Falak.DPUA_2.2.1_x64_en-US.msi)
 
 ⚠️ **macOS Users**: Aplikasi belum memiliki Apple Developer signature. Lihat [Installation Guide](INSTALLATION.md) untuk cara membuka aplikasi dengan aman.
 
@@ -21,7 +20,8 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 
 Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases):
 
-- **[v2.2.0 - Verification & Accuracy Fix](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.2.0)** (Latest)
+- **[v2.2.1 - Bug Fixes](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.2.1)** (Latest)
+- **[v2.2.0 - Verification & Accuracy Fix](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.2.0)**
 - **[v2.1.7 - Hybrid Engine](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.7)**
 - **[v2.1.1 - Stable](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.1)**
 - **[v2.1.0](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.0)**
