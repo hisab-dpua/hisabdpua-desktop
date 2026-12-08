@@ -745,16 +745,20 @@ pub fn format_jd_to_datetime(jd: f64, timezone: f64) -> String {
     let sec_fraction = min_fraction * 60.0 - minute as f64;
     let second = (sec_fraction * 60.0).floor() as i32;
 
-    let date = jd_to_gregorian(jd);
-
-    // Adjust for timezone
+    // Adjust for timezone. Waktu lokal bisa melewati tengah malam (mis. UTC+9
+    // untuk ijtima' 15:56 UT -> 00:56 hari berikutnya) atau mundur ke hari
+    // sebelumnya (zona negatif): pergeseran hari ikut dibawa ke tanggal.
     let total_seconds = hour * 3600 + minute * 60 + second;
     let tz_seconds = (timezone * 3600.0) as i32;
     let adjusted_seconds = total_seconds + tz_seconds;
 
-    let adj_hour = ((adjusted_seconds / 3600) % 24 + 24) % 24;
-    let adj_min = ((adjusted_seconds % 3600) / 60) as i32;
-    let adj_sec = (adjusted_seconds % 60) as i32;
+    let day_offset = adjusted_seconds.div_euclid(86400);
+    let seconds_of_day = adjusted_seconds.rem_euclid(86400);
+    let date = jd_to_gregorian(jd + day_offset as f64);
+
+    let adj_hour = seconds_of_day / 3600;
+    let adj_min = (seconds_of_day % 3600) / 60;
+    let adj_sec = seconds_of_day % 60;
 
     format!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
@@ -779,4 +783,44 @@ pub fn format_time_hms(hours_decimal: f64) -> String {
     let seconds = (sec_fraction * 60.0).round() as i32;
 
     format!("{:02}:{:02}:{:02}", hours, minutes, seconds)
+}
+
+#[cfg(test)]
+mod format_jd_to_datetime_tests {
+    use super::format_jd_to_datetime;
+
+    // Ijtima' geosentrik Ramadhan 1448 H: 6 Februari 2027, 15:56:44 UT.
+    const IJTIMA_1448_09: f64 = 2461443.1644054684;
+
+    #[test]
+    fn utc_plus_9_melewati_tengah_malam() {
+        // Ambon / Fakfak (WIT): 00:56:44 tanggal 7 Februari, bukan 6 Februari.
+        assert_eq!(format_jd_to_datetime(IJTIMA_1448_09, 9.0), "2027-02-07 00:56:44");
+    }
+
+    #[test]
+    fn utc_plus_7_tetap_hari_yang_sama() {
+        // Jakarta (WIB).
+        assert_eq!(format_jd_to_datetime(IJTIMA_1448_09, 7.0), "2027-02-06 22:56:44");
+    }
+
+    #[test]
+    fn utc_tanpa_zona() {
+        assert_eq!(format_jd_to_datetime(IJTIMA_1448_09, 0.0), "2027-02-06 15:56:44");
+    }
+
+    #[test]
+    fn zona_negatif() {
+        assert_eq!(format_jd_to_datetime(IJTIMA_1448_09, -5.0), "2027-02-06 10:56:44");
+        // 6 Februari 2027 03:22:30 UT (0,140625 hari, eksak di biner) dengan
+        // zona -5 -> 5 Februari 22:22:30 (menit tidak boleh negatif).
+        let jd = 2461442.5 + 0.140625;
+        assert_eq!(format_jd_to_datetime(jd, -5.0), "2027-02-05 22:22:30");
+    }
+
+    #[test]
+    fn zona_pecahan() {
+        // UTC+5:30: 15:56:44 + 5:30 = 21:26:44 hari yang sama.
+        assert_eq!(format_jd_to_datetime(IJTIMA_1448_09, 5.5), "2027-02-06 21:26:44");
+    }
 }
