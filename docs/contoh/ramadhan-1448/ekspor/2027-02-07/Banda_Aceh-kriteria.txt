@@ -1,0 +1,19 @@
+HISAB HILAL - Visibility Criteria Results
+Select Location: Latitude: 5.5483°, Longitude: 95.3238°
+Coordinates: 5.5483° N, 95.3238° E
+Calculation Date: Sunday, February 7, 2027
+
+VISIBILITY CRITERIA ANALYSIS
+Criteria	Visible	Type	Details
+MABIMS Baru	YES	Visible	Altitude: 7.17°, Elongation: 9.16°
+Turkey (Diyanet)	YES	Visible	Altitude: 7.17°, Elongation: 9.18°
+KHGT (Kalender Hijriah Global Tunggal)	YES	Visible	Global Visible — lokasi paling timur: (-15°, 120°) Alt: 5.18°, Elo: 8.59°
+Wujudul Hilal	YES	Visible	Ijtimak before maghrib: true, Moon altitude: 7.17°
+Yallop	YES	Zone D	ARCV: 8.86°, Width: 0.20', q-value: -0.177
+Odeh	YES	Zone C: Visible by optical aid only	ARCV: 7.92°, Width: 0.16', V: 1.761
+Ijtima Qobla Ghurub	YES	Visible	Ijtimak sebelum maghrib: true
+
+SUMMARY
+Total Criteria: 7 Methods
+HILAL VISIBLE: 7
+HILAL NOT VISIBLE: 0

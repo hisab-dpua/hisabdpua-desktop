@@ -1,0 +1,8 @@
+"Criteria","Visible","Type","Details"
+"MABIMS Baru","NO","Not Visible","Altitude: -1.55°, Elongation: 0.33°"
+"Ijtima Qobla Ghurub","NO","Not Visible","Ijtimak sebelum maghrib: false"
+"Turkey (Diyanet)","NO","Not Visible","Altitude: -1.55°, Elongation: 0.45°"
+"Yallop","NO","Not computed","Not computed: moonset before sunset, sunset before conjunction"
+"Odeh","NO","Not computed","Not computed: moonset before sunset, sunset before conjunction"
+"KHGT (Kalender Hijriah Global Tunggal)","NO","Not Visible","Not Visible — Tidak ada lokasi di dunia yang memenuhi kriteria"
+"Wujudul Hilal","NO","Not Visible","Ijtimak before maghrib: false, Moon altitude: -1.55°"

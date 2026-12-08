@@ -1,0 +1,8 @@
+"Criteria","Visible","Type","Details"
+"KHGT (Kalender Hijriah Global Tunggal)","YES","Visible","Global Visible — lokasi paling timur: (-15°, 120°) Alt: 5.18°, Elo: 8.59°"
+"MABIMS Baru","YES","Visible","Altitude: 5.80°, Elongation: 8.22°"
+"Odeh","YES","Zone C: Visible by optical aid only","ARCV: 6.50°, Width: 0.13', V: 0.135"
+"Yallop","NO","Zone F","ARCV: 7.44°, Width: 0.16', q-value: -0.342"
+"Wujudul Hilal","YES","Visible","Ijtimak before maghrib: true, Moon altitude: 5.80°"
+"Ijtima Qobla Ghurub","YES","Visible","Ijtimak sebelum maghrib: true"
+"Turkey (Diyanet)","YES","Visible","Altitude: 5.80°, Elongation: 8.24°"

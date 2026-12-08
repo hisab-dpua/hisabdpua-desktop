@@ -1,0 +1,77 @@
+JAKARTA
+"Calculation Results :  Saturday, February 6, 2027   - JAKARTA"
+			    Select Location	(Markaz)	"Latitude: -6.2088°, Longitude: 106.8456°"
+			    Sunset Time	Sunset Time	"18:17:05 UTC+07:00"
+			    Julian Date (JD)	Sunset Time	N/A
+			    Delta T	D T (Sunset Time)	75.77 s
+			    Sunset	Sunset	18:17:05 UTC+07:00
+			    Moonset	Moonset	18:04:21 UTC+07:00
+			    Lag Time	Lag Time	-0h 12m 44s
+			    Sun Distance	Sun's Distance from the Earth	147519077.473 km
+			    Moon Distance	Moon's Distance from the Earth	403087.472 km
+
+================================================================================
+CONJUNCTION (IJTIMA) INFORMATION
+================================================================================
+Conjunction (Ijtima') Geocentric - Local Time:	6 Februari 2027 22:56:44 UTC+07
+Conjunction (Ijtima') Geocentric - GMT:		6 Februari 2027 15:56:44 GMT
+Conjunction (Ijtima') Topocentric - Local Time:	6 Februari 2027 23:10:29 UTC+07
+Conjunction (Ijtima') Topocentric - GMT:		6 Februari 2027 16:10:29 GMT
+Time Difference (Topo - Geo):		+0h 13m 44s
+================================================================================
+
+
+		Ephemeris			Geocentric	Topocentric	Difference
+Ecliptic Coordinates	Airless	1	    Conjunction Time	Conjunction	2027-02-06 22:56:44	2027-02-06 23:10:29	+00:13:44
+Ecliptic Coordinates	Airless			18:17:05 UTC+07:00	18:04:21 UTC+07:00
+Ecliptic Coordinates	Airless	2	    Sun Semidiameter	Sun's Semidiameter	0° 14' 49"	0° 14' 49"	-0° 00' 00"
+Ecliptic Coordinates	Airless	3	    Moon Semidiameter	Moon's Semidiameter	0° 16' 13"	0° 16' 13"	-0° 00' 00"
+Ecliptic Coordinates	Airless	4	    Sun Longitude	Sun's Longitude	317° 26' 11"	317° 26' 11"	0° 00' 00"
+Ecliptic Coordinates	Airless	5	    Sun Latitude	Sun's Latitude	-0° 00' 05"	-0° 00' 05"	0° 00' 00"
+Ecliptic Coordinates	Airless	6	    Moon Longitude	Moon's Longitude	315° 18' 12"	314° 28' 57"	-0° 49' 15"
+Ecliptic Coordinates	Airless	7	    Moon Latitude	Moon's Latitude	-0° 29' 04"	-0° 06' 11"	0° 22' 52"
+Ecliptic Coordinates	Airless	8	    Apparent Correction	Apparent Correction
+Ecliptic Coordinates	Airless	8a	-  Nutation Lon	- Nutation in Longitude	0.00"
+Ecliptic Coordinates	Airless	8b	-  Nutation Obl	- Nutation in Obliquity	0.00"
+Ecliptic Coordinates	Airless	8c	- Sun Aberration	    - Sun's Aberration	-0.01"
+Ecliptic Coordinates	Airless	9	    Apparent Sun Longitude	Apparent Sun's Longitude	317° 26' 24"	317° 26' 24"	0° 00' 00"
+Ecliptic Coordinates	Airless	10	    Apparent Sun Latitude	Apparent Sun's Latitude	-0° 00' 05"	-0° 00' 05"	0° 00' 00"
+Ecliptic Coordinates	Airless	11	    Apparent Moon Longitude	Apparent Moon's Longitude	315° 18' 24"	314° 29' 09"	-0° 49' 15"
+Ecliptic Coordinates	Airless	12	    Apparent Moon Latitude	Apparent Moon's Latitude	-0° 29' 04"	-0° 06' 11"	0° 22' 52"
+Equatorial Coordinates	Airless	13	    Sun Dec	Sun's Declination	-15° 36' 26"	-15° 36' 25"	0° 00' 01"
+Equatorial Coordinates	Airless	14	    Sun RA	Sun's Right Ascension	21h 19m 31.80s	21h 19m 31.19s	-0h 00m 0.61s
+Equatorial Coordinates	Airless	15	    Moon Dec	Moon's Declination	-16° 42' 27"	-16° 35' 30"	0° 06' 56"
+Equatorial Coordinates	Airless	16	    Moon RA	Moon's Right Ascension	21h 11m 39.45s	21h 07m 54.62s	-0h 03m 44.83s
+Equatorial Coordinates	Airless	17	    Apparent Sun Declination	Apparent Sun's Declination	-15° 36' 26"	-15° 36' 25"	0° 00' 01"
+Equatorial Coordinates	Airless	18	    Apparent Sun Right Ascension	Apparent Sun's Right Ascension	21h 19m 32.62s	21h 19m 31.19s	-0h 00m 1.43s
+Equatorial Coordinates	Airless	19	    Apparent Moon Declination	Apparent Moon's Declination	-16° 42' 27"	-16° 35' 30"	0° 06' 56"
+Equatorial Coordinates	Airless	20	    Apparent Moon Right Ascension	Apparent Moon's Right Ascension	21h 11m 40.27s	21h 07m 54.62s	-0h 03m 45.64s
+Horizontal Coordinates	Airless	21	    Sun Alt (Airless)	Sun's Altitude	-0° 49' 36"	-0° 13' 57"	0° 35' 39"
+Horizontal Coordinates	Airless	22	    Sun Azimuth	Sun's Azimuth	254° 12' 11"	254° 12' 11"	0° 00' 00"
+Horizontal Coordinates	Airless	23	    Moon Alt (Airless)	Moon's Altitude	-2° 34' 11"	-2° 54' 06"	-0° 19' 55"
+Horizontal Coordinates	Airless	24	    Moon Azimuth	Moon's Azimuth	252° 52' 52"	252° 52' 52"	0° 00' 00"
+Horizontal Coordinates	Airless	25	    Apparent Sun Altitude	Apparent Sun's Altitude	-0° 49' 36"	-0° 49' 45"	-0° 00' 09"
+Horizontal Coordinates	Airless	26	    Apparent Sun Azimuth	Apparent Sun's Azimuth	254° 12' 11"	254° 12' 11"	0° 00' 00"
+Horizontal Coordinates	Airless	27	    Apparent Moon Altitude	Apparent Moon's Altitude	-2° 34' 11"	-3° 28' 28"	-0° 54' 18"
+Horizontal Coordinates	Airless	28	    Apparent Moon Azimuth	Apparent Moon's Azimuth	252° 52' 52"	252° 52' 52"	0° 00' 00""
+Horizontal Coordinates	Airy	29	    Sun Alt (Airy)	Airy Apparent Sun's Altitude	-0° 13' 48"	-0° 13' 57"	-0° 00' 09""
+Horizontal Coordinates	Airy	30	    - Sun Refraction	Refraction of the Sun	0.60'
+Horizontal Coordinates	Airy	31	    Moon Alt (Airy)	Airy Apparent Moon's Altitude	-1° 59' 42"	-2° 56' 12"	-0° 56' 30""
+Horizontal Coordinates	Airy	32	    - Koreksi refraksi	Refraction of the Moon	0.57'
+Corrections	 	33	    - Horizontal Parallax Matahari	Sun's Horizontal Parallax	0.00"
+Corrections	 	34	    - Horizontal Parallax Bulan	Moon's Horizontal Parallax	0.91'
+
+						Geocentric	Topocentric	Difference
+Moon Age					-4h 39m 39s	-4h 39m 39s	0h 00m 00s
+Elongation					2° 11' 13"	2° 57' 25"	0° 46' 12"
+Iluminasi					0.04%	0.07%	0.03%
+Crescent Width					0° 42' 31"'	1° 17' 44"'	0° 35' 13"'
+Tinggi Piringan Atas					-1° 43' 29"	-2° 39' 60"	-0° 56' 31"
+Tinggi Pusat Piringan					-1° 59' 42"	-2° 56' 12"	-0° 56' 30"
+Tinggi Piringan Bawah					-2° 15' 55"	-3° 12' 25"	-0° 56' 30"
+Tinggi Relatif					-1° 44' 35"	-2° 38' 50"	-0° 54' 15"
+Azimuth Relatif					-1° 19' 19"	-1° 19' 19"	0° 00' 00"
+Sudut Fase					177° 48' 26"	177° 02' 06"	-0° 46' 20"
+Arah Hilal					-	17° 07' 08" STB	-
+Kedudukan Hilal					-	1° 19' 19" SM	-
+Keadaan Hilal					-	-	-
