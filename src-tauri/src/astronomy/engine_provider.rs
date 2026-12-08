@@ -2,12 +2,40 @@ use crate::astronomy::astro_provider::{AstroError, AstroProvider, ProviderPositi
 use crate::{GeoLocation, GregorianDate};
 
 use astronomy_engine_bindings::{
-    astro_aberration_t_NO_ABERRATION, astro_body_t_BODY_MOON, astro_body_t_BODY_SUN,
-    astro_direction_t_DIRECTION_RISE, astro_direction_t_DIRECTION_SET,
-    astro_equator_date_t_EQUATOR_OF_DATE, astro_observer_t, astro_status_t_ASTRO_SUCCESS,
-    astro_time_t, Astronomy_Equator, Astronomy_MoonPhase, Astronomy_SearchRiseSetEx,
-    Astronomy_TimeFromDays,
+    astro_aberration_t_NO_ABERRATION, astro_body_t, astro_body_t_BODY_MOON, astro_body_t_BODY_SUN,
+    astro_direction_t_DIRECTION_RISE, astro_direction_t_DIRECTION_SET, astro_equatorial_t,
+    astro_observer_t, astro_status_t_ASTRO_SUCCESS, astro_time_t, Astronomy_EquatorFromVector,
+    Astronomy_GeoVector, Astronomy_MoonPhase, Astronomy_RotateVector, Astronomy_Rotation_EQJ_EQD,
+    Astronomy_SearchRiseSetEx, Astronomy_TimeFromDays,
 };
+
+/// Koordinat ekuator-tanggal GEOSENTRIK (dari pusat Bumi) untuk `body`.
+///
+/// `ProviderPosition` adalah posisi geosentrik (paralaks diterapkan di hilir,
+/// seperti mesin Meeus). `Astronomy_Equator` tidak dipakai karena selalu
+/// mengurangkan vektor pengamat sehingga hasilnya toposentrik; itu membuat
+/// paralaks Bulan terhitung dua kali. Jalurnya: vektor geosentrik J2000
+/// (`GeoVector`) -> diputar ke ekuator sebenarnya tanggal itu (presesi +
+/// nutasi, setara `EQUATOR_OF_DATE`) -> RA/Dec/jarak.
+unsafe fn geocentric_equator_of_date(
+    body: astro_body_t,
+    time: &mut astro_time_t,
+) -> Result<astro_equatorial_t, AstroError> {
+    let geo = Astronomy_GeoVector(body, *time, astro_aberration_t_NO_ABERRATION);
+    if geo.status != astro_status_t_ASTRO_SUCCESS {
+        return Err(AstroError::Calculation("Gagal menghitung vektor geosentrik".into()));
+    }
+    let rot = Astronomy_Rotation_EQJ_EQD(time as *mut _);
+    if rot.status != astro_status_t_ASTRO_SUCCESS {
+        return Err(AstroError::Calculation("Gagal menghitung rotasi EQJ->EQD".into()));
+    }
+    let eqd = Astronomy_RotateVector(rot, geo);
+    let equator = Astronomy_EquatorFromVector(eqd);
+    if equator.status != astro_status_t_ASTRO_SUCCESS {
+        return Err(AstroError::Calculation("Gagal menghitung koordinat ekuator".into()));
+    }
+    Ok(equator)
+}
 
 use super::delta_t::DeltaTModel;
 
@@ -74,22 +102,10 @@ impl AstroProvider for EngineProvider {
         location: &GeoLocation,
     ) -> Result<ProviderPosition, AstroError> {
         let mut time = jd_to_astro_time(jd);
-        let obs = create_observer(location);
+        let _ = location; // posisi geosentrik: tidak bergantung lokasi pengamat
 
         unsafe {
-            let equator = Astronomy_Equator(
-                astro_body_t_BODY_SUN,
-                &mut time as *mut _,
-                obs,
-                astro_equator_date_t_EQUATOR_OF_DATE,
-                astro_aberration_t_NO_ABERRATION,
-            );
-
-            if equator.status != astro_status_t_ASTRO_SUCCESS {
-                return Err(AstroError::Calculation(
-                    "Gagal menghitung posisi ekuator matahari".into(),
-                ));
-            }
+            let equator = geocentric_equator_of_date(astro_body_t_BODY_SUN, &mut time)?;
 
             // RA dari astronomy-engine dalam jam, konversi ke derajat
             let ra_deg = equator.ra * 15.0;
@@ -121,22 +137,10 @@ impl AstroProvider for EngineProvider {
         location: &GeoLocation,
     ) -> Result<ProviderPosition, AstroError> {
         let mut time = jd_to_astro_time(jd);
-        let obs = create_observer(location);
+        let _ = location; // posisi geosentrik: tidak bergantung lokasi pengamat
 
         unsafe {
-            let equator = Astronomy_Equator(
-                astro_body_t_BODY_MOON,
-                &mut time as *mut _,
-                obs,
-                astro_equator_date_t_EQUATOR_OF_DATE,
-                astro_aberration_t_NO_ABERRATION,
-            );
-
-            if equator.status != astro_status_t_ASTRO_SUCCESS {
-                return Err(AstroError::Calculation(
-                    "Gagal menghitung posisi ekuator bulan".into(),
-                ));
-            }
+            let equator = geocentric_equator_of_date(astro_body_t_BODY_MOON, &mut time)?;
 
             // RA dari astronomy-engine dalam jam, konversi ke derajat
             let ra_deg = equator.ra * 15.0;
@@ -305,5 +309,57 @@ mod tests {
         let provider = EngineProvider;
         let phase = provider.get_moon_phase(2461062.0).unwrap();
         assert!(phase >= 0.0 && phase <= 1.0);
+    }
+}
+
+#[cfg(test)]
+mod geosentrik_tests {
+    use super::*;
+    use crate::astronomy::meeus_provider::MeeusProvider;
+
+    fn lokasi(lat: f64, lon: f64, elev: f64, tz: f64) -> GeoLocation {
+        GeoLocation { name: None, latitude: lat, longitude: lon, elevation: elev, timezone: tz }
+    }
+
+    fn selisih_sudut(a: f64, b: f64) -> f64 {
+        let d = (a - b).rem_euclid(360.0);
+        d.min(360.0 - d)
+    }
+
+    // Ghurub Jakarta, 6 Februari 2027 (JD UT).
+    const JD_GHURUB: f64 = 2461442.97020;
+
+    #[test]
+    fn bulan_modern_geosentrik_dekat_meeus() {
+        // Sebelum perbaikan, RA/Dec Modern bergeser ~0,9 derajat (satu paralaks).
+        let loc = lokasi(-6.2088, 106.8456, 12.0, 7.0);
+        let m = MeeusProvider.get_moon_position(JD_GHURUB, &loc).unwrap();
+        let x = EngineProvider.get_moon_position(JD_GHURUB, &loc).unwrap();
+        assert!(selisih_sudut(x.right_ascension, m.right_ascension) < 0.02, "RA {} vs {}", x.right_ascension, m.right_ascension);
+        assert!((x.declination - m.declination).abs() < 0.02, "Dec {} vs {}", x.declination, m.declination);
+        assert!((x.distance - m.distance).abs() < 50.0, "jarak {} vs {}", x.distance, m.distance);
+    }
+
+    #[test]
+    fn posisi_modern_tidak_bergantung_lokasi() {
+        let jakarta = lokasi(-6.2088, 106.8456, 12.0, 7.0);
+        let fakfak = lokasi(-2.927806, 132.289102, 29.0, 9.0);
+        for (a, b) in [
+            (EngineProvider.get_moon_position(JD_GHURUB, &jakarta).unwrap(), EngineProvider.get_moon_position(JD_GHURUB, &fakfak).unwrap()),
+            (EngineProvider.get_sun_position(JD_GHURUB, &jakarta).unwrap(), EngineProvider.get_sun_position(JD_GHURUB, &fakfak).unwrap()),
+        ] {
+            assert_eq!(a.right_ascension, b.right_ascension);
+            assert_eq!(a.declination, b.declination);
+            assert_eq!(a.distance, b.distance);
+        }
+    }
+
+    #[test]
+    fn matahari_modern_geosentrik_dekat_meeus() {
+        let loc = lokasi(-6.2088, 106.8456, 12.0, 7.0);
+        let m = MeeusProvider.get_sun_position(JD_GHURUB, &loc).unwrap();
+        let x = EngineProvider.get_sun_position(JD_GHURUB, &loc).unwrap();
+        assert!(selisih_sudut(x.right_ascension, m.right_ascension) < 0.01);
+        assert!((x.declination - m.declination).abs() < 0.01);
     }
 }

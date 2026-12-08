@@ -937,6 +937,15 @@ fn calculate_detailed_ephemeris(
     // while we display Refraction for T=10 (matching VB6 Display).
     let moon_alt_airy_topo = astronomy::topocentric::moon_altitude_topocentric(location, sunset_jd);
 
+    // Baris 21/23 DATA HILAL VB6 ("Tinggi ... Airless", kolom toposentrik):
+    //   PosisiBulan.bas:275    Moon.h1 = Geo2TopoH(Moon.h0, B2I(dBase.Refraksi) * Moon.Ref / 60#, Moon.Par)
+    //   Transformasi.bas:49-51 Geo2TopoH = h0 + Ref - Par
+    // Refraksi ikut masuk, berbeda dari baris 25/27 (tinggi tampak) yang = aH0 - Par.
+    // Ref dan Par yang dipakai sama dengan baris 30/32 (refraksi) dan 33/34 (HP).
+    let sun_alt_airless_topo_vb6 = sun_alt_geo_airless + (sun_refraction_arcmin / 60.0) - sun_hp_deg;
+    let moon_alt_airless_topo_vb6 =
+        moon_alt_geo_airless + (moon_refraction_arcmin / 60.0) - moon_hp_deg;
+
     // 4. Semidiameter
     // EVIDENCE from VB6 code (NO ASSUMPTIONS!):
     //
@@ -1267,9 +1276,9 @@ fn calculate_detailed_ephemeris(
         moon_altitude_airless_geo: moon_alt_geo_airless,
         moon_azimuth_airless_geo: moon_azimuth_geo,
 
-        sun_altitude_airless_topo: sun_alt_topo_airless, // Rigorous Topo Airless
+        sun_altitude_airless_topo: sun_alt_airless_topo_vb6, // VB6 Sun.h1 (baris 21)
         sun_azimuth_airless_topo: sun_azimuth_geo,
-        moon_altitude_airless_topo: moon_alt_topo_airless, // Rigorous Topo Airless
+        moon_altitude_airless_topo: moon_alt_airless_topo_vb6, // VB6 Moon.h1 (baris 23)
         moon_azimuth_airless_topo: moon_azimuth_geo,
 
         // Apparent horizontal coordinates (Airless)
@@ -1437,5 +1446,45 @@ mod tests {
 
         let result = calculate_hilal_visibility_command(location, 2024, 1, 32, EngineType::Meeus);
         assert!(result.is_err());
+    }
+}
+
+#[cfg(test)]
+mod airless_topo_vb6_tests {
+    use super::*;
+
+    // Oracle VB6: "VB6 - Hari Ijtima' Hasil Hisab 17 Feb 2026-Sukabumi.txt",
+    // IIAC Pelabuhan Ratu (-7 04' 26", 106 31' 53" BT, 10 m, GMT+7).
+    fn pelabuhan_ratu() -> HilalCalculationResult {
+        let loc = GeoLocation { name: None, latitude: -7.0744, longitude: 106.5314, elevation: 10.0, timezone: 7.0 };
+        calculate_hilal_visibility_command(loc, 2026, 2, 17, EngineType::Meeus).unwrap()
+    }
+
+    fn dms(d: i32, m: i32, s: i32) -> f64 {
+        let v = d.abs() as f64 + m as f64 / 60.0 + s as f64 / 3600.0;
+        if d < 0 || (d == 0 && m < 0) { -v } else { v }
+    }
+
+    #[test]
+    fn baris_21_23_mengikuti_geo2topoh() {
+        // Geo2TopoH = h0 + Ref - Par (Transformasi.bas:49-51).
+        let e = pelabuhan_ratu().ephemeris;
+        let bulan = e.moon_altitude_airless_geo + e.moon_refraction - e.moon_horizontal_parallax;
+        let matahari = e.sun_altitude_airless_geo + e.sun_refraction - e.sun_horizontal_parallax;
+        assert!((e.moon_altitude_airless_topo - bulan).abs() < 1e-9);
+        assert!((e.sun_altitude_airless_topo - matahari).abs() < 1e-9);
+    }
+
+    #[test]
+    fn baris_21_23_dekat_oracle_vb6() {
+        // Toleransi 2': kolom geo desktop sudah selisih ~1,4' dari .txt (ghurub
+        // ~5,5 detik lebih awal). Sebelum perbaikan selisihnya ~34' (refraksi hilang).
+        let e = pelabuhan_ratu().ephemeris;
+        let bulan_vb6 = -dms(1, 6, 2); // baris 23 topo: -1 06' 02"
+        let matahari_vb6 = -(16.0 / 60.0 + 15.0 / 3600.0); // baris 21 topo: -0 16' 15"
+        assert!((e.moon_altitude_airless_topo - bulan_vb6).abs() < 2.0 / 60.0,
+            "baris 23: {} vs {}", e.moon_altitude_airless_topo, bulan_vb6);
+        assert!((e.sun_altitude_airless_topo - matahari_vb6).abs() < 2.0 / 60.0,
+            "baris 21: {} vs {}", e.sun_altitude_airless_topo, matahari_vb6);
     }
 }
