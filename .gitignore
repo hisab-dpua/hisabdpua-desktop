@@ -34,7 +34,6 @@ dist-ssr
 *.pdb
 
 # Rust
-Cargo.lock
 
 # OS generated files
 Thumbs.db
