@@ -64,9 +64,9 @@ jobs:
             ## Al Falak DPUA v__VERSION__ - Hybrid Engine
 
             ### Download Files
-            - macOS Universal (Intel + Apple Silicon): `Al.Falak.DPUA_v__VERSION__-universal.dmg`
-            - Windows x64: `Al.Falak.DPUA_v__VERSION__-x64-setup.exe`
-            - Windows MSI: `Al.Falak.DPUA_v__VERSION__-x64.msi`
+            - macOS Universal (Intel + Apple Silicon): `Al.Falak.DPUA___VERSION___universal.dmg`
+            - Windows x64: `Al.Falak.DPUA___VERSION___x64-setup.exe`
+            - Windows MSI: `Al.Falak.DPUA___VERSION___x64_en-US.msi`
 
             ### Features
             - Dual Calculation Engine (Classic + Modern)

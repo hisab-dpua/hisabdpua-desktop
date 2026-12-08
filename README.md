@@ -8,24 +8,15 @@ Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari da
 
 ## Download
 
-### Versi Terbaru: v2.2.1 (Bug Fixes)
+### Versi Terbaru: v2.2.2
 
-- **macOS (Universal — Intel + Apple Silicon)**: [Al.Falak.DPUA_2.2.1_universal.dmg](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.1/Al.Falak.DPUA_2.2.1_universal.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.2.1_x64-setup.exe](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.1/Al.Falak.DPUA_2.2.1_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.2.1_x64_en-US.msi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/download/v2.2.1/Al.Falak.DPUA_2.2.1_x64_en-US.msi)
+- **macOS (Universal, Intel + Apple Silicon)**: [Al.Falak.DPUA_2.2.2_universal.dmg](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_universal.dmg)
+- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.2.2_x64-setup.exe](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_x64-setup.exe)
+- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.2.2_x64_en-US.msi](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_x64_en-US.msi)
 
-⚠️ **macOS Users**: Aplikasi belum memiliki Apple Developer signature. Lihat [Installation Guide](INSTALLATION.md) untuk cara membuka aplikasi dengan aman.
+**Pengguna macOS**: aplikasi belum memiliki Apple Developer signature. Lihat [Installation Guide](INSTALLATION.md) untuk cara membuka aplikasi dengan aman.
 
-### Versi Sebelumnya
-
-Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases):
-
-- **[v2.2.1 - Bug Fixes](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.2.1)** (Latest)
-- **[v2.2.0 - Verification & Accuracy Fix](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.2.0)**
-- **[v2.1.7 - Hybrid Engine](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.7)**
-- **[v2.1.1 - Stable](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.1)**
-- **[v2.1.0](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases/tag/v2.1.0)**
-- **[Semua Versi](https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/releases)**
+Semua versi tersedia di halaman [GitHub Releases](https://github.com/hisab-dpua/hisabdpua-desktop/releases).
 
 ## Teknologi
 
@@ -34,6 +25,16 @@ Semua versi release tersedia di halaman [GitHub Releases](https://github.com/mub
 - **Astronomi**: Hybrid Engine - Jean Meeus (Classic) & Astronomy-Engine (Modern NASA/JPL)
 
 ## Fitur
+
+### Versi 2.2.2 - Koreksi Kriteria Visibilitas
+
+- **Yallop (1997)**: ARCV dihitung dari tinggi geosentrik tanpa refraksi, sesuai definisi NAO TN 69.
+- **Odeh (2004)**: zona A sampai D tanpa pemotongan ambang; zona C (terlihat dengan alat optik) dihitung terlihat.
+- **Hilal di bawah ufuk atau sebelum ijtimak** ditampilkan sebagai tidak dihitung beserta alasannya.
+- **Mesin Modern**: koordinat geosentrik untuk mencegah paralaks ganda.
+- **Wujudul Hilal**: ijtimak dan maghrib dibandingkan dalam UT.
+- **Ephemeris**: tanggal ikut berganti saat waktu lokal melewati tengah malam.
+- Legenda peta menampilkan zona sesuai kriteria yang dipilih.
 
 ### Versi 2.2.0 - Verification & Accuracy Fix 🔬
 

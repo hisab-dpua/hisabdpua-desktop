@@ -67,14 +67,14 @@ Anda mungkin melihat: **"Windows protected your PC"**
 ### Installer (.exe) atau MSI
 
 **Setup EXE:**
-- Double-click `Al.Falak.DPUA_v2.1.7_x64-setup.exe`
+- Double-click `Al.Falak.DPUA_2.2.2_x64-setup.exe`
 - Ikuti wizard instalasi
 - Aplikasi akan terinstall di `C:\Program Files\Al Falak DPUA\`
 
 **MSI Installer:**
-- Double-click `Al.Falak.DPUA_v2.1.7_x64.msi`
+- Double-click `Al.Falak.DPUA_2.2.2_x64_en-US.msi`
 - Lebih cocok untuk deployment enterprise/IT admin
-- Bisa install silent: `msiexec /i Al.Falak.DPUA_v2.1.7_x64.msi /quiet`
+- Bisa install silent: `msiexec /i Al.Falak.DPUA_2.2.2_x64_en-US.msi /quiet`
 
 ---
 
@@ -111,7 +111,7 @@ sudo apt install libwebkit2gtk-4.1-dev \
   libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
 
 # Clone repository
-git clone https://github.com/mubaroqadb/Al-Falak-DPUA-tauri.git
+git clone https://github.com/hisab-dpua/hisabdpua-desktop.git
 cd Al-Falak-DPUA-tauri/hisab-hilal-tauri
 
 # Install Node dependencies
@@ -206,7 +206,7 @@ Aplikasi ini **TIDAK** mengumpulkan data pribadi Anda. Semua perhitungan dilakuk
 - **Storage** - Save calculation results
 
 ### Open Source
-Source code tersedia di: https://github.com/mubaroqadb/Al-Falak-DPUA-tauri
+Source code tersedia di: https://github.com/hisab-dpua/hisabdpua-desktop
 
 Anda bisa review code atau build sendiri jika tidak percaya dengan binary yang disediakan.
 
@@ -217,7 +217,7 @@ Anda bisa review code atau build sendiri jika tidak percaya dengan binary yang d
 Jika mengalami masalah:
 
 1. **Check dokumentasi** di repository GitHub
-2. **Report issue** di: https://github.com/mubaroqadb/Al-Falak-DPUA-tauri/issues
+2. **Report issue** di: https://github.com/hisab-dpua/hisabdpua-desktop/issues
 3. Include:
    - OS version
    - App version
