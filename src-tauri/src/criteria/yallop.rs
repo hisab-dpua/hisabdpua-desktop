@@ -123,13 +123,14 @@ pub fn evaluate_yallop(
     let sun_geo = crate::astronomy::sun_position(best_time_jd);
     let moon_geo = crate::astronomy::moon_position(best_time_jd);
 
-    // 8. Hitung altitude TOPOSENTRIS (sama seperti Map method)
-    // Moon parallax ~1° signifikan, harus koreksi toposentris
+    // 8. Altitude toposentris (tanpa refraksi) untuk semidiameter toposentrik W'
     let sun_alt = calculate_topocentric_altitude(location, best_time_jd, &sun_geo, true);
     let moon_alt = calculate_topocentric_altitude(location, best_time_jd, &moon_geo, false);
 
-    // 9. Hitung ARCV (Arc of Vision) = topocentric altitude difference
-    let arcv = moon_alt - sun_alt;
+    // 9. ARCV (Yallop 1997 §2): selisih tinggi GEOSENTRIK pusat Matahari dan Bulan,
+    // tanpa refraksi. Versi lama memakai selisih toposentrik.
+    let arcv = geocentric_altitude(location, best_time_jd, &moon_geo)
+        - geocentric_altitude(location, best_time_jd, &sun_geo);
 
     // 10. Hitung Crescent Width (w) menggunakan elongasi geosentris (ARCL)
     // dan koreksi semi-diameter toposentris yang bergantung pada ketinggian.
@@ -227,6 +228,18 @@ fn calculate_topocentric_altitude(
 
     let sin_alt = lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos();
     sin_alt.asin().to_degrees()
+}
+
+/// Tinggi geosentrik tanpa refraksi dari RA/Dec geosentrik.
+fn geocentric_altitude(location: &GeoLocation, jd: f64, pos: &crate::CelestialPosition) -> f64 {
+    let lst_deg =
+        crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, jd) * 15.0;
+    let ha_rad = (lst_deg - pos.right_ascension).to_radians();
+    let lat_rad = location.latitude.to_radians();
+    let dec_rad = pos.declination.to_radians();
+    (lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos())
+        .asin()
+        .to_degrees()
 }
 
 /// Helper: Hitung separasi sudut GEOSENTRIS (ARCL)

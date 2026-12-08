@@ -134,10 +134,12 @@ pub fn evaluate_yallop_for_map_detailed(
     let sun_best = crate::astronomy::sun_position(best_time_jd);
     let moon_best = crate::astronomy::moon_position(best_time_jd);
 
-    // ARCV: Reference uses Topocentric Altitude difference
-    let sun_alt_topo = calculate_altitude(location, best_time_jd, &sun_best, true, true);
-    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_best, true, false);
-    let arcv = moon_alt_topo - sun_alt_topo;
+    // ARCV (Yallop 1997 §2): selisih tinggi GEOSENTRIK pusat Matahari dan Bulan,
+    // tanpa refraksi. Tinggi toposentrik tanpa refraksi hanya untuk semidiameter W'.
+    let sun_alt_geo = airless_altitude(location, best_time_jd, &sun_best, false, true);
+    let moon_alt_geo = airless_altitude(location, best_time_jd, &moon_best, false, false);
+    let arcv = moon_alt_geo - sun_alt_geo;
+    let moon_alt_topo = airless_altitude(location, best_time_jd, &moon_best, true, false);
 
     // ELONGATION (arcl): Is geocentric separation
     let arcl = calculate_geocentric_separation(&sun_best, &moon_best);
@@ -181,8 +183,8 @@ pub fn evaluate_yallop_for_map_detailed(
         best_time_jd,
         lag_time_hours: lag_time * 24.0,
         moon_altitude_at_sunset: moon_alt_at_sunset,
-        moon_altitude_at_best: moon_alt_topo,
-        sun_altitude_at_best: sun_alt_topo,
+        moon_altitude_at_best: moon_alt_geo,
+        sun_altitude_at_best: sun_alt_geo,
         arcl,
         arcv,
         crescent_width: w_topo,
@@ -266,11 +268,16 @@ pub fn evaluate_yallop_for_map(
     let sun_best = crate::astronomy::sun_position(best_time_jd);
     let moon_best = crate::astronomy::moon_position(best_time_jd);
 
-    // ARCV: Reference uses Topocentric Altitude difference (matches Astronomy_Horizon behavior)
-    // Pass is_sun=true/false explicitly
-    let sun_alt_topo = calculate_altitude(location, best_time_jd, &sun_best, true, true);
-    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_best, true, false);
-    let arcv = moon_alt_topo - sun_alt_topo;
+    // ARCV (Yallop 1997 §2): "the geocentric difference in altitude between the
+    // centre of the Sun and the centre of the Moon ..., ignoring the effects of
+    // refraction" (sama dengan proyek rujukan: GeoVector + REFRACTION_NONE).
+    // Versi lama memakai tinggi toposentrik + refraksi sehingga zona bergeser
+    // ~20° ke barat dari peta R.H. van Gent.
+    let sun_alt_geo = airless_altitude(location, best_time_jd, &sun_best, false, true);
+    let moon_alt_geo = airless_altitude(location, best_time_jd, &moon_best, false, false);
+    let arcv = moon_alt_geo - sun_alt_geo;
+    // Tinggi Bulan toposentrik tanpa refraksi, untuk semidiameter toposentrik W'.
+    let moon_alt_topo = airless_altitude(location, best_time_jd, &moon_best, true, false);
 
     // ELONGATION (arcl): Is geocentric separation
     let arcl = calculate_geocentric_separation(&sun_best, &moon_best);
@@ -402,6 +409,39 @@ fn find_next_event(
     Some(t)
 }
 
+/// Tinggi tanpa refraksi: geosentrik, atau toposentrik bila `use_topocentric`.
+fn airless_altitude(
+    location: &GeoLocation,
+    jd: f64,
+    pos: &CelestialPosition,
+    use_topocentric: bool,
+    is_sun: bool,
+) -> f64 {
+    let (ra, dec) = if use_topocentric {
+        let distance_km = if is_sun { pos.distance * 149_597_870.7 } else { pos.distance };
+        let topo = crate::astronomy::topocentric::moon_topocentric_position(
+            location,
+            jd,
+            pos.right_ascension,
+            pos.declination,
+            distance_km,
+            pos.longitude,
+            pos.latitude,
+        );
+        (topo.ra, topo.dec)
+    } else {
+        (pos.right_ascension, pos.declination)
+    };
+    let lst_deg =
+        crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, jd) * 15.0;
+    let ha_rad = (lst_deg - ra).to_radians();
+    let lat_rad = location.latitude.to_radians();
+    let dec_rad = dec.to_radians();
+    (lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos())
+        .asin()
+        .to_degrees()
+}
+
 fn calculate_altitude(
     location: &GeoLocation,
     jd: f64,
@@ -459,4 +499,71 @@ fn calculate_geocentric_separation(p1: &CelestialPosition, p2: &CelestialPositio
 
     let cos_sep = dec1.sin() * dec2.sin() + dec1.cos() * dec2.cos() * (ra1 - ra2).cos();
     cos_sep.clamp(-1.0, 1.0).acos().to_degrees()
+}
+
+#[cfg(test)]
+mod yallop_van_gent_tests {
+    use super::*;
+    use crate::map::color::VisibilityCode as V;
+
+    fn konjungsi(date: &GregorianDate) -> (f64, f64) {
+        // Sama dengan map/generator.rs.
+        let cur = crate::astronomy::conjunction::find_conjunction(date).jd_utc;
+        let prev = crate::astronomy::conjunction::find_conjunction_before(
+            &crate::calendar::jd_to_gregorian(cur - 2.0),
+        )
+        .jd_utc;
+        let next = crate::astronomy::conjunction::find_conjunction_after(
+            &crate::calendar::jd_to_gregorian(cur + 2.0),
+        )
+        .jd_utc;
+        (prev, next)
+    }
+
+    #[test]
+    fn first_visibility_7_feb_2027_dekat_van_gent() {
+        // R.H. van Gent, "First visibility lunar crescent for Ramadan 1448 AH"
+        // (berbasis Yallop 1997), sore 7 Februari 2027: bujur titik awal tiap zona.
+        let van_gent = [(V::A, 4.96), (V::B, 61.16), (V::C, 97.91), (V::D, 116.38), (V::E, 132.22)];
+        let urut = [V::A, V::B, V::C, V::D, V::E];
+        let date = GregorianDate { year: 2027, month: 2, day: 7.0 };
+        let (prev, next) = konjungsi(&date);
+        let mut best: Vec<Option<(f64, f64)>> = vec![None; 5]; // (jd ghurub, bujur)
+        let mut lat = 15.0;
+        while lat <= 30.0 {
+            let mut lon = -180.0;
+            while lon < 180.0 {
+                let loc = GeoLocation { name: None, latitude: lat, longitude: lon, elevation: 0.0, timezone: 0.0 };
+                let (code, jd, _) = evaluate_yallop_for_map(&loc, &date, true, prev, next);
+                if let Some(k) = urut.iter().position(|c| *c == code) {
+                    for i in k..5 {
+                        if best[i].map_or(true, |b| jd < b.0) {
+                            best[i] = Some((jd, lon));
+                        }
+                    }
+                }
+                lon += 0.25;
+            }
+            lat += 0.25;
+        }
+        for (i, (zona, bujur_vg)) in van_gent.iter().enumerate() {
+            let (_, bujur) = best[i].expect("zona tidak ditemukan");
+            assert!((bujur - bujur_vg).abs() < 3.0, "zona {:?}: {} vs van Gent {}", zona, bujur, bujur_vg);
+        }
+    }
+
+    #[test]
+    fn kota_sama_dengan_peta() {
+        // Titik jauh dari batas zona (di batas, selisih q kecil akibat algoritma
+        // terbenam Bulan yang berbeda bisa membalik huruf zona).
+        let date = GregorianDate { year: 2027, month: 2, day: 7.0 };
+        let (prev, next) = konjungsi(&date);
+        for (lat, lon) in [(21.5, 39.75), (23.0, 20.0), (22.5, 85.0), (5.5, 95.25), (-6.25, 106.75)] {
+            let loc = GeoLocation { name: None, latitude: lat, longitude: lon, elevation: 0.0, timezone: 0.0 };
+            let (peta, _, _) = evaluate_yallop_for_map(&loc, &date, true, prev, next);
+            let conj = crate::astronomy::conjunction::find_conjunction(&date).jd_utc;
+            let kota = crate::criteria::yallop::evaluate_yallop(&loc, &date, true, conj);
+            assert_eq!(peta, kota.visibility_code, "lat {} lon {}: q kota {}", lat, lon, kota.q_value);
+        }
+    }
 }
