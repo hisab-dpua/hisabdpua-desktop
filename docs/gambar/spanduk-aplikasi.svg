@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="340" fill="#FBF8EF"/><rect x="8" y="8" width="1184" height="324" fill="none" stroke="#C9A227" stroke-width="1.5"/><rect x="13" y="13" width="1174" height="314" fill="none" stroke="#C9A227" stroke-width="0.6"/><path d="M13 7 L19 13 L13 19 L7 13 Z" fill="#C9A227"/><path d="M1187 7 L1193 13 L1187 19 L1181 13 Z" fill="#C9A227"/><path d="M13 321 L19 327 L13 333 L7 327 Z" fill="#C9A227"/><path d="M1187 321 L1193 327 L1187 333 L1181 327 Z" fill="#C9A227"/><defs><linearGradient id="senja" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#0E2F08"/><stop offset="0.62" stop-color="#1B5E0F"/>
+<stop offset="0.86" stop-color="#8C7A2A"/><stop offset="1" stop-color="#C9A227"/></linearGradient>
+<clipPath id="pn"><rect x="28" y="28" width="420" height="284"/></clipPath></defs>
+<rect x="28" y="28" width="420" height="284" fill="url(#senja)"/>
+<g clip-path="url(#pn)">
+<path d="M60 300 Q238 40 420 300" fill="none" stroke="#F3DE8A" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 6"/>
+<circle cx="238" cy="318" r="46" fill="#E9C766" opacity="0.9"/>
+<rect x="28" y="296" width="420" height="16" fill="#123A0B"/>
+<path d="M28 296 Q120 284 200 293 T448 290 L448 312 L28 312 Z" fill="#0B2706"/>
+<mask id="sb1"><rect x="286" y="144" width="64" height="64" fill="#fff"/><circle cx="324.18" cy="165.02" r="27.900000000000002" fill="#000"/></mask><circle cx="318" cy="176" r="30" fill="#F3DE8A" mask="url(#sb1)"/><circle cx="80" cy="60" r="1.6" fill="#F7EFD0" opacity="0.85"/><circle cx="130" cy="95" r="1.1" fill="#F7EFD0" opacity="0.85"/><circle cx="395" cy="70" r="1.4" fill="#F7EFD0" opacity="0.85"/><circle cx="360" cy="120" r="1.0" fill="#F7EFD0" opacity="0.85"/><circle cx="180" cy="55" r="1.2" fill="#F7EFD0" opacity="0.85"/><circle cx="420" cy="160" r="1.1" fill="#F7EFD0" opacity="0.85"/><circle cx="60" cy="150" r="1.0" fill="#F7EFD0" opacity="0.85"/><circle cx="250" cy="80" r="1.0" fill="#F7EFD0" opacity="0.85"/></g>
+<text x="490" y="92" font-family="Georgia, 'Times New Roman', serif" font-size="20" fill="#5F6B5A">Aplikasi hisab rukyat hilal</text>
+<text x="490" y="148" font-family="Georgia, 'Times New Roman', serif" font-size="50" font-weight="bold" fill="#1B5E0F">Al Falak DPUA</text>
+<line x1="490" y1="168" x2="1160" y2="168" stroke="#C9A227" stroke-width="1.5"/>
+<text x="490" y="210" font-family="Georgia, 'Times New Roman', serif" font-size="24" fill="#1F2A1C">Menghitung posisi hilal untuk menentukan awal bulan Hijriah</text>
+<text x="490" y="250" font-size="17" fill="#5F6B5A">Tujuh kriteria rukyat, peta visibilitas dunia, dan laporan siap cetak.</text>
+<text x="490" y="276" font-size="17" fill="#5F6B5A">Versi 2.2.2 untuk Windows dan macOS. Tersedia dalam bahasa Indonesia,</text>
+<text x="490" y="300" font-size="17" fill="#5F6B5A">Inggris, dan Arab.</text>
+
+</svg>

@@ -1,30 +1,79 @@
-# Al-Falak-DPUA
+<p align="center">
+  <img src="docs/gambar/spanduk-aplikasi.svg" alt="Al Falak DPUA, aplikasi hisab rukyat hilal untuk menentukan awal bulan Hijriah" width="100%">
+</p>
 
-Aplikasi Hisab Rukyat Hilal berbasis Tauri untuk perhitungan awal bulan Hijriah.
+Al Falak DPUA membantu menghitung kapan bulan Hijriah baru dimulai, misalnya awal Ramadhan, Syawal, atau Dzulhijjah. Aplikasi ini menghitung posisi Matahari dan Bulan saat Matahari terbenam di lokasi mana pun, lalu menilai apakah hilal (sabit Bulan pertama) sudah memenuhi kriteria rukyat yang dipakai berbagai lembaga. Hasilnya tampil sebagai laporan, peta visibilitas dunia, dan berkas yang bisa dicetak atau diolah lebih lanjut.
 
-## Deskripsi
+## Unduh
 
-Aplikasi ini menggunakan algoritma astronomi untuk menghitung posisi Matahari dan Bulan, serta menerapkan berbagai kriteria rukyat hilal untuk menentukan awal bulan Hijriah.
+| Sistem operasi | Berkas | Keterangan |
+|---|---|---|
+| macOS (Intel dan Apple Silicon) | [Al.Falak.DPUA_2.2.2_universal.dmg](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_universal.dmg) | Buka dmg, lalu seret aplikasi ke folder Applications. |
+| Windows 64-bit | [Al.Falak.DPUA_2.2.2_x64-setup.exe](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_x64-setup.exe) | Penginstal biasa, cukup klik dua kali. |
+| Windows 64-bit (MSI) | [Al.Falak.DPUA_2.2.2_x64_en-US.msi](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_x64_en-US.msi) | Untuk pemasangan di banyak komputer sekaligus. |
 
-## Download
+Aplikasi macOS belum ditandatangani Apple Developer, sehingga macOS akan menampilkan peringatan saat aplikasi pertama kali dibuka. Klik kanan pada aplikasi, pilih **Open**, lalu pilih **Open** sekali lagi. Cara lain dijelaskan di [panduan instalasi](INSTALLATION.md). Semua versi tersedia di halaman [Releases](https://github.com/hisab-dpua/hisabdpua-desktop/releases).
 
-### Versi Terbaru: v2.2.2
+## Cara kerja
 
-- **macOS (Universal, Intel + Apple Silicon)**: [Al.Falak.DPUA_2.2.2_universal.dmg](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_universal.dmg)
-- **Windows (x64 Setup)**: [Al.Falak.DPUA_2.2.2_x64-setup.exe](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_x64-setup.exe)
-- **Windows (x64 MSI)**: [Al.Falak.DPUA_2.2.2_x64_en-US.msi](https://github.com/hisab-dpua/hisabdpua-desktop/releases/download/v2.2.2/Al.Falak.DPUA_2.2.2_x64_en-US.msi)
+<p align="center">
+  <img src="docs/gambar/cara-kerja.svg" alt="Empat langkah penggunaan aplikasi" width="100%">
+</p>
 
-**Pengguna macOS**: aplikasi belum memiliki Apple Developer signature. Lihat [Installation Guide](INSTALLATION.md) untuk cara membuka aplikasi dengan aman.
+Pengguna cukup memilih kota atau memasukkan koordinat markaz, lalu menentukan tanggal. Aplikasi menghitung posisi Matahari dan Bulan pada saat Matahari terbenam, menilai hasilnya dengan setiap kriteria, dan menampilkan kesimpulan untuk masing-masing kriteria.
 
-Semua versi tersedia di halaman [GitHub Releases](https://github.com/hisab-dpua/hisabdpua-desktop/releases).
+## Kriteria yang tersedia
 
-## Teknologi
+<p align="center">
+  <img src="docs/gambar/kriteria.svg" alt="Batas tinggi dan elongasi hilal untuk setiap kriteria" width="100%">
+</p>
 
-- **Frontend**: Vanilla JavaScript ES6+, HTML, CSS
-- **Backend**: Rust dengan Tauri 2.0
-- **Astronomi**: Hybrid Engine - Jean Meeus (Classic) & Astronomy-Engine (Modern NASA/JPL)
+Setiap lembaga memakai kriteria sendiri untuk menentukan awal bulan. Karena itu hasil antarkriteria bisa berbeda pada hari yang sama. Grafik di atas memperlihatkan contoh nyata dari Jakarta: pada 6 Februari 2027 hilal masih di bawah ufuk, sedangkan pada 7 Februari 2027 hilal sudah melewati batas MABIMS, Turki, dan KHGT.
 
-## Fitur
+| Kriteria | Syarat utama | Dipakai oleh |
+|---|---|---|
+| MABIMS | Tinggi hilal minimal 3° dan elongasi minimal 6,4° | Kementerian Agama RI dan negara anggota MABIMS |
+| Wujudul Hilal | Ijtimak terjadi sebelum Matahari terbenam dan Bulan terbenam setelah Matahari | Kriteria yang lama dipakai Muhammadiyah |
+| KHGT | Tinggi minimal 5° dan elongasi minimal 8° di satu tempat mana pun di dunia, dengan ijtimak sebelum pukul 24:00 UTC | Kalender Hijriah Global Tunggal (Muhammadiyah) |
+| Turki (Diyanet) | Tinggi minimal 5° dan elongasi minimal 8° | Kepresidenan Urusan Agama Turki |
+| Ijtimak Qabla Ghurub | Ijtimak terjadi sebelum Matahari terbenam | Sebagian kalender hisab |
+| Yallop | Perkiraan peluang hilal terlihat, zona A sampai F | Kriteria visibilitas internasional (Yallop, 1997) |
+| Odeh | Perkiraan peluang hilal terlihat, zona A sampai D | Kriteria visibilitas internasional (Odeh, 2004) |
+
+## Contoh hasil: awal Ramadhan 1448 H
+
+<p align="center">
+  <a href="docs/contoh/ramadhan-1448/README.md"><img src="docs/contoh/ramadhan-1448/gambar/spanduk.svg" alt="Contoh hasil awal Ramadhan 1448 H" width="100%"></a>
+</p>
+
+Halaman [contoh Ramadhan 1448 H](docs/contoh/ramadhan-1448/README.md) memperlihatkan hasil lengkap aplikasi ini untuk satu kasus nyata: garis waktu ijtimak sampai 1 Ramadhan, posisi hilal di ufuk, hasil di lima kota, dua belas peta visibilitas, dan berkas ekspor yang bisa diunduh.
+
+<p align="center">
+  <a href="docs/contoh/ramadhan-1448/peta/2027-02-07-odeh.png"><img src="docs/contoh/ramadhan-1448/peta/2027-02-07-odeh.png" alt="Peta visibilitas hilal kriteria Odeh, 7 Februari 2027" width="100%"></a>
+  <br><sub>Peta visibilitas kriteria Odeh pada 7 Februari 2027. Hijau tua: terlihat dengan mata telanjang. Hijau muda: dengan alat optik, mungkin juga mata telanjang. Kuning: hanya dengan alat optik.</sub>
+</p>
+
+## Fitur utama
+
+- **Dua mesin hitung.** Mesin Classic memakai algoritma Jean Meeus yang dipakai Al Falak versi lama (VB6), sedangkan mesin Modern memakai Astronomy Engine yang setara data NASA/JPL. Pengguna dapat berpindah mesin kapan saja.
+- **Peta visibilitas dunia** untuk kriteria MABIMS, Yallop, Odeh, dan Turki, lengkap dengan kontur umur Bulan dan tinggi hilal.
+- **Laporan lengkap** berisi waktu ijtimak, waktu terbenam Matahari dan Bulan, tinggi hilal, elongasi, umur Bulan, dan arah hilal, baik geosentrik maupun toposentrik.
+- **Ekspor** ke PDF, CSV, dan teks untuk dicetak atau diolah di spreadsheet.
+- **Kalender Hijriah dan hari pasaran Jawa** (Legi, Pahing, Pon, Wage, Kliwon) pada seluruh keluaran.
+- **Tiga bahasa:** Indonesia, Inggris, dan Arab, dengan label zona waktu WIB, WITA, dan WIT.
+
+## Untuk pengembang
+
+Aplikasi dibangun dengan Tauri 2: antarmuka memakai HTML, CSS, dan JavaScript, sedangkan seluruh perhitungan astronomi ditulis dalam Rust. Untuk menjalankan dari kode sumber diperlukan Node.js, pnpm, dan Rust.
+
+```bash
+pnpm install
+pnpm tauri dev      # menjalankan aplikasi dalam mode pengembangan
+pnpm tauri build    # membuat penginstal
+```
+
+<details>
+<summary><b>Riwayat versi</b></summary>
 
 ### Versi 2.2.2 - Koreksi Kriteria Visibilitas
 
@@ -36,7 +85,7 @@ Semua versi tersedia di halaman [GitHub Releases](https://github.com/hisab-dpua/
 - **Ephemeris**: tanggal ikut berganti saat waktu lokal melewati tengah malam.
 - Legenda peta menampilkan zona sesuai kriteria yang dipilih.
 
-### Versi 2.2.0 - Verification & Accuracy Fix 🔬
+### Versi 2.2.0 - Verification & Accuracy Fix
 
 - **Verifikasi Odeh & Yallop**: Panel verifikasi baru untuk membandingkan hasil Menu (single-point) vs Peta (map) pada 12 lokasi uji global (Jakarta, Surabaya, Mecca, Dubai, New York, LA, Anchorage, London, Paris, Cairo, Tokyo, Sydney)
 - **Fix Moonset Western Hemisphere**: Perbaikan kalkulasi moonset untuk zona waktu barat (tz < -6) di mana sore lokal jatuh pada hari UT berikutnya. Algoritma VB6 port dipertahankan utuh, koreksi ditangani di sisi pemanggil (call-site fix)
@@ -44,7 +93,7 @@ Semua versi tersedia di halaman [GitHub Releases](https://github.com/hisab-dpua/
 - **Perbaikan Zona I/J Odeh**: Distinsi akurat antara zona I (setelah konjungsi, lag negatif) dan zona J (sebelum konjungsi, lag negatif) menggunakan parameter conjunction_jd
 - **Hasil Verifikasi**: Odeh 100% match (8/8 lokasi), Yallop 100% match (8/8 lokasi) antara metode Menu dan Peta
 
-### Versi 2.1.7 - Hybrid Engine 🚀
+### Versi 2.1.7 - Hybrid Engine
 
 - **Dual Calculation Engine**: Pilih antara Classic (Jean Meeus) atau Modern (Astronomy-Engine) dengan NASA/JPL DE430/431 ephemeris precision
 - **Advanced Physics Models**:
@@ -60,7 +109,10 @@ Semua versi tersedia di halaman [GitHub Releases](https://github.com/hisab-dpua/
 - Validasi ketat terhadap hasil referensi VB6
 - Label zona waktu dinamis (WIB, WITA, WIT) berdasarkan offset lokasi
 
-## Arsitektur Hybrid Engine (v2.1.7+)
+</details>
+
+<details>
+<summary><b>Arsitektur dua mesin hitung</b></summary>
 
 Sejak versi 2.1.7, aplikasi memperkenalkan **arsitektur dual-engine** yang memungkinkan pengguna memilih mesin kalkulasi sesuai kebutuhan:
 
@@ -103,11 +155,13 @@ Implementasi multiple model untuk koreksi rotasi Bumi:
 
 Pengguna dapat beralih mesin kalkulasi secara real-time melalui UI tanpa restart aplikasi. Preferensi disimpan di localStorage dan diterapkan pada semua perhitungan.
 
-## Perbedaan Algoritma & Formula (Tauri vs VB6)
+</details>
+
+<details>
+<summary><b>Perbedaan algoritma dengan Al Falak VB6</b></summary>
 
 Analisis ini membedah perbedaan fundamental antara aplikasi **Al Falak DPUA-tauri** terbaru dengan versi **VB6** (Legacy). Secara garis besar, Tauri dibangun sebagai "Super-Symmetric Port" yang meniru logika VB6, namun dengan **peningkatan pada sisi ketelitian numerik dan arsitektur modern**.
 
----
 
 ## 1. Perbedaan Fondasi Arsitektur
 
@@ -120,7 +174,6 @@ Analisis ini membedah perbedaan fundamental antara aplikasi **Al Falak DPUA-taur
 | **Algoritma Konjungsi** | Geosentrik (Meeus Series) | Toposentrik (Newton-Raphson Iteration) |
 | **Eksekusi & Modul**    | Single-threaded (VB6)     | Multi-threaded (Rust Modules)          |
 
----
 
 ## 2. Perbedaan Algoritma Utama
 
@@ -176,14 +229,16 @@ Untuk menjaga kepercayaan pengguna terhadap hasil hisab tradisional, implementas
 - 55 test cases lulus
 - Perbandingan VB6: Selisih Moon Altitude < 0.06°, Elongation < 0.05°
 
----
 
 > [!IMPORTANT]
 > **Kesimpulan:** Perbedaan utama bukan terletak pada "rumus mana yang dipakai" (karena keduanya berbasis Jean Meeus), melainkan pada **ketelitian eksekusi** (Numerics) dan **penanganan bug-paralaks** yang ada pada versi lama yang kini telah distandarisasi di versi Tauri.
 
 ---
 
-## 3. Bug yang Ditemukan pada VB6 Export File
+</details>
+
+<details>
+<summary><b>Catatan bug pada berkas ekspor VB6</b></summary>
 
 Selama proses validasi silang (_cross-validation_) antara implementasi Rust/Tauri dan data ekspor VB6, ditemukan **bug sistematis** pada file ekspor VB6 yang mempengaruhi nilai **Topocentric Altitude (Airless)** untuk Matahari dan Bulan.
 
@@ -191,11 +246,11 @@ Selama proses validasi silang (_cross-validation_) antara implementasi Rust/Taur
 
 | Item           | Detail                                                                                     |
 | :------------- | :----------------------------------------------------------------------------------------- |
-| **Lokasi Bug** | VB6 Export File — Row 21 (Topocentric Altitude, Airless)                                   |
+| **Lokasi Bug** | VB6 Export File, Row 21 (Topocentric Altitude, Airless)                                   |
 | **Penyebab**   | Nilai di-_copy_ dari Row 29 (Geocentric) alih-alih dihitung sebagai Topocentric            |
 | **Dampak**     | Data Airless Topocentric = Airy Geocentric (identik), yang **tidak mungkin secara fisika** |
 | **Tipe Bug**   | _Copy-paste bug_ pada `frm23DataHilal.frm` (DataArray assignment)                          |
-| **Cakupan**    | Sistematis — terjadi di **semua lokasi** yang diuji                                        |
+| **Cakupan**    | Sistematis, terjadi di **semua lokasi** yang diuji                                        |
 
 ### 3.2 Bukti: Multi-City Validation
 
@@ -212,11 +267,11 @@ Ini menunjukkan bahwa **Airless Topocentric = Airy Geocentric** (nilai identik),
 
 | Kota        | Sun Airless Topo (VB6 Export) | Sun Airy Geo (VB6 Export) | Identik? |
 | :---------- | :---------------------------- | :------------------------ | :------: |
-| Jakarta     | Sama persis                   | Sama persis               |  ✅ BUG  |
-| Surabaya    | Sama persis                   | Sama persis               |  ✅ BUG  |
-| Makassar    | Sama persis                   | Sama persis               |  ✅ BUG  |
-| Banjarmasin | Sama persis                   | Sama persis               |  ✅ BUG  |
-| Jayapura    | Sama persis                   | Sama persis               |  ✅ BUG  |
+| Jakarta     | Sama persis                   | Sama persis               |  ya  |
+| Surabaya    | Sama persis                   | Sama persis               |  ya  |
+| Makassar    | Sama persis                   | Sama persis               |  ya  |
+| Banjarmasin | Sama persis                   | Sama persis               |  ya  |
+| Jayapura    | Sama persis                   | Sama persis               |  ya  |
 
 ### 3.3 Formula yang Benar (dari VB6 Source Code)
 
@@ -241,8 +296,8 @@ Data dari VB6 Row 25 (_Apparent Airless_) menunjukkan nilai **topocentric yang b
 
 | Parameter                    | VB6 Row 21 (Bug) | VB6 Row 25 (Benar) | Rust/Tauri |
 | :--------------------------- | :--------------- | :----------------- | :--------- |
-| Sun Altitude (Airless Topo)  | -0°16'15" ❌     | **-0°51'37"** ✅   | -0°50'5"   |
-| Moon Altitude (Airless Topo) | -1°6'2" ❌       | **-1°41'5"** ✅    | -1°39'55"  |
+| Sun Altitude (Airless Topo)  | -0°16'15" (keliru)     | **-0°51'37"** (benar)   | -0°50'5"   |
+| Moon Altitude (Airless Topo) | -1°6'2" (keliru)       | **-1°41'5"** (benar)    | -1°39'55"  |
 
 ### 3.5 Hasil Validasi Setelah Koreksi
 
@@ -266,9 +321,11 @@ Bug terletak pada file `frm23DataHilal.frm` di bagian _DataArray assignment_ unt
 
 ---
 
-**Al Falak DPUA** bukan sekadar baris kode dan kalkulasi matematis. Ia adalah wujud ikhtiar untuk menyingkap tabir langit, membawa kepastian di cakrawala, dan menjadi pendamping setia bagi setiap jiwa yang rindu akan ketepatan dalam beribadah.
+</details>
 
-Semoga setiap perhitungan yang terlahir dari sini menjadi cahaya yang membimbing umat menuju rida-Nya.
+## Penutup
 
-> _"Dan Dialah yang menjadikan matahari bersinar dan bulan bercahaya, dan Dialah yang menetapkan tempat-tempat orbitnya, agar kamu mengetahui bilangan tahun dan perhitungan (waktu)."_
-> — **(QS. Yunus: 5)**
+Al Falak DPUA adalah ikhtiar untuk menyingkap tabir langit dan membawa kepastian di cakrawala, agar setiap orang yang ingin beribadah tepat waktu memiliki pegangan perhitungan yang dapat dipercaya. Semoga setiap perhitungan yang lahir dari aplikasi ini menjadi cahaya yang membimbing umat menuju rida-Nya.
+
+> _"Dialah yang menjadikan matahari bersinar dan bulan bercahaya, dan Dialah yang menetapkan tempat-tempat orbitnya, agar kamu mengetahui bilangan tahun dan perhitungan (waktu)."_
+> (QS. Yunus: 5)
