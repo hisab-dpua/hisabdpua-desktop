@@ -146,39 +146,31 @@ pub fn evaluate_odeh_for_map_detailed(
     let moon_az = calculate_azimuth(location, best_time_jd, &moon_topo);
     let daz = (sun_az - moon_az).abs();
 
-    let cos_arcv = arcl_topo.to_radians().cos() / daz.to_radians().cos();
-    let arcv = cos_arcv.clamp(-1.0, 1.0).acos().to_degrees();
+    // ARCV (Odeh 2004): selisih tinggi toposentrik Matahari-Bulan, airless (tanpa
+    // refraksi), pada best time; dihitung langsung, bukan dari ARCL dan DAZ.
+    let arcv = airless_altitude(location, best_time_jd, &moon_topo)
+        - airless_altitude(location, best_time_jd, &sun_topo);
 
     let earth_radius_km = 6378.14;
     let hp_rad = (earth_radius_km / moon_best.distance).asin();
     let k_yallop = 0.27245;
     let sd_arcmin = hp_rad.to_degrees() * 60.0 * k_yallop;
 
-    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_topo);
+    let moon_alt_topo = airless_altitude(location, best_time_jd, &moon_topo);
     let sd_topo = sd_arcmin * (1.0 + moon_alt_topo.to_radians().sin() * hp_rad.sin());
     let w_topo = sd_topo * (1.0 - arcl_topo.to_radians().cos());
 
     let v_value =
         arcv - (7.1651 - 6.3226 * w_topo + 0.7319 * w_topo.powi(2) - 0.1018 * w_topo.powi(3));
 
-    let sun_alt_topo = calculate_altitude(location, best_time_jd, &sun_topo);
+    let sun_alt_topo = airless_altitude(location, best_time_jd, &sun_topo);
 
-    let visibility_code = if v_value >= 5.65 {
-        VisibilityCode::A
-    } else if v_value >= 2.00 {
-        VisibilityCode::C
-    } else if v_value >= -0.96 {
-        VisibilityCode::E
-    } else {
-        VisibilityCode::F
-    };
-
-    let is_visible = matches!(visibility_code, VisibilityCode::A | VisibilityCode::B | VisibilityCode::C);
+    let (visibility_code, zona, is_visible) = crate::criteria::odeh::odeh_zone(v_value);
 
     OdehMapResult {
         is_visible,
         visibility_code,
-        visibility_type: format!("{:?}", visibility_code),
+        visibility_type: format!("Odeh {}", zona),
         observation_jd: sun_event_jd,
         best_time_jd,
         lag_time_hours: lag_time * 24.0,
@@ -277,9 +269,10 @@ pub fn evaluate_odeh_for_map(
     let moon_az = calculate_azimuth(location, best_time_jd, &moon_topo);
     let daz = (sun_az - moon_az).abs();
 
-    // ARCV (Odeh): Calculated from ARCL and DAZ
-    let cos_arcv = arcl_topo.to_radians().cos() / daz.to_radians().cos();
-    let arcv = cos_arcv.clamp(-1.0, 1.0).acos().to_degrees();
+    // ARCV (Odeh 2004): selisih tinggi toposentrik Matahari-Bulan, airless (tanpa
+    // refraksi), pada best time; dihitung langsung, bukan dari ARCL dan DAZ.
+    let arcv = airless_altitude(location, best_time_jd, &moon_topo)
+        - airless_altitude(location, best_time_jd, &sun_topo);
 
     // Semi-diameter and topocentric width
     let earth_radius_km = 6378.14;
@@ -287,7 +280,7 @@ pub fn evaluate_odeh_for_map(
     let k_yallop = 0.27245;
     let sd_arcmin = hp_rad.to_degrees() * 60.0 * k_yallop;
 
-    let moon_alt_topo = calculate_altitude(location, best_time_jd, &moon_topo);
+    let moon_alt_topo = airless_altitude(location, best_time_jd, &moon_topo);
     let sd_topo = sd_arcmin * (1.0 + moon_alt_topo.to_radians().sin() * hp_rad.sin());
     let w_topo = sd_topo * (1.0 - arcl_topo.to_radians().cos());
 
@@ -296,16 +289,8 @@ pub fn evaluate_odeh_for_map(
     let v_value =
         arcv - (7.1651 - 6.3226 * w_topo + 0.7319 * w_topo.powi(2) - 0.1018 * w_topo.powi(3));
 
-    // 9. Determine visibility code (Thresholds from reference)
-    let result = if v_value >= 5.65 {
-        VisibilityCode::A // Easily Visible (Naked Eye)
-    } else if v_value >= 2.00 {
-        VisibilityCode::C // Visible with Optical Aid
-    } else if v_value >= -0.96 {
-        VisibilityCode::E // Optical Aid Required (Telescope)
-    } else {
-        VisibilityCode::F // Not Visible
-    };
+    // 9. Zona Odeh 2004 (lihat criteria::odeh::odeh_zone)
+    let (result, _, _) = crate::criteria::odeh::odeh_zone(v_value);
 
     (result, sun_event_jd, moon_alt_at_sunset)
 }
@@ -430,6 +415,18 @@ fn calculate_azimuth(location: &GeoLocation, jd: f64, pos: &CelestialPosition) -
         az_deg += 360.0;
     }
     az_deg
+}
+
+/// Tinggi tanpa refraksi dari RA/Dec yang diberikan.
+fn airless_altitude(location: &GeoLocation, jd: f64, pos: &CelestialPosition) -> f64 {
+    let lst_deg =
+        crate::astronomy::topocentric::local_sidereal_time_hours(location.longitude, jd) * 15.0;
+    let ha_rad = (lst_deg - pos.right_ascension).to_radians();
+    let lat_rad = location.latitude.to_radians();
+    let dec_rad = pos.declination.to_radians();
+    (lat_rad.sin() * dec_rad.sin() + lat_rad.cos() * dec_rad.cos() * ha_rad.cos())
+        .asin()
+        .to_degrees()
 }
 
 fn calculate_altitude(location: &GeoLocation, jd: f64, pos: &CelestialPosition) -> f64 {

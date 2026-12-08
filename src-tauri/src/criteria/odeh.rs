@@ -134,8 +134,11 @@ pub fn evaluate_odeh(
     // Ini adalah perbedaan sudut antara vektor posisi matahari dan bulan
     let arcl = calculate_topocentric_elongation(sun_ra, sun_dec, moon_ra, moon_dec);
 
-    // Hitung ARCV menggunakan formula Odeh: acos(cos(ARCL) / cos(DAZ))
-    let arcv = calculate_arcv_odeh(arcl, daz);
+    // ARCV (Odeh 2004, Exp. Astron. 18:39-64): "the angular difference in altitude
+    // between the Sun and the Moon", airless dan toposentrik, pada best time.
+    // Dihitung langsung dari tinggi toposentrik (tanpa refraksi), bukan diturunkan
+    // dari ARCL dan DAZ.
+    let arcv = moon_alt - sun_alt;
 
     // Hitung semi-diameter bulan (geosentris) pada Best Time
     let moon_distance = crate::astronomy::moon_position(best_time_jd).distance; // dalam km
@@ -156,8 +159,8 @@ pub fn evaluate_odeh(
     // Hitung q value
     let q = arcv - threshold;
 
-    // Evaluasi visibilitas berdasarkan q value (Odeh 2004 thresholds)
-    let (code, is_visible) = evaluate_q_value(q);
+    // Evaluasi visibilitas berdasarkan zona Odeh 2004 (A-D)
+    let (code, zona, is_visible) = odeh_zone(q);
 
     // DEBUG: Log complete Odeh evaluation
     eprintln!(
@@ -173,7 +176,7 @@ pub fn evaluate_odeh(
         crescent_width,
         q_value: q,
         visibility_code: code,
-        visibility_type: format!("{:?}", code),
+        visibility_type: format!("Odeh {}", zona),
         observation_jd: best_time_jd,
     }
 }
@@ -192,15 +195,8 @@ fn calculate_odeh_threshold(w_arcmin: f64) -> f64 {
         w_arcmin, threshold
     );
 
-    // Clamp threshold to reasonable range to avoid extreme values
-    threshold.clamp(0.5, 15.0)
-}
-
-/// Hitung ARCV menggunakan formula Odeh: acos(cos(ARCL) / cos(DAZ))
-fn calculate_arcv_odeh(arcl: f64, daz: f64) -> f64 {
-    let cos_arcv = (arcl * DEG2RAD).cos() / (daz * DEG2RAD).cos();
-    let cos_arcv = cos_arcv.clamp(-1.0, 1.0);
-    cos_arcv.acos() * RAD2DEG
+    // Tanpa pembatasan (clamp): Odeh (2004) memakai polinom apa adanya.
+    threshold
 }
 
 /// Hitung topocentric elongation (ARCL) - vector angle antara sun dan moon
@@ -278,16 +274,27 @@ fn calculate_azimuth_altitude(ra: f64, dec: f64, location: &GeoLocation, jd: f64
 /// - Zone C (Optical Aid): 2 <= q < 5.65
 /// - Zone E (Not visible with telescope): -0.96 <= q < 2
 /// - Zone F (Not visible): q < -0.96
-fn evaluate_q_value(q: f64) -> (VisibilityCode, bool) {
-    if q >= 5.65 {
-        (VisibilityCode::A, true)
-    } else if q >= 2.0 {
-        (VisibilityCode::C, true)
-    } else if q >= -0.96 {
-        (VisibilityCode::E, false)
+/// Zona Odeh (2004): A V >= 5,65 (mata telanjang); B 2 <= V < 5,65 (alat optik,
+/// bisa juga mata telanjang); C -0,96 <= V < 2 (hanya alat optik); D V < -0,96
+/// (tidak terlihat walau dengan alat optik).
+///
+/// Mengembalikan (kode warna, nama zona Odeh, terlihat?). Kode warna memakai skala
+/// bersama peta menurut ARTI zona: A->A, B->B, C->D (hanya alat optik), D->F.
+pub fn odeh_zone(v: f64) -> (VisibilityCode, &'static str, bool) {
+    if v >= 5.65 {
+        (VisibilityCode::A, "A", true)
+    } else if v >= 2.0 {
+        (VisibilityCode::B, "B", true)
+    } else if v >= -0.96 {
+        (VisibilityCode::D, "C", true)
     } else {
-        (VisibilityCode::F, false)
+        (VisibilityCode::F, "D", false)
     }
+}
+
+fn evaluate_q_value(q: f64) -> (VisibilityCode, bool) {
+    let (code, _, visible) = odeh_zone(q);
+    (code, visible)
 }
 
 /// Helper: Hitung altitude matahari pada saat maghrib
@@ -380,5 +387,45 @@ mod tests {
         let (code, visible) = evaluate_q_value(-5.0);
         assert!(!visible);
         assert_eq!(code, VisibilityCode::F);
+    }
+}
+
+#[cfg(test)]
+mod odeh_2004_tests {
+    use super::*;
+    use crate::map::color::VisibilityCode as V;
+
+    #[test]
+    fn zona_sesuai_makalah() {
+        // Odeh 2004: A V>=5,65; B 2<=V<5,65; C -0,96<=V<2; D V<-0,96.
+        assert_eq!(odeh_zone(5.65), (V::A, "A", true));
+        assert_eq!(odeh_zone(5.64), (V::B, "B", true));
+        assert_eq!(odeh_zone(2.0), (V::B, "B", true));
+        assert_eq!(odeh_zone(1.99), (V::D, "C", true)); // C: terlihat dengan alat optik
+        assert_eq!(odeh_zone(-0.96), (V::D, "C", true));
+        assert_eq!(odeh_zone(-0.97), (V::F, "D", false));
+    }
+
+    #[test]
+    fn arcv_selisih_langsung_tinggi_toposentrik() {
+        let loc = GeoLocation { name: None, latitude: 21.4225, longitude: 39.8262, elevation: 0.0, timezone: 3.0 };
+        let date = GregorianDate { year: 2027, month: 2, day: 7.0 };
+        let conj = crate::astronomy::conjunction::find_conjunction(&date).jd_utc;
+        let r = evaluate_odeh(&loc, &date, true, conj);
+        assert!((r.arcv - (r.moon_altitude - r.sun_altitude)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn kota_sama_dengan_peta() {
+        let date = GregorianDate { year: 2027, month: 2, day: 7.0 };
+        let cur = crate::astronomy::conjunction::find_conjunction(&date).jd_utc;
+        let prev = crate::astronomy::conjunction::find_conjunction_before(&crate::calendar::jd_to_gregorian(cur - 2.0)).jd_utc;
+        let next = crate::astronomy::conjunction::find_conjunction_after(&crate::calendar::jd_to_gregorian(cur + 2.0)).jd_utc;
+        for (lat, lon) in [(21.5, 39.75), (23.0, 20.0), (5.5, 95.25), (-6.25, 106.75), (10.0, -60.0)] {
+            let loc = GeoLocation { name: None, latitude: lat, longitude: lon, elevation: 0.0, timezone: 0.0 };
+            let (peta, _, _) = crate::criteria::odeh_map::evaluate_odeh_for_map(&loc, &date, true, prev, next);
+            let kota = evaluate_odeh(&loc, &date, true, cur);
+            assert_eq!(peta, kota.visibility_code, "lat {} lon {}: V kota {}", lat, lon, kota.q_value);
+        }
     }
 }

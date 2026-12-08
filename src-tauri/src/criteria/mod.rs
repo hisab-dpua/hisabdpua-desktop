@@ -236,28 +236,39 @@ pub fn evaluate_all_criteria(
 
     // Evaluasi Odeh - Default to true for is_evening as it's the standard for Hilal calculation
     let odeh_result = evaluate_odeh(location, date, true, conjunction_jd);
-    // Map visibility code to a more readable format
-    let odeh_visibility_label = match odeh_result.visibility_code {
-        crate::map::color::VisibilityCode::A => "Easily Visible",
-        crate::map::color::VisibilityCode::C => "Visible (Optical Aid)",
-        crate::map::color::VisibilityCode::E => "Visible (Exceptional Acuity)",
-        _ => "Not Visible",
+    // Label zona Odeh (2004). Kode warna dipetakan menurut arti zona (lihat
+    // odeh::odeh_zone): A->A, B->B, C->D, D->F.
+    let odeh_visibility_label = match below_horizon_reason(odeh_result.visibility_code) {
+        Some(_) => "Not computed".to_string(),
+        None => match odeh_result.visibility_code {
+            crate::map::color::VisibilityCode::A => "Zone A: Visible by naked eye".to_string(),
+            crate::map::color::VisibilityCode::B => {
+                "Zone B: Visible by optical aid, could be seen by naked eye".to_string()
+            }
+            crate::map::color::VisibilityCode::D => "Zone C: Visible by optical aid only".to_string(),
+            _ => "Zone D: Not visible even by optical aid".to_string(),
+        },
     };
     let odeh_params = vec![
         CriterionParameter::new("ARCV", odeh_result.arcv, "°", 0.0),
         CriterionParameter::new("Crescent Width", odeh_result.crescent_width, "'", 0.0),
-        CriterionParameter::new("Q-Value", odeh_result.q_value, "", -0.96), // Updated reference threshold
+        // Batas bawah zona C (terlihat dengan alat optik), Odeh 2004.
+        CriterionParameter::new("V-Value", odeh_result.q_value, "", -0.96),
     ];
+    let odeh_details = match below_horizon_reason(odeh_result.visibility_code) {
+        Some(reason) => format!("Not computed: {}", reason),
+        None => format!(
+            "ARCV: {:.2}°, Width: {:.2}', V: {:.3}",
+            odeh_result.arcv, odeh_result.crescent_width, odeh_result.q_value
+        ),
+    };
     results.insert(
         "Odeh".to_string(),
         VisibilityResult::with_parameters(
             "Odeh",
             odeh_result.is_visible,
-            odeh_visibility_label,
-            &format!(
-                "ARCV: {:.2}°, Width: {:.2}', q-value: {:.3}",
-                odeh_result.arcv, odeh_result.crescent_width, odeh_result.q_value
-            ),
+            &odeh_visibility_label,
+            &odeh_details,
             odeh_params,
         ),
     );
@@ -335,21 +346,44 @@ pub fn evaluate_all_criteria(
     let yallop_params = vec![
         CriterionParameter::new("ARCV", yallop_result.arcv, "°", 0.0),
         CriterionParameter::new("Crescent Width", yallop_result.crescent_width, "'", 0.0),
-        CriterionParameter::new("Q-Value", yallop_result.q_value, "", -0.211),
+        // Batas bawah zona D (terlihat dengan alat optik), Yallop 1997.
+        CriterionParameter::new("Q-Value", yallop_result.q_value, "", -0.232),
     ];
+    let (yallop_label, yallop_details) = match below_horizon_reason(yallop_result.visibility_code) {
+        Some(reason) => ("Not computed".to_string(), format!("Not computed: {}", reason)),
+        None => (
+            format!("Zone {}", yallop_result.visibility_type),
+            format!(
+                "ARCV: {:.2}°, Width: {:.2}', q-value: {:.3}",
+                yallop_result.arcv, yallop_result.crescent_width, yallop_result.q_value
+            ),
+        ),
+    };
     results.insert(
         "Yallop".to_string(),
         VisibilityResult::with_parameters(
             "Yallop",
             yallop_result.is_visible,
-            &format!("Zone {}", yallop_result.visibility_type),
-            &format!(
-                "ARCV: {:.2}°, Width: {:.2}', q-value: {:.3}",
-                yallop_result.arcv, yallop_result.crescent_width, yallop_result.q_value
-            ),
+            &yallop_label,
+            &yallop_details,
             yallop_params,
         ),
     );
 
     results
+}
+
+/// Hilal di bawah ufuk atau sebelum ijtima': q (Yallop) dan V (Odeh) tidak
+/// terdefinisi karena best time Tb = Ts + 4/9 Lag memerlukan Lag > 0 (Yallop 1997,
+/// pers. 4.1). Ditampilkan sebagai kategori tersendiri, seperti peta R.H. van Gent
+/// ("moonset before sunset", "before conjunction") dan IAC.
+fn below_horizon_reason(code: crate::map::color::VisibilityCode) -> Option<&'static str> {
+    use crate::map::color::VisibilityCode as V;
+    match code {
+        V::I => Some("moonset before sunset"),
+        V::J => Some("moonset before sunset, sunset before conjunction"),
+        V::G => Some("sunset before conjunction"),
+        V::H => Some("no sunset or moonset found"),
+        _ => None,
+    }
 }

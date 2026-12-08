@@ -90,7 +90,7 @@ export class MapVisualization extends HTMLElement {
                         <span class="label-text-alt uppercase tracking-widest font-bold opacity-50">${this.t("map.criteria_label", "Calculation Criteria")}</span>
                       </label>
                       <select id="map-criteria-select" class="select select-bordered bg-base-300 w-full lg:w-56 h-12 shadow-inner border-white/5">
-                        <option value="ODEH" ${this.currentCriteria === "ODEH" ? "selected" : ""}>Odeh (A-F)</option>
+                        <option value="ODEH" ${this.currentCriteria === "ODEH" ? "selected" : ""}>Odeh (A-D)</option>
                         <option value="MABIMS" ${this.currentCriteria === "MABIMS" ? "selected" : ""}>MABIMS</option>
                         <option value="TURKEY" ${this.currentCriteria === "TURKEY" ? "selected" : ""}>Turkey</option>
                         <option value="YALLOP" ${this.currentCriteria === "YALLOP" ? "selected" : ""}>Yallop</option>
@@ -667,11 +667,13 @@ export class MapVisualization extends HTMLElement {
         ...technicalItems,
       ];
     } else if (this.currentCriteria === "ODEH") {
+      // Zona Odeh (2004) A-D; warna = warna kode peta menurut arti zona
+      // (criteria/odeh.rs odeh_zone: A->A, B->B, C->D, D->F).
       items = [
-        { color: "rgb(62, 255, 0)", code: "A", label: "Visible (Naked Eye)" },
-        { color: "rgb(158, 255, 0)", code: "C", label: "Visible (Opt. Aid)" },
-        { color: "rgb(255, 0, 255)", code: "E", label: "Telescope Only" },
-        { color: "rgb(255, 255, 255)", code: "F", label: "Not Visible" },
+        { color: "rgb(62, 255, 0)", code: "A", label: "Naked eye" },
+        { color: "rgb(109, 255, 62)", code: "B", label: "Optical aid, could be naked eye" },
+        { color: "rgb(250, 255, 0)", code: "C", label: "Optical aid only" },
+        { color: "rgb(255, 255, 255)", code: "D", label: "Not visible even by optical aid" },
         ...technicalItems,
       ];
     } else if (this.currentCriteria === "TURKEY") {
@@ -681,14 +683,14 @@ export class MapVisualization extends HTMLElement {
         ...technicalItems,
       ];
     } else {
-      // Default / Yallop
+      // Default / Yallop (1997): label zona A-F; warna = map/color.rs
       items = [
-        { color: "rgb(62, 255, 0)", code: "A", label: "Easily Visible" },
-        { color: "rgb(109, 255, 62)", code: "B", label: "Perfect Conditions" },
-        { color: "rgb(158, 255, 0)", code: "C", label: "Optical Aid" },
-        { color: "rgb(250, 255, 0)", code: "D", label: "Optical Aid (Hard)" },
-        { color: "rgb(255, 0, 255)", code: "E", label: "Telescope Only" },
-        { color: "rgb(255, 255, 255)", code: "F", label: "Not Visible" },
+        { color: "rgb(62, 255, 0)", code: "A", label: "Easily visible (naked eye)" },
+        { color: "rgb(109, 255, 62)", code: "B", label: "Visible under perfect conditions" },
+        { color: "rgb(158, 255, 0)", code: "C", label: "May need optical aid to find" },
+        { color: "rgb(250, 255, 0)", code: "D", label: "Binoculars or telescope only" },
+        { color: "rgb(255, 120, 60)", code: "E", label: "Not visible with telescope" },
+        { color: "rgb(255, 255, 255)", code: "F", label: "Not visible (below Danjon limit)" },
         ...technicalItems,
       ];
     }
