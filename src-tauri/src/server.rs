@@ -25,15 +25,20 @@ pub struct CalculateHilalPayload {
     pub year: i32,
     pub month: u8,
     pub day: u8,
+    #[serde(alias = "engineType")]
     pub engine_type: EngineType,
 }
 
 #[derive(Deserialize)]
 pub struct CalculateHilalHijriPayload {
     pub location: GeoLocation,
+    #[serde(alias = "hijriYear")]
     pub hijri_year: i32,
+    #[serde(alias = "hijriMonth")]
     pub hijri_month: u8,
+    #[serde(alias = "hijriDay")]
     pub hijri_day: u8,
+    #[serde(alias = "engineType")]
     pub engine_type: EngineType,
 }
 
