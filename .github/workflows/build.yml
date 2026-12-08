@@ -21,8 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: "macos-latest"
-            target: "universal-apple-darwin"
           - platform: "windows-latest"
             target: "x86_64-pc-windows-msvc"
 

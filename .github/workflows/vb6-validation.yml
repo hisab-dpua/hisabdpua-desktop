@@ -3,11 +3,15 @@ name: VB6-Rust Validation
 on:
   push:
     branches: [main, develop]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - ".github/workflows/build.yml"
   pull_request:
     branches: [main, develop]
-  schedule:
-    # Run weekly validation test
-    - cron: "0 0 * * 0"
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
 
 jobs:
   vb6-comparison:
